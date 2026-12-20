@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>SigmaReview – Game Review Catur</title>
+<meta name="claude:search" content="Game review catur gratis: tempel PGN, Stockfish menganalisis setiap langkah di browser, lalu memberi label (Brilliant, Terbaik, Blunder), akurasi, grafik evaluasi, dan panah langkah terbaik. Mirip Chessigma atau Game Review Chess.com.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f4f2;--pn:#fff;--tx:#17201b;--mu:#66736b;--bd:#dce3df;--ac:#1f9d63;--gb:#e6ece8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1411;--pn:#161e1a;--tx:#e8eeea;--mu:#8b9b92;--bd:#27332d;--ac:#2fc27f;--gb:#202a25;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1411;--pn:#161e1a;--tx:#e8eeea;--mu:#8b9b92;--bd:#27332d;--ac:#2fc27f;--gb:#202a25;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--pn);border-bottom:1px solid var(--bd);font-weight:800;font-size:17px}
+header span{color:var(--ac)}header small{margin-left:auto;color:var(--mu);font-weight:400;font-size:12px}
+main{max-width:1000px;margin:0 auto;padding:12px}
+.card{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h1{font-size:21px;margin:0 0 4px}.mu{color:var(--mu);margin:0 0 10px}
+textarea{width:100%;height:150px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace;resize:vertical}
+select,button{font:inherit;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:10px 14px}
+button{font-weight:600;cursor:pointer}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac);flex:1}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:var(--gb);overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.err{color:#d23b36;margin:10px 0 0}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sum .card{margin:0;text-align:center;padding:10px}.sum b{font-size:28px;display:block;line-height:1.1}.sum small{color:var(--mu);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}.chips u{text-decoration:none;font-size:11px;padding:2px 7px;border-radius:9px;color:#fff;font-weight:700}
+.layout{display:grid;gap:12px}
+@media(min-width:880px){.layout{grid-template-columns:minmax(0,540px) 1fr;align-items:start}}
+.bw{display:flex;gap:6px}
+.eb{width:16px;border-radius:5px;background:#2b332f;display:flex;flex-direction:column-reverse;overflow:hidden;flex:none}
+.eb i{background:#f3f3f3;transition:height .25s;display:block;height:50%}
+.bd{flex:1;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);position:relative;border-radius:5px;overflow:hidden;user-select:none;container-type:inline-size}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font:10.4cqw/1 "Noto Sans Symbols 2","Segoe UI Symbol",serif}
+.l{background:#eeeed2}.d{background:#769656}.h::before{content:"";position:absolute;inset:0;background:rgba(255,226,60,.5)}
+.sq span{position:relative;z-index:1}.sq .w{color:#fff;-webkit-text-stroke:1.4px #2a2a2a;paint-order:stroke fill}.sq .b{color:#222}
+.sq s{position:absolute;text-decoration:none;font:700 10px Inter,sans-serif;z-index:1}.rk{top:2px;left:3px}.fl{bottom:1px;right:3px}.l s{color:#769656}.d s{color:#eeeed2}
+.sq em{position:absolute;top:1px;right:1px;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;font:800 10px Inter,sans-serif;font-style:normal;color:#fff;z-index:3;padding:0 3px;box-shadow:0 1px 3px #0006}
+.ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.bd.lb{display:block}.bd.lb>svg:first-child{display:block;width:100%;height:100%}
+.ar text{font:700 .27px Inter,sans-serif;fill:#fff;stroke:rgba(0,0,0,.45);stroke-width:.05px;paint-order:stroke}
+.ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.ctl button{padding:12px 0;font-size:16px}
+#cm b{font-size:17px}#cm p{margin:4px 0 0;color:var(--mu)}
+#gr{width:100%;height:84px;display:block;border-radius:8px;cursor:pointer;margin-bottom:12px;background:#2b332f}
+.ml{display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-height:240px;overflow:auto}
+.ml>span{color:var(--mu);font-size:12px;width:26px;text-align:right;margin-right:2px}
+.ml button{padding:4px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px;border-color:transparent;background:transparent}
+.ml button i{width:8px;height:8px;border-radius:50%}.ml button.on{background:var(--gb);border-color:var(--ac)}
+body{background:radial-gradient(900px 420px at 50% -80px,rgba(47,194,127,.16),transparent),var(--bg)}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);gap:10px}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--ac),#137a49);color:#fff;font-size:19px;font-style:normal}
+.ic{padding:6px 10px;border-radius:99px}
+.card{border-radius:16px;box-shadow:0 8px 24px -14px rgba(0,0,0,.45)}
+h1{font-size:25px;letter-spacing:-.02em}
+button{transition:transform .08s,filter .15s}button:active{transform:scale(.96)}button:hover{filter:brightness(1.07)}
+.pri{background:linear-gradient(135deg,var(--ac),#157f4e);box-shadow:0 8px 18px -8px var(--ac);font-size:16px}
+.pls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pls i{font-style:normal;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--gb);border:1px solid var(--bd)}
+.sum .card{background:linear-gradient(180deg,var(--pn),var(--gb))}
+.bw{padding:10px;border-radius:18px;background:var(--pn);border:1px solid var(--bd);box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
+.eb{border:1px solid var(--bd)}#cm{border-left:4px solid var(--ac)}
+.ctl button{font-size:18px;background:var(--pn)}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tl button{padding:11px 6px;font-size:13px;background:var(--pn)}
+.tb{display:flex;gap:4px;background:var(--gb);padding:4px;border-radius:12px;margin-bottom:10px}.tb button{flex:1;border:0;background:transparent;padding:9px}.tb button.on{background:var(--pn);color:var(--ac);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fc button{padding:5px 12px;border-radius:99px;font-size:12px}.fc button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.ml button[hidden]{display:none}.ml.f>span{display:none}
+.st{width:100%;border-collapse:collapse}.st th,.st td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--bd)}.st td:first-child{text-align:left}
+.km{display:flex;flex-direction:column;gap:6px}.km button{display:flex;justify-content:space-between;background:var(--bg)}
+#ts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}#ts.on{opacity:1}
+</style></head>
+<body>
+<header><i class='logo'>♟</i><b>Sigma<span>Review</span></b><small>Review catur gratis</small><button id='tt' class='ic' aria-label='Ganti tema'>◐ Tema</button></header>
+<main>
+<section id="in" class="card">
+<h1>Review game catur</h1>
+<p class="mu">Tempel PGN dari Chess.com atau Lichess, lalu tekan Review.</p>
+<div class='pls'><i>★ Label tiap langkah</i><i>💬 Komentar coach</i><i>📈 Grafik evaluasi</i><i>🎯 Panah langkah terbaik</i></div>
+<textarea id="pgn" placeholder="1. e4 e5 2. Nf3 ..." spellcheck="false"></textarea>
+<div class="row"><select id="dp" aria-label="Kedalaman analisis"><option value="10">Cepat</option><option value="12" selected>Seimbang</option><option value="16">Dalam</option></select><button id="demo">Pakai contoh</button><button id="go" class="pri">Review game</button></div>
+<div id="pg" hidden><div class="bar"><i id="pi"></i></div><p id="pt" class="mu"></p></div>
+<p id="er" class="err" hidden></p>
+</section>
+<section id="rv" hidden>
+<p id="en" class="mu" style="margin:0 0 10px"></p>
+<div class="sum" id="sum"></div>
+<div class="layout">
+<div class="bw"><div class="eb" id="eb"><i id="ef"></i></div><div class="bd" id="bd"></div></div>
+<aside>
+<select id="th" hidden aria-label="Tema papan" style="width:100%;margin-bottom:12px;text-transform:capitalize"></select>
+<div class="card" id="cm"></div>
+<div class="ctl"><button data-a="0" aria-label="Awal">⏮</button><button data-a="-1" aria-label="Mundur">◀</button><button data-a="1" aria-label="Maju">▶</button><button data-a="9" aria-label="Akhir">⏭</button><button id="fl" aria-label="Putar papan">⇅</button></div>
+<div class='tl'><button id='ap'>▶ Putar otomatis</button><button id='ar'>➚ Panah: aktif</button><button id='pv'>⚠ Kesalahan sebelum</button><button id='nx'>⚠ Kesalahan berikut</button><button id='cs'>⧉ Salin ringkasan</button><button id='cp'>⧉ Salin PGN</button></div>
+<div class='tb'><button class='on' data-t='ml'>Langkah</button><button data-t='gr'>Grafik</button><button data-t='st'>Statistik</button></div>
+<div id='p-ml'><div class='fc'><button class='on' data-f=''>Semua</button><button data-f='brill'>Brilliant</button><button data-f='bad'>Salah</button><button data-f='blunder'>Blunder</button></div><div class='card ml' id='ml'></div></div>
+<div id='p-gr' hidden><svg id='gr'></svg></div>
+<div id='p-st' hidden><div class='card' id='st'></div></div>
+<button id="nw" style="width:100%">Review game lain</button>
+</aside></div>
+</section>
+<p class="mu" style="font-size:12px;text-align:center">Bidak: Cburnett (CC BY-SA 3.0), dimuat dari paket chess-vision.</p>
+</main>
+<div id='ts' role='status'></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},V={p:1,n:3,b:3,r:5,q:9,k:0};
+const M={brill:{s:'!!',c:'#1fb5a8',n:'Brilliant'},best:{s:'★',c:'#6fa83a',n:'Terbaik'},good:{s:'✓',c:'#86a05f',n:'Bagus'},inacc:{s:'?!',c:'#d9a812',n:'Kurang akurat'},mistake:{s:'?',c:'#e58f2a',n:'Kesalahan'},blunder:{s:'??',c:'#ca3431',n:'Blunder'}};
+const DEMO='[White "Paul Morphy"]\n[Black "Duke of Brunswick and Count Isouard"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+const wp=c=>50+50*(2/(1+Math.exp(-0.00368208*c))-1),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let R,cur=0,flip=false,sf;
+const fmt=e=>Math.abs(e)>9000?(e>0?'+':'-')+'M'+Math.round((10000-Math.abs(e))/10):(e>0?'+':'')+(e/100).toFixed(1);
+const SF='https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.js',L=e=>typeof e==='string'?e:e.data,er=e=>e&&(e.message||e.type)||String(e);
+function hs(w,ms){return new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),ms);w.onerror=e=>{clearTimeout(t);no(e)};w.onmessage=e=>{if(String(L(e)).includes('uciok')){clearTimeout(t);ok(w)}};w.postMessage('uci')})}
+async function eng(){const tr=async f=>{try{return await f()}catch(e){return null}};
+let w=await tr(()=>hs(new Worker('stockfish-19-lite-single.js'),25000));
+if(!w)w=await tr(()=>hs(new Worker(URL.createObjectURL(new Blob(["importScripts('"+SF+"')"]))+'#'+SF.replace('.js','.wasm')),10000));
+return w||'js'}
+const PV={p:100,n:320,b:330,r:500,q:900,k:0};
+function evl(ch){const f=ch.fen().split(' ');let s=0,r=0,c=0;for(const k of f[0]){if(k==='/'){r++;c=0}else if(k<='8'&&k>='1')c+=+k;else{const w=k<'a',t=k.toLowerCase();s+=(w?1:-1)*(PV[t]+(t==='p'?(w?6-r:r-1)*8:t==='k'?0:(7-Math.abs(2*c-7)-Math.abs(2*r-7))*3));c++}}return f[1]==='w'?s:-s}
+function anJS(fen,ms){const ch=new Chess(fen),t0=Date.now();let cb,best,sc=0,stop=0,n=0;
+const od=m=>(m.captured?1e3+10*PV[m.captured]-PV[m.piece]/10:0)+(m.promotion?800:0);
+function chk(){if(++n%128===0&&Date.now()-t0>ms)stop=1}
+function q(a,b,d){chk();const s=evl(ch);if(d===0||stop||s>=b)return s>=b?b:s;if(s>a)a=s;
+for(const m of ch.moves({verbose:true}).filter(m=>m.captured).sort((x,y)=>od(y)-od(x))){ch.move(m);const v=-q(-b,-a,d-1);ch.undo();if(v>=b)return b;if(v>a)a=v}return a}
+function ng(d,a,b,p){chk();if(stop)return 0;const Lm=ch.moves({verbose:true});if(!Lm.length)return ch.in_check()?-30000+p:0;if(d===0)return q(a,b,3);
+Lm.sort((x,y)=>od(y)-od(x));for(const m of Lm){ch.move(m);const v=-ng(d-1,-b,-a,p+1);ch.undo();if(stop)return 0;if(v>=b)return b;if(v>a){a=v;if(!p)cb=m}}return a}
+for(let d=1;d<=6&&!stop;d++){cb=null;const v=ng(d,-1e5,1e5,0);if(stop)break;best=cb;sc=v;if(Math.abs(v)>29000)break}
+if(!best)best=ch.moves({verbose:true})[0];
+const A=Math.abs(sc);if(A>29000)sc=(sc>0?1:-1)*(10000-((30000-A+1)>>1)*10);else sc=Math.max(-9000,Math.min(9000,sc));
+return{sc,bm:best.from+best.to+(best.promotion||'')}}
+function an(fen,d){if(sf==='js')return Promise.resolve(anJS(fen,d<=10?300:d<=12?600:1200));return new Promise(r=>{let sc=0;sf.onmessage=e=>{const l=String(L(e));
+if(l.startsWith('info')&&!l.includes('bound')){const m=l.match(/score (cp|mate) (-?\d+)/);if(m)sc=m[1]==='cp'?+m[2]:(+m[2]>0?1:-1)*(10000-Math.abs(+m[2])*10)}
+else if(l.startsWith('bestmove'))r({sc,bm:l.split(' ')[1]})};sf.postMessage('position fen '+fen);sf.postMessage('go depth '+d)})}
+function fail(m){$('er').textContent=m;$('er').hidden=false;$('pg').hidden=true;$('go').disabled=false}
+$('demo').onclick=()=>{$('pgn').value=DEMO};
+$('go').onclick=async()=>{
+$('er').hidden=true;const ch=new Chess();
+if(!ch.load_pgn($('pgn').value.trim(),{sloppy:true}))return fail('PGN tidak terbaca. Salin ulang PGN lengkap dari situsnya.');
+const mv=ch.history({verbose:true});if(mv.length<2)return fail('Game terlalu pendek untuk direview.');
+const hd=ch.header(),d=+$('dp').value,rp=new Chess(),fens=[rp.fen()];
+mv.forEach(m=>{rp.move({from:m.from,to:m.to,promotion:m.promotion});fens.push(rp.fen())});
+$('go').disabled=true;$('pg').hidden=false;$('pt').textContent='Memuat engine…';$('pi').style.width='0';
+try{sf=await eng()}catch(e){return fail('Stockfish gagal dimuat. Detail: '+er(e))}
+const ev=[],bs=[];
+for(let i=0;i<fens.length;i++){const t=fens[i].split(' ')[1]==='w'?1:-1,c=new Chess(fens[i]);
+if(c.game_over()){ev.push(c.in_checkmate()?-t*10000:0);bs.push(null)}else{const r=await an(fens[i],d);ev.push(r.sc*t);bs.push(r.bm)}
+$('pi').style.width=(i+1)/fens.length*100+'%';await new Promise(r=>setTimeout(r));$('pt').textContent='Menganalisis posisi '+(i+1)+' dari '+fens.length}
+$('en').textContent=sf==='js'?'Mesin cadangan bawaan (lebih lemah dari Stockfish): label bisa kurang akurat.':'Mesin: Stockfish 19 lite';sf.terminate&&sf.terminate();
+const q=new Chess(),out=[],acc={w:[],b:[]},cn={w:{},b:{}};
+mv.forEach((m,i)=>{const w=i%2===0,s=w?'w':'b',b=wp(ev[i]),a=wp(ev[i+1]),mb=w?b:100-b,ma=w?a:100-a,loss=Math.max(0,mb-ma),u=m.from+m.to+(m.promotion||'');
+let lb=loss<1||(u===bs[i]&&loss<4)?'best':loss<4?'good':loss<9?'inacc':loss<18?'mistake':'blunder';
+q.move({from:m.from,to:m.to,promotion:m.promotion});
+if(lb==='best'&&m.piece!=='p'&&m.piece!=='k'&&V[m.piece]-(m.captured?V[m.captured]:0)>=2&&mb<85&&ma>=45&&q.moves({verbose:true}).some(x=>x.to===m.to&&x.captured))lb='brill';
+cn[s][lb]=(cn[s][lb]||0)+1;acc[s].push(Math.min(100,Math.max(0,103.1668*Math.exp(-0.04354*loss)-3.1669)));
+out.push({san:m.san,from:m.from,to:m.to,lb,loss,piece:m.piece,cap:m.captured,flags:m.flags,promotion:m.promotion})});
+R={fens,evs:ev,bests:bs,mv:out,cn,acc,hd};
+const av=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10;
+$('sum').innerHTML=[['w','Putih',hd.White],['b','Hitam',hd.Black]].map(([k,n,nm])=>`<div class="card"><small>${esc(nm||n)}</small><b>${av(acc[k])}%</b><small>akurasi</small><div class="chips">${Object.keys(M).filter(x=>cn[k][x]).map(x=>`<u style="background:${M[x].c}">${M[x].s} ${cn[k][x]}</u>`).join('')}</div></div>`).join('');
+$('ml').innerHTML=out.map((m,i)=>(i%2?'':`<span>${i/2+1}.</span>`)+`<button data-i="${i+1}" data-l="${m.lb}"><i style="background:${M[m.lb].c}"></i>${esc(m.san)}</button>`).join('');
+const n=ev.length-1,W=n*10;let p='M0 100';ev.forEach((e,i)=>p+=`L${i*10} ${100-wp(e)}`);
+$('gr').setAttribute('viewBox',`0 0 ${W} 100`);$('gr').setAttribute('preserveAspectRatio','none');
+$('gr').innerHTML=`<path d="${p}L${W} 100Z" fill="#f3f3f3"/><line x1="0" x2="${W}" y1="50" y2="50" stroke="#888" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3"/><line id="gl" y1="0" y2="100" stroke="#2fc27f" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+$('in').hidden=true;$('rv').hidden=false;$('go').disabled=false;go(0);buildSt()};
+const O={
+brill:['Luar biasa! {s} adalah langkah brilian.','Wow, {s} langkah yang sangat sulit ditemukan.','Pengorbanan cerdas lewat {s}, dan engine setuju.','Ini momen terbaik gamemu: {s}!','Kreatif sekali, {s} membuka jalan menuju keunggulan.'],
+best:['{s} adalah langkah terbaik di posisi ini.','Pilihan tepat, {s} sama dengan pilihan engine.','Bagus, {s} menjaga posisi tetap kuat.','Tepat sasaran dengan {s}.','Engine memilih langkah yang sama dengan {s}.','Langkah akurat: {s}.'],
+good:['{s} langkah yang cukup baik.','Oke, {s} masih aman, meski {b} sedikit lebih baik.','{s} tidak merusak posisimu.','Langkah wajar, {s}; {b} sedikit lebih tajam.','Solid, {s} menjaga keseimbangan.'],
+inacc:['{s} kurang akurat; engine lebih suka {b}.','Hmm, {s} melepaskan sedikit keuntungan.','Ada yang lebih baik dari {s}, yaitu {b}.','{s} masih bisa dimainkan, tapi bukan yang terbaik.','Sedikit meleset di {s}: peluang menang turun {l}%.'],
+mistake:['{s} sebuah kesalahan; {b} jauh lebih baik.','Hati-hati, {s} merugikan posisimu (turun {l}%).','Di sini {s} memberi lawan kesempatan besar.','{s} mengubah arah permainan, sayangnya ke arah yang salah.','Kesalahan di {s}; coba pikirkan {b} dulu.'],
+blunder:['Aduh, {s} adalah blunder (turun {l}%).','{s} blunder besar; seharusnya {b}.','Momen kritis: {s} membuang hampir semua keunggulanmu.','Awas! {s} langkah yang sangat merugikan.','Blunder di {s}. Tarik napas, cek ancaman lawan sebelum melangkah.']};
+const RS={
+mated:['Skak mat! Game selesai.','Skak mat, permainan berakhir dengan manis.','Raja lawan tidak punya jalan keluar. Skak mat!'],
+mate:['Kamu kini punya skak mat paksa, teruskan dengan akurat.','Engine melihat jalan skak mat dari sini.','Posisi ini sudah menang mutlak lewat skak mat paksa.'],
+missmate:['Kamu melewatkan skak mat paksa; {b} langsung menyelesaikan game.','Ada skak mat lewat {b}. Selalu cek semua skak dulu.','Skak mat sudah di depan mata ({b}), tapi terlewat.'],
+allowmate:['Langkah ini membuka jalan skak mat bagi lawan.','Setelah {s}, lawan punya skak mat paksa. Cek serangan terhadap rajamu.','Raja jadi terlalu terbuka; lawan bisa mengincar skak mat.'],
+misscap:['Kamu melewatkan kesempatan menangkap {k} dengan {b}.','Ada {k} yang bisa diambil lewat {b}.','Menangkap {k} dengan {b} jauh lebih menguntungkan daripada {s}.'],
+hang:['{p} kamu kini bisa ditangkap lawan.','Setelah {s}, {p}-mu berada di petak yang bisa diserang. Pastikan bidak terlindungi.','{p} menggantung; lawan bisa mengambilnya.'],
+lose:['Lawan bisa menangkap {d} dengan {r}.','Setelah {s}, {r} akan merebut {d}-mu.','Kamu membiarkan {d} terancam oleh {r}.'],
+castle:['Rokade: raja aman dan benteng ikut aktif.','Rajamu kini terlindungi, langkah yang sehat.','Rokade tepat waktu mengamankan raja.'],
+promo:['Promosi pion! Bidak barumu mengubah keseimbangan.','Pion mencapai ujung papan dan menjadi bidak kuat.','Promosi ini langkah yang menentukan.'],
+check:['Skak membuat lawan terpaksa merespons.','Skak dengan {s} memaksa lawan bereaksi.','Skak ini menjaga inisiatif tetap padamu.'],
+eq:['Menteri yang keluar terlalu dini bisa jadi sasaran bidak ringan lawan.','Di pembukaan, kembangkan kuda dan gajah dulu sebelum menteri.','Menteri awal sering kehilangan waktu karena dikejar lawan.'],
+edge:['Kuda di tepi papan menguasai lebih sedikit petak.','Kuda di pinggir kurang aktif, cari petak tengah.','Kuda lebih kuat di tengah, tepi membuatnya terbatas.'],
+trade:['Penukaran bidak yang wajar.','Tukar bidak ini menyederhanakan posisi.','Menangkap {c} dengan {s} menjaga materi tetap seimbang.'],
+keep:['Kamu masih unggul besar. Sederhanakan dan hindari risiko.','Posisi tetap menang; tukar bidak untuk mengamankan keunggulan.','Pertahankan keunggulan: lindungi bidakmu, jangan terburu-buru.'],
+lost:['Keunggulanmu menyusut di sini.','Tadinya kamu unggul, langkah ini mengembalikan kesempatan ke lawan.','Keunggulan lepas; cek ancaman lawan lebih teliti.'],
+turn:['Kamu memanfaatkan kesalahan lawan dengan baik.','Posisi berbalik menguntungkanmu setelah {s}.','Peluang dari kesalahan lawan berhasil kamu ambil.'],
+worse:['Posisimu kini sulit, fokus bertahan dan cari jebakan.','Kamu tertinggal; cari tukar bidak aktif dan perangkap.','Tetap tenang, di posisi sulit lawan juga bisa salah.'],
+kend:['Di akhir game raja adalah bidak aktif; majukan ke tengah.','Raja aktif sangat berguna di endgame.','Gunakan raja untuk menjaga pion bebas atau menahan lawan.']};
+const GN=['Engine lebih memilih {b} (panah oranye).','Langkah {b} menghasilkan posisi yang lebih baik.','Bandingkan dengan {b}, lalu cari tahu apa bedanya.'];
+const PH={o:['Pembukaan: kembangkan bidak dan kuasai tengah.','Posisi masih di tahap pembukaan, tetap rapi.','Awal game: jaga bidak ringan aktif.'],m:['Tengah game: cari rencana, bukan hanya langkah.','Posisi tengah game, perhatikan struktur pion.','Di tengah game, hubungkan bidak-bidakmu.'],e:['Akhir game: setiap pion berharga.','Endgame: hitung dengan teliti, selisih satu langkah bisa menentukan.','Posisi akhir, bidak bebas dan raja aktif jadi kunci.']};
+const TP={o:['Tips: rokade cepat dan jangan gerakkan bidak yang sama berulang kali.','Tips: kuda dulu, lalu gajah, lalu rokade.','Tips: hindari membuka serangan sebelum bidak lain siap.'],m:['Tips: sebelum melangkah, tanya apa ancaman lawan dan bidak mana yang belum terlindungi.','Tips: cari bidak lawan yang tidak terlindungi.','Tips: pikirkan langkah lawan setelah langkahmu.'],e:['Tips: aktifkan rajamu dan dorong pion bebas.','Tips: benteng paling kuat di belakang pion bebas.','Tips: hitung langkah demi langkah, jangan menebak.'],b:['Kebiasaan yang membantu: cek skak, tangkapan, dan ancaman lawan sebelum melangkah.','Latihan: sebelum klik langkah, tanya apakah ada bidakku yang menggantung.','Coba lihat posisi ini lagi dan cari langkah lain sebelum membuka jawaban.']};
+function coach(i){const m=R.mv[i],w=i%2===0,pm=w?1:-1,e1=R.evs[i]*pm,e2=R.evs[i+1]*pm,mb=wp(e1),ma=wp(e2),bm=R.bests[i],fb=R.fens[i],fa=R.fens[i+1],
+ph=i<16?'o':fb.split(' ')[0].replace(/[^a-zA-Z]/g,'').length<=12?'e':'m',pn={p:'pion',n:'kuda',b:'gajah',r:'benteng',q:'menteri',k:'raja'},bad=['inacc','mistake','blunder'].includes(m.lb);
+const X={s:m.san,p:pn[m.piece],c:pn[m.cap]||'',l:m.loss.toFixed(0),b:'',k:'',r:'',d:''};let bc;
+if(bm){const o=new Chess(fb).move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]});if(o){X.b=o.san;bc=o.captured;X.k=pn[bc]||''}}
+const tg=[];
+if(m.san.includes('#'))tg.push('mated');else if(e2>9000)tg.push('mate');else if(e1>9000)tg.push('missmate');
+if(e2<-9000&&e1>-9000)tg.push('allowmate');
+if(bad&&bc&&V[bc]>=3&&!m.cap)tg.push('misscap');
+if(bad&&V[m.piece]>=3&&new Chess(fa).moves({verbose:true}).some(x=>x.to===m.to&&x.captured))tg.push('hang');
+const r=R.bests[i+1];
+if(bad&&r&&!tg.includes('hang')){const o=new Chess(fa).move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]});if(o&&o.captured&&V[o.captured]>=3){tg.push('lose');X.r=o.san;X.d=pn[o.captured]}}
+if(m.flags.includes('k')||m.flags.includes('q'))tg.push('castle');
+if(m.promotion)tg.push('promo');
+if(m.san.includes('+'))tg.push('check');
+if(ph==='o'&&m.piece==='q'&&i<12)tg.push('eq');
+if(ph==='o'&&m.piece==='n'&&/[ah]/.test(m.to[0]))tg.push('edge');
+if(m.cap&&!bad)tg.push('trade');
+if(mb>=80&&ma>=80)tg.push('keep');
+if(mb>=60&&ma<45)tg.push('lost');
+if(mb<40&&ma>=55)tg.push('turn');
+if(ma<15)tg.push('worse');
+if(ph==='e'&&m.piece==='k')tg.push('kend');
+const k=(a,o)=>a[(i+o)%a.length],f=t=>t.replace(/\{(\w)\}/g,(_,c)=>X[c]);
+const s=[k(O[m.lb],0)];
+if(tg.length){s.push(k(RS[tg[0]],1));if(tg[1])s.push(k(RS[tg[1]],2))}else s.push(bad?k(GN,1):k(PH[ph],1));
+if(bad||i%3===0)s.push(k(bad&&m.lb!=='inacc'?TP.b:TP[ph],2));
+return s.map(f).join(' ')}
+let CV=null;import('https://cdn.jsdelivr.net/npm/@chessvision-org/chess-vision@1.2.0/+esm').then(m=>{const ids=m.listThemeIds();$('th').innerHTML=ids.map(i=>`<option value='${i}'>${i}</option>`).join('');$('th').value=ids.includes('wood')?'wood':ids[0];$('th').hidden=false;$('th').onchange=()=>draw();CV=m;if(R)draw()}).catch(()=>{});
+function libBoard(mv,bm){const TH=$('th').value,F='abcdefgh',P=s=>{const c=F.indexOf(s[0]),r=8-s[1];return[flip?7-c:c,flip?7-r:r]};
+const svg=CV.generateDiagram({...(CV.getBoardTheme&&CV.getBoardTheme(TH)||{}),fen:R.fens[cur],size:800,showCoords:false,showFrame:false,flipped:flip,theme:TH});
+let o=`<defs><marker id='ah' markerWidth='4' markerHeight='4' refX='2.4' refY='2' orient='auto'><path d='M0 0L4 2L0 4z' fill='#f59e0b'/></marker></defs>`;
+for(let k=0;k<8;k++)o+=`<text x='${k+.95}' y='7.95' text-anchor='end'>${F[flip?7-k:k]}</text><text x='.05' y='${k+.3}'>${flip?k+1:8-k}</text>`;
+if(mv){for(const s of[mv.from,mv.to]){const[x,y]=P(s);o+=`<rect x='${x}' y='${y}' width='1' height='1' fill='rgba(255,226,60,.38)'/>`}
+const[x,y]=P(mv.to),m=M[mv.lb];o+=`<circle cx='${x+.85}' cy='${y+.15}' r='.17' fill='${m.c}' stroke='#fff' stroke-width='.02'/><text x='${x+.85}' y='${y+.215}' text-anchor='middle' style='font:800 .19px Inter,sans-serif;fill:#fff;stroke:none'>${m.s}</text>`}
+if(ARW&&mv&&bm&&mv.lb!=='best'&&mv.lb!=='brill'){const[a,b]=P(bm.slice(0,2)),[c,d]=P(bm.slice(2,4));o+=`<line x1='${a+.5}' y1='${b+.5}' x2='${c+.5}' y2='${d+.5}' stroke='#f59e0b' stroke-width='.17' opacity='.9' marker-end='url(#ah)'/>`}
+return svg+`<svg class='ar' viewBox='0 0 8 8'>${o}</svg>`}
+let ARW=1,tm=0;
+const toast=m=>{const t=$('ts');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)};
+const cpy=async(s,m)=>{try{await navigator.clipboard.writeText(s);toast(m)}catch(e){toast('Gagal menyalin dari halaman ini.')}};
+function jump(d){for(let j=cur+d;j>=1&&j<=R.mv.length;j+=d)if(['mistake','blunder'].includes(R.mv[j-1].lb)){go(j);return}toast(d>0?'Tidak ada kesalahan berikutnya':'Tidak ada kesalahan sebelumnya')}
+function stopAp(){clearInterval(tm);tm=0;$('ap').textContent='▶ Putar otomatis'}
+$('ap').onclick=()=>{if(tm)return stopAp();if(cur>=R.mv.length)go(0);$('ap').textContent='⏸ Berhenti';tm=setInterval(()=>{if(cur>=R.mv.length)stopAp();else go(cur+1)},1000)};
+$('nx').onclick=()=>jump(1);$('pv').onclick=()=>jump(-1);
+$('ar').onclick=()=>{ARW=!ARW;$('ar').textContent='➚ Panah: '+(ARW?'aktif':'mati');draw()};
+$('tt').onclick=()=>{const d=document.documentElement;d.dataset.theme=(d.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'};
+$('cp').onclick=()=>cpy($('pgn').value,'PGN disalin');
+$('cs').onclick=()=>{const a=R.acc,av=x=>Math.round(x.reduce((p,c)=>p+c,0)/x.length);cpy('SigmaReview: '+(R.hd.White||'Putih')+' '+av(a.w)+'% vs '+(R.hd.Black||'Hitam')+' '+av(a.b)+'%','Ringkasan disalin')};
+document.querySelectorAll('.tb [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tb [data-t]').forEach(x=>x.classList.toggle('on',x===b));['ml','gr','st'].forEach(k=>$('p-'+k).hidden=k!==b.dataset.t)});
+document.querySelectorAll('.fc [data-f]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.fc [data-f]').forEach(x=>x.classList.toggle('on',x===b));const f=b.dataset.f;$('ml').classList.toggle('f',!!f);document.querySelectorAll('#ml button').forEach(e=>{const l=e.dataset.l;e.hidden=f==='bad'?!['inacc','mistake','blunder'].includes(l):f?l!==f:false})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)go(+b.dataset.j)});
+function buildSt(){const c=R.cn,t=R.mv.map((m,i)=>[m,i]).filter(x=>x[0].loss>=9).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
+$('st').innerHTML=`<table class='st'><tr><th></th><th>Putih</th><th>Hitam</th></tr>${Object.keys(M).map(k=>`<tr><td><u style='background:${M[k].c};color:#fff;text-decoration:none;padding:2px 8px;border-radius:9px;font-size:12px'>${M[k].s} ${M[k].n}</u></td><td>${c.w[k]||0}</td><td>${c.b[k]||0}</td></tr>`).join('')}</table><h3 style='margin:14px 0 8px;font-size:15px'>Momen kritis</h3><div class='km'>${t.length?t.map(([m,i])=>`<button data-j='${i+1}'><span>${(i>>1)+1}${i%2?'...':'.'} ${esc(m.san)} ${M[m.lb].s}</span><span>-${m.loss.toFixed(0)}%</span></button>`).join(''):'<p class=mu>Tidak ada kesalahan besar. Game yang bersih!</p>'}</div>`}
+function go(n){cur=Math.max(0,Math.min(n,R.mv.length));draw()}
+function draw(){const b=new Chess(R.fens[cur]).board(),mv=cur?R.mv[cur-1]:null,F='abcdefgh';let h='';
+for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=flip?7-y:y,c=flip?7-x:x,p=b[r][c],sq=F[c]+(8-r);
+h+=`<div class="sq ${(r+c)%2?'d':'l'}${mv&&(sq===mv.from||sq===mv.to)?' h':''}">${x===0?`<s class="rk">${8-r}</s>`:''}${y===7?`<s class="fl">${F[c]}</s>`:''}${p?`<span class="${p.color}">${G[p.type]}\uFE0E</span>`:''}${mv&&sq===mv.to?`<em style="background:${M[mv.lb].c}">${M[mv.lb].s}</em>`:''}</div>`}
+const bm=cur?R.bests[cur-1]:null;
+if(ARW&&mv&&bm&&mv.lb!=='best'&&mv.lb!=='brill'){const P=s=>{const c=F.indexOf(s[0]),r=8-s[1];return[(flip?7-c:c)+.5,(flip?7-r:r)+.5]},[x1,y1]=P(bm.slice(0,2)),[x2,y2]=P(bm.slice(2,4));
+h+=`<svg class="ar" viewBox="0 0 8 8"><defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto"><path d="M0 0L4 2L0 4z" fill="#f59e0b"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f59e0b" stroke-width=".17" opacity=".9" marker-end="url(#ah)"/></svg>`}
+let lb=0,bh=h;if(CV)try{bh=libBoard(mv,bm);lb=1}catch(e){CV=null}
+$('bd').className=lb?'bd lb':'bd';$('bd').innerHTML=bh;
+if(lb){const s=$('bd').firstElementChild;if(s&&!s.getAttribute('viewBox'))s.setAttribute('viewBox','0 0 '+(parseFloat(s.getAttribute('width'))||800)+' '+(parseFloat(s.getAttribute('height'))||800))}$('ef').style.height=wp(R.evs[cur])+'%';$('eb').style.flexDirection=flip?'column':'column-reverse';
+let t;if(!mv)t='<b>Posisi awal</b><p>Tekan ▶ atau pilih langkah untuk melihat penilaian engine.</p>';
+else{const m=M[mv.lb];let bsn='';if(bm){const c=new Chess(R.fens[cur-1]),o=c.move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]});bsn=o?o.san:''}
+t=`<b style="color:${m.c}">${m.s} ${esc(mv.san)}: ${m.n}</b><p>${esc(coach(cur-1))}</p><p>Eval ${fmt(R.evs[cur])}${bsn&&mv.lb!=='best'&&mv.lb!=='brill'?', terbaik: '+esc(bsn):''}.</p>`}
+$('cm').innerHTML=t;$('gl').setAttribute('x1',cur*10);$('gl').setAttribute('x2',cur*10);
+document.querySelectorAll('#ml button').forEach(e=>e.classList.toggle('on',+e.dataset.i===cur))}
+document.querySelectorAll('.ctl [data-a]').forEach(e=>e.onclick=()=>{const a=+e.dataset.a;go(a===0?0:a===9?99999:cur+a)});
+$('fl').onclick=()=>{flip=!flip;draw()};
+$('ml').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('gr').onclick=e=>{const r=$('gr').getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*(R.evs.length-1)))};
+$('nw').onclick=()=>{stopAp();$('rv').hidden=true;$('in').hidden=false;$('pg').hidden=true};
+document.onkeydown=e=>{if(!R||$('rv').hidden)return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)};
+</script>
+</body></html>
