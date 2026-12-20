@@ -67,9 +67,10 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.96)}
 .st{width:100%;border-collapse:collapse}.st th,.st td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--bd)}.st td:first-child{text-align:left}
 .km{display:flex;flex-direction:column;gap:6px}.km button{display:flex;justify-content:space-between;background:var(--bg)}
 #ts{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}#ts.on{opacity:1}
+#cm code{font:600 13px ui-monospace,Menlo,monospace;color:var(--tx);background:var(--gb);padding:1px 6px;border-radius:6px}
 </style></head>
 <body>
-<header><i class='logo'>♟</i><b>Sigma<span>Review</span></b><small>Review catur gratis</small><button id='tt' class='ic' aria-label='Ganti tema'>◐ Tema</button></header>
+<header><i class='logo'>♟</i><b>Sigma<span>Review</span></b><small>Review catur gratis</small><button id='sn' class='ic' aria-label='Suara'>🔊 Suara</button><button id='tt' class='ic' aria-label='Ganti tema'>◐ Tema</button></header>
 <main>
 <section id="in" class="card">
 <h1>Review game catur</h1>
@@ -128,10 +129,10 @@ Lm.sort((x,y)=>od(y)-od(x));for(const m of Lm){ch.move(m);const v=-ng(d-1,-b,-a,
 for(let d=1;d<=6&&!stop;d++){cb=null;const v=ng(d,-1e5,1e5,0);if(stop)break;best=cb;sc=v;if(Math.abs(v)>29000)break}
 if(!best)best=ch.moves({verbose:true})[0];
 const A=Math.abs(sc);if(A>29000)sc=(sc>0?1:-1)*(10000-((30000-A+1)>>1)*10);else sc=Math.max(-9000,Math.min(9000,sc));
-return{sc,bm:best.from+best.to+(best.promotion||'')}}
-function an(fen,d){if(sf==='js')return Promise.resolve(anJS(fen,d<=10?300:d<=12?600:1200));return new Promise(r=>{let sc=0;sf.onmessage=e=>{const l=String(L(e));
-if(l.startsWith('info')&&!l.includes('bound')){const m=l.match(/score (cp|mate) (-?\d+)/);if(m)sc=m[1]==='cp'?+m[2]:(+m[2]>0?1:-1)*(10000-Math.abs(+m[2])*10)}
-else if(l.startsWith('bestmove'))r({sc,bm:l.split(' ')[1]})};sf.postMessage('position fen '+fen);sf.postMessage('go depth '+d)})}
+return{sc,bm:best.from+best.to+(best.promotion||''),pv:[best.from+best.to+(best.promotion||'')]}}
+function an(fen,d){if(sf==='js')return Promise.resolve(anJS(fen,d<=10?300:d<=12?600:1200));return new Promise(r=>{let sc=0,pv=[];sf.onmessage=e=>{const l=String(L(e));
+if(l.startsWith('info')&&!l.includes('bound')){const m=l.match(/score (cp|mate) (-?\d+)/);if(m){sc=m[1]==='cp'?+m[2]:(+m[2]>0?1:-1)*(10000-Math.abs(+m[2])*10);const p=l.match(/ pv (.+)$/);if(p)pv=p[1].split(' ')}}
+else if(l.startsWith('bestmove'))r({sc,bm:l.split(' ')[1],pv})};sf.postMessage('position fen '+fen);sf.postMessage('go depth '+d)})}
 function fail(m){$('er').textContent=m;$('er').hidden=false;$('pg').hidden=true;$('go').disabled=false}
 $('demo').onclick=()=>{$('pgn').value=DEMO};
 $('go').onclick=async()=>{
@@ -142,9 +143,9 @@ const hd=ch.header(),d=+$('dp').value,rp=new Chess(),fens=[rp.fen()];
 mv.forEach(m=>{rp.move({from:m.from,to:m.to,promotion:m.promotion});fens.push(rp.fen())});
 $('go').disabled=true;$('pg').hidden=false;$('pt').textContent='Memuat engine…';$('pi').style.width='0';
 try{sf=await eng()}catch(e){return fail('Stockfish gagal dimuat. Detail: '+er(e))}
-const ev=[],bs=[];
+const ev=[],bs=[],pvs=[];
 for(let i=0;i<fens.length;i++){const t=fens[i].split(' ')[1]==='w'?1:-1,c=new Chess(fens[i]);
-if(c.game_over()){ev.push(c.in_checkmate()?-t*10000:0);bs.push(null)}else{const r=await an(fens[i],d);ev.push(r.sc*t);bs.push(r.bm)}
+if(c.game_over()){ev.push(c.in_checkmate()?-t*10000:0);bs.push(null);pvs.push([])}else{const r=await an(fens[i],d);ev.push(r.sc*t);bs.push(r.bm);pvs.push(r.pv&&r.pv.length?r.pv:[r.bm])}
 $('pi').style.width=(i+1)/fens.length*100+'%';await new Promise(r=>setTimeout(r));$('pt').textContent='Menganalisis posisi '+(i+1)+' dari '+fens.length}
 $('en').textContent=sf==='js'?'Mesin cadangan bawaan (lebih lemah dari Stockfish): label bisa kurang akurat.'+(window.EE?' Penyebab: '+window.EE:''):'Mesin: Stockfish 19 lite';sf.terminate&&sf.terminate();
 const q=new Chess(),out=[],acc={w:[],b:[]},cn={w:{},b:{}};
@@ -154,14 +155,14 @@ q.move({from:m.from,to:m.to,promotion:m.promotion});
 if(lb==='best'&&m.piece!=='p'&&m.piece!=='k'&&V[m.piece]-(m.captured?V[m.captured]:0)>=2&&mb<85&&ma>=45&&q.moves({verbose:true}).some(x=>x.to===m.to&&x.captured))lb='brill';
 cn[s][lb]=(cn[s][lb]||0)+1;acc[s].push(Math.min(100,Math.max(0,103.1668*Math.exp(-0.04354*loss)-3.1669)));
 out.push({san:m.san,from:m.from,to:m.to,lb,loss,piece:m.piece,cap:m.captured,flags:m.flags,promotion:m.promotion})});
-R={fens,evs:ev,bests:bs,mv:out,cn,acc,hd};
+R={fens,evs:ev,bests:bs,pvs,mv:out,cn,acc,hd};
 const av=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10;
 $('sum').innerHTML=[['w','Putih',hd.White],['b','Hitam',hd.Black]].map(([k,n,nm])=>`<div class="card"><small>${esc(nm||n)}</small><b>${av(acc[k])}%</b><small>akurasi</small><div class="chips">${Object.keys(M).filter(x=>cn[k][x]).map(x=>`<u style="background:${M[x].c}">${M[x].s} ${cn[k][x]}</u>`).join('')}</div></div>`).join('');
 $('ml').innerHTML=out.map((m,i)=>(i%2?'':`<span>${i/2+1}.</span>`)+`<button data-i="${i+1}" data-l="${m.lb}"><i style="background:${M[m.lb].c}"></i>${esc(m.san)}</button>`).join('');
 const n=ev.length-1,W=n*10;let p='M0 100';ev.forEach((e,i)=>p+=`L${i*10} ${100-wp(e)}`);
 $('gr').setAttribute('viewBox',`0 0 ${W} 100`);$('gr').setAttribute('preserveAspectRatio','none');
 $('gr').innerHTML=`<path d="${p}L${W} 100Z" fill="#f3f3f3"/><line x1="0" x2="${W}" y1="50" y2="50" stroke="#888" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3"/><line id="gl" y1="0" y2="100" stroke="#2fc27f" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
-$('in').hidden=true;$('rv').hidden=false;$('go').disabled=false;go(0);buildSt()};
+$('in').hidden=true;$('rv').hidden=false;$('go').disabled=false;go(0);buildSt();snd('done')};
 const O={
 brill:['Luar biasa! {s} adalah langkah brilian.','Wow, {s} langkah yang sangat sulit ditemukan.','Pengorbanan cerdas lewat {s}, dan engine setuju.','Ini momen terbaik gamemu: {s}!','Kreatif sekali, {s} membuka jalan menuju keunggulan.'],
 best:['{s} adalah langkah terbaik di posisi ini.','Pilihan tepat, {s} sama dengan pilihan engine.','Bagus, {s} menjaga posisi tetap kuat.','Tepat sasaran dengan {s}.','Engine memilih langkah yang sama dengan {s}.','Langkah akurat: {s}.'],
@@ -243,7 +244,60 @@ document.querySelectorAll('.fc [data-f]').forEach(b=>b.onclick=()=>{document.que
 document.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)go(+b.dataset.j)});
 function buildSt(){const c=R.cn,t=R.mv.map((m,i)=>[m,i]).filter(x=>x[0].loss>=9).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
 $('st').innerHTML=`<table class='st'><tr><th></th><th>Putih</th><th>Hitam</th></tr>${Object.keys(M).map(k=>`<tr><td><u style='background:${M[k].c};color:#fff;text-decoration:none;padding:2px 8px;border-radius:9px;font-size:12px'>${M[k].s} ${M[k].n}</u></td><td>${c.w[k]||0}</td><td>${c.b[k]||0}</td></tr>`).join('')}</table><h3 style='margin:14px 0 8px;font-size:15px'>Momen kritis</h3><div class='km'>${t.length?t.map(([m,i])=>`<button data-j='${i+1}'><span>${(i>>1)+1}${i%2?'...':'.'} ${esc(m.san)} ${M[m.lb].s}</span><span>-${m.loss.toFixed(0)}%</span></button>`).join(''):'<p class=mu>Tidak ada kesalahan besar. Game yang bersih!</p>'}</div>`}
-function go(n){cur=Math.max(0,Math.min(n,R.mv.length));draw()}
+let SND=1,AC;try{SND=localStorage.getItem('snd')!=='0'}catch(e){}
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+document.addEventListener('pointerdown',ac);
+let NB;const BUF={},SM={move:'move',cap:'capture',chk:'check',cas:'castle'};
+function nb(c){if(!NB){NB=c.createBuffer(1,c.sampleRate*.3,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+function hit(at,f,v,dec){const c=ac();if(!c)return;const t=c.currentTime+at,r=.92+Math.random()*.16,m=c.createGain();m.gain.value=v*.5*(.9+Math.random()*.2);m.connect(c.destination);
+const n=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();n.buffer=nb(c);bp.type='bandpass';bp.frequency.value=1800*r;bp.Q.value=.9;ng.gain.setValueAtTime(.9,t);ng.gain.exponentialRampToValueAtTime(.001,t+.03);n.connect(bp);bp.connect(ng);ng.connect(m);n.start(t,Math.random()*.2);n.stop(t+.04);
+for(const[k,a,d]of[[1,.8,dec],[2.4,.35,dec*.5],[3.9,.15,dec*.3]]){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f*k*r*1.15,t);o.frequency.exponentialRampToValueAtTime(f*k*r,t+.03);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(m);o.start(t);o.stop(t+d+.02)}}
+function bell(f,at,v,d){const c=ac();if(!c)return;const t=c.currentTime+at;for(const[k,a]of[[1,1],[2.76,.25],[5.4,.08]]){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d/Math.sqrt(k));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}}
+async function loadSnd(){for(const k in SM){try{const r=await fetch('sounds/'+SM[k]+'.mp3');if(r.ok)BUF[k]=await ac().decodeAudioData(await r.arrayBuffer())}catch(e){}}}
+function pl(k){const c=ac(),s=c.createBufferSource(),g=c.createGain();s.buffer=BUF[k];s.playbackRate.value=.95+Math.random()*.1;g.gain.value=.9;s.connect(g);g.connect(c.destination);s.start()}
+loadSnd();
+const SN={move:()=>hit(0,190,.8,.09),cap:()=>{hit(0,140,1,.12);hit(.08,250,.5,.06);hit(.14,300,.3,.05)},chk:()=>{hit(0,190,.8,.09);bell(1180,.08,.12,.35)},cas:()=>{hit(0,200,.8,.09);hit(.13,170,.8,.09)},mate:()=>{hit(0,190,.9,.1);[392,494,587].forEach((f,i)=>bell(f,.25+i*.18,.14,.9))},brill:()=>{bell(988,.15,.14,.6);bell(1318,.27,.14,.8)},blun:()=>hit(.12,90,.8,.3),done:()=>{bell(659,0,.12,.6);bell(880,.15,.12,.8)}};
+function snd(k){if(!SND)return;try{if(BUF[k])pl(k);else if(SN[k])SN[k]()}catch(e){}}
+function stepSnd(m){snd(m.san.includes('#')?'mate':m.san.includes('+')?'chk':m.cap?'cap':/[kq]/.test(m.flags)?'cas':'move');snd({brill:'brill',mistake:'mist',blunder:'blun'}[m.lb])}
+const sb=()=>$('sn').textContent=(SND?'🔊':'🔇')+' Suara';
+$('sn').onclick=()=>{SND=!SND;try{localStorage.setItem('snd',SND?'1':'0')}catch(e){}sb();if(SND)snd('move')};sb();
+const PNN={p:'pion',n:'kuda',b:'gajah',r:'benteng',q:'menteri',k:'raja'},PVL={p:1,n:3,b:3,r:5,q:9};
+const T={
+D:{mate:['{s} adalah skak mat.','Dengan {s}, raja lawan tidak punya jalan keluar: skak mat.'],promo:['{s}: pion promosi di {t}.','Pion mencapai {t} dan dipromosikan ({s}).'],cas:['Rokade {s}: raja berpindah ke {t}.','{s}: raja rokade ke {t}, benteng ikut berpindah.'],cap:['{s}: {p} menangkap {c} di {t}.','{p} dari {f} mengambil {c} di {t} ({s}).'],chk:['{s} memberi skak pada raja lawan.','Dengan {s}, raja lawan terkena skak.'],dev:['{s} mengembangkan {p} ke {t}.','{p} dikembangkan dari {f} ke {t} lewat {s}.'],ctr:['{s} menempatkan pion di pusat ({t}).','Pion maju ke {t} untuk menguasai pusat ({s}).'],gen:['{s}: {p} dari {f} ke {t}.','{p} berpindah dari {f} ke {t} ({s}).']},
+E1:['Penilaian posisi {u} turun dari {a} ke {z}.','Evaluasi bagi {u} berubah dari {a} menjadi {z}.'],
+E2:['Penilaian posisi {u} merosot dari {a} ke {z}.','Selisih evaluasi besar: bagi {u}, {a} menjadi {z}.'],
+E3:['Evaluasi bagi {u} tetap {z} meski ada pengorbanan materi.','Pengorbanan ini mempertahankan evaluasi {z} bagi {u}.'],
+MF1:['Engine melihat skak mat paksa dalam {h} langkah.','Ada skak mat dalam {h} langkah dari posisi ini.'],
+MF2:['Setelah {s}, lawan punya skak mat paksa dalam {h} langkah.','{s} membuka jalan skak mat dalam {h} langkah bagi lawan.'],
+LB:['Garis engine dari sini: «{L}».','Kelanjutan terbaik menurut engine: «{L}».','Engine memperkirakan «{L}».'],
+LA:['Engine memilih {b}: «{L}».','Alternatif terbaik adalah {b}, dengan garis «{L}».','Lebih akurat {b}; garisnya «{L}».'],
+LC:['Engine memilih {b}, menangkap {k}: «{L}».','{b} menangkap {k}, dengan garis «{L}».'],
+RF:['Lawan bisa langsung menangkap {p} di {t}: «{M}».','Setelah {s}, {p} di {t} dapat direbut: «{M}».'],
+RG:['Setelah {s}, balasan terbaik lawan: «{M}».','Lawan paling baik membalas dengan «{M}».','Jawaban engine untuk {s}: «{M}».'],
+OW:['Garis ini berujung skak mat terhadap raja lawan.','Garis ini diakhiri skak mat bagi lawan.'],
+OL:['Garis ini berujung skak mat bagi {u}.','Raja {u} terkena skak mat di akhir garis ini.'],
+MW:['Di akhir garis ini {u} memperoleh {n} poin materi (bidak yang tertangkap: {q}).','Garis ini menambah {n} poin materi bagi {u} (tertangkap: {q}).'],
+ML:['Di akhir garis ini {u} kehilangan {n} poin materi (bidak yang tertangkap: {q}).','Garis ini mengurangi {n} poin materi {u} (tertangkap: {q}).'],
+MN:['Materi tetap seimbang di akhir garis.','Tidak ada perubahan materi pada garis ini.']};
+function mat(fen){let s=0;for(const k of fen.split(' ')[0]){const v=PVL[k.toLowerCase()];if(v)s+=(k<'a'?1:-1)*v}return s}
+function ln(fen,pv,n){const c=new Chess(fen),f=fen.split(' ');let no=+f[5]||1,w=f[1]==='w',t='',fs='',fc='',to1='',cs=[],ce=[],ef=null,k=0;
+for(const u of(pv||[]).slice(0,n)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;
+t+=(t?' ':'')+(w?no+'.':k?'':no+'...')+m.san;if(!k){fs=m.san;fc=m.captured||'';to1=m.to}k++;if(m.captured)cs.push(m.captured);if(!w)no++;w=!w;if(k%2===0){ef=c.fen();ce=cs.slice()}}
+return{t,fs,fc,to1,n:k,d:mat(ef||c.fen())-mat(fen),q:ce.length?ce:cs,mt:c.in_checkmate()?c.turn():null}}
+function coach2(i){const m=R.mv[i],w=i%2===0,pm=w?1:-1,E1=R.evs[i]*pm,E2=R.evs[i+1]*pm,fb=R.fens[i],fa=R.fens[i+1],bm=R.bests[i],same=m.from+m.to+(m.promotion||'')===bm;
+const X={s:m.san,p:PNN[m.piece],c:PNN[m.cap]||'',f:m.from,t:m.to,l:m.loss.toFixed(0),a:fmt(E1),z:fmt(E2),u:w?'Putih':'Hitam',b:'',k:'',L:'',M:'',n:'',q:'',h:''};
+const k=(a,o)=>a[(i+o)%a.length],f=t=>{const s=t.replace(/\{(\w)\}/g,(_,c)=>X[c]);return s[0].toUpperCase()+s.slice(1)};
+const oc=r=>{if(r.n<2)return'';if(r.mt)return' '+f(k(r.mt===(w?'w':'b')?T.OL:T.OW,3));const d=r.d*pm;X.n=Math.abs(d);X.q=[...new Set(r.q)].map(x=>PNN[x]).join(', ');return' '+f(k(d>=2?T.MW:d<=-2?T.ML:T.MN,3))};
+const l1=ln(fb,R.pvs&&R.pvs[i]&&R.pvs[i].length?R.pvs[i]:[bm],4);X.L=l1.t;X.b=l1.fs;X.k=PNN[l1.fc]||'';
+let dk='gen';if(m.san.includes('#'))dk='mate';else if(m.promotion)dk='promo';else if(/[kq]/.test(m.flags))dk='cas';else if(m.cap)dk='cap';else if(m.san.includes('+'))dk='chk';else if(i<16&&'nb'.includes(m.piece)&&/[18]/.test(m.from[1]))dk='dev';else if(m.piece==='p'&&'de'.includes(m.to[0])&&'45'.includes(m.to[1]))dk='ctr';
+const o=[f(k(O[m.lb],0)),f(k(T.D[dk],1))+(dk==='cap'&&m.san.includes('+')?' Langkah ini juga memberi skak.':'')];
+if(m.lb==='brill')o.push(f(k(T.E3,2)));else if(m.loss>=1.5)o.push(f(k(m.loss>=9?T.E2:T.E1,2)));
+if(E1>9000){X.h=Math.round((10000-E1)/10);o.push(f(k(T.MF1,1)))}
+if(E2<-9000){X.h=Math.round((10000+E2)/10);o.push(f(k(T.MF2,1)))}
+if(l1.n)o.push(f(k(same?T.LB:V[l1.fc]>=3?T.LC:T.LA,2))+oc(l1));
+if(!same&&m.loss>=1.5){const l2=ln(fa,R.pvs&&R.pvs[i+1],4);if(l2.n){X.M=l2.t;o.push(f(k(l2.fc&&l2.to1===m.to?T.RF:T.RG,2))+oc(l2))}}
+return o}
+function go(n){const o=cur;cur=Math.max(0,Math.min(n,R.mv.length));draw();if(cur!==o&&cur>0)stepSnd(R.mv[cur-1])}
 function draw(){const b=new Chess(R.fens[cur]).board(),mv=cur?R.mv[cur-1]:null,F='abcdefgh';let h='';
 for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=flip?7-y:y,c=flip?7-x:x,p=b[r][c],sq=F[c]+(8-r);
 h+=`<div class="sq ${(r+c)%2?'d':'l'}${mv&&(sq===mv.from||sq===mv.to)?' h':''}">${x===0?`<s class="rk">${8-r}</s>`:''}${y===7?`<s class="fl">${F[c]}</s>`:''}${p?`<span class="${p.color}">${G[p.type]}\uFE0E</span>`:''}${mv&&sq===mv.to?`<em style="background:${M[mv.lb].c}">${M[mv.lb].s}</em>`:''}</div>`}
@@ -255,7 +309,7 @@ $('bd').className=lb?'bd lb':'bd';$('bd').innerHTML=bh;
 if(lb){const s=$('bd').firstElementChild;if(s&&!s.getAttribute('viewBox'))s.setAttribute('viewBox','0 0 '+(parseFloat(s.getAttribute('width'))||800)+' '+(parseFloat(s.getAttribute('height'))||800))}$('ef').style.height=wp(R.evs[cur])+'%';$('eb').style.flexDirection=flip?'column':'column-reverse';
 let t;if(!mv)t='<b>Posisi awal</b><p>Tekan ▶ atau pilih langkah untuk melihat penilaian engine.</p>';
 else{const m=M[mv.lb];let bsn='';if(bm){const c=new Chess(R.fens[cur-1]),o=c.move({from:bm.slice(0,2),to:bm.slice(2,4),promotion:bm[4]});bsn=o?o.san:''}
-t=`<b style="color:${m.c}">${m.s} ${esc(mv.san)}: ${m.n}</b><p>${esc(coach(cur-1))}</p><p>Eval ${fmt(R.evs[cur])}${bsn&&mv.lb!=='best'&&mv.lb!=='brill'?', terbaik: '+esc(bsn):''}.</p>`}
+t=`<b style="color:${m.c}">${m.s} ${esc(mv.san)}: ${m.n}</b>${coach2(cur-1).map(x=>'<p>'+esc(x).replace(/«(.*?)»/g,'<code>$1</code>')+'</p>').join('')}<p>Eval ${fmt(R.evs[cur])}${bsn&&mv.lb!=='best'&&mv.lb!=='brill'?', terbaik: '+esc(bsn):''}.</p>`}
 $('cm').innerHTML=t;$('gl').setAttribute('x1',cur*10);$('gl').setAttribute('x2',cur*10);
 document.querySelectorAll('#ml button').forEach(e=>e.classList.toggle('on',+e.dataset.i===cur))}
 document.querySelectorAll('.ctl [data-a]').forEach(e=>e.onclick=()=>{const a=+e.dataset.a;go(a===0?0:a===9?99999:cur+a)});
