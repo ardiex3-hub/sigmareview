@@ -110,9 +110,11 @@ let R,cur=0,flip=false,sf;
 const fmt=e=>Math.abs(e)>9000?(e>0?'+':'-')+'M'+Math.round((10000-Math.abs(e))/10):(e>0?'+':'')+(e/100).toFixed(1);
 const SF='https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single.js',L=e=>typeof e==='string'?e:e.data,er=e=>e&&(e.message||e.type)||String(e);
 function hs(w,ms){return new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),ms);w.onerror=e=>{clearTimeout(t);no(e)};w.onmessage=e=>{if(String(L(e)).includes('uciok')){clearTimeout(t);ok(w)}};w.postMessage('uci')})}
-async function eng(){const tr=async f=>{try{return await f()}catch(e){return null}};
-let w=await tr(()=>hs(new Worker('stockfish-19-lite-single.js'),25000));
-if(!w)w=await tr(()=>hs(new Worker(URL.createObjectURL(new Blob(["importScripts('"+SF+"')"]))+'#'+SF.replace('.js','.wasm')),10000));
+async function eng(){const x=[],tr=async(n,f)=>{try{return await f()}catch(e){x.push(n+': '+er(e));return null}},chk=async u=>{const k=u.endsWith('.js')?'js':'wasm';try{const r=await fetch(u,{method:'HEAD'});return k+' '+r.status+' '+(r.headers.get('content-type')||'').slice(0,25)}catch(e){return k+' gagal diakses'}};
+window.EE='';
+let w=await tr('lokal',()=>hs(new Worker('stockfish-19-lite-single.js'),25000));
+if(!w)w=await tr('cdn',()=>hs(new Worker(URL.createObjectURL(new Blob(["importScripts('"+SF+"')"]))+'#'+SF.replace('.js','.wasm')),10000));
+if(!w)window.EE=x.join(' | ')+' | '+await chk('stockfish-19-lite-single.js')+', '+await chk('stockfish-19-lite-single.wasm');
 return w||'js'}
 const PV={p:100,n:320,b:330,r:500,q:900,k:0};
 function evl(ch){const f=ch.fen().split(' ');let s=0,r=0,c=0;for(const k of f[0]){if(k==='/'){r++;c=0}else if(k<='8'&&k>='1')c+=+k;else{const w=k<'a',t=k.toLowerCase();s+=(w?1:-1)*(PV[t]+(t==='p'?(w?6-r:r-1)*8:t==='k'?0:(7-Math.abs(2*c-7)-Math.abs(2*r-7))*3));c++}}return f[1]==='w'?s:-s}
@@ -144,7 +146,7 @@ const ev=[],bs=[];
 for(let i=0;i<fens.length;i++){const t=fens[i].split(' ')[1]==='w'?1:-1,c=new Chess(fens[i]);
 if(c.game_over()){ev.push(c.in_checkmate()?-t*10000:0);bs.push(null)}else{const r=await an(fens[i],d);ev.push(r.sc*t);bs.push(r.bm)}
 $('pi').style.width=(i+1)/fens.length*100+'%';await new Promise(r=>setTimeout(r));$('pt').textContent='Menganalisis posisi '+(i+1)+' dari '+fens.length}
-$('en').textContent=sf==='js'?'Mesin cadangan bawaan (lebih lemah dari Stockfish): label bisa kurang akurat.':'Mesin: Stockfish 19 lite';sf.terminate&&sf.terminate();
+$('en').textContent=sf==='js'?'Mesin cadangan bawaan (lebih lemah dari Stockfish): label bisa kurang akurat.'+(window.EE?' Penyebab: '+window.EE:''):'Mesin: Stockfish 19 lite';sf.terminate&&sf.terminate();
 const q=new Chess(),out=[],acc={w:[],b:[]},cn={w:{},b:{}};
 mv.forEach((m,i)=>{const w=i%2===0,s=w?'w':'b',b=wp(ev[i]),a=wp(ev[i+1]),mb=w?b:100-b,ma=w?a:100-a,loss=Math.max(0,mb-ma),u=m.from+m.to+(m.promotion||'');
 let lb=loss<1||(u===bs[i]&&loss<4)?'best':loss<4?'good':loss<9?'inacc':loss<18?'mistake':'blunder';
