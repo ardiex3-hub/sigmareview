@@ -38,6 +38,7 @@ Catatan:
 ## Fitur
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
+- **Langkah buku/teori** dikenali dari data pembukaan lichess (CC0): diberi tanda `buku`, nama pembukaan disebut di laporan dan coach, dan langkahnya tidak dihitung dalam akurasi, ACPL, maupun skor performa (bisa diubah lewat centang)
 - Akurasi per pemain dan grafik evaluasi, dengan penanda berwarna di titik Brilliant, Kurang akurat, Kesalahan, dan Blunder; klik grafik untuk melompat ke langkahnya
 - Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
 - Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
@@ -48,6 +49,22 @@ Catatan:
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis
 - Tema terang atau gelap
+
+## Data pembukaan
+
+`openings.txt` berisi 3.865 garis teori dari [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0-1.0), diolah menjadi urutan UCI:
+
+```
+ECO|Nama pembukaan|e2e4 e7e5 g1f3 ...
+```
+
+Berkas ini dimuat **setelah analisis selesai** (lazy), ±377 KB mentah / ±61 KB gzip, dan hanya berisi teks — tidak ada data pribadi. Untuk membuat ulang setelah memperbarui dataset:
+
+```bash
+node tools/build-openings.js a.tsv b.tsv c.tsv d.tsv e.tsv > openings.txt
+```
+
+Skrip itu butuh `chess.js` (dev saja) untuk mengubah SAN menjadi UCI.
 
 ## File yang dibutuhkan
 
