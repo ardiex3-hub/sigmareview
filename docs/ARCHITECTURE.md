@@ -1,0 +1,91 @@
+# Arsitektur CaturLab
+
+Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **tahu harus menaruh kode di mana, dan apa yang bisa merusak**.
+
+## Prinsip
+
+1. **Tanpa build step.** Berkas yang dikirim ke GitHub Pages sama persis dengan yang ada di repo. Tidak ada bundler, tidak ada `dist/`.
+2. **Skrip klasik, satu scope.** `index.html` memuat `src/*.js` sebagai `<script src>` biasa (tanpa `defer`, tanpa `type="module"`). Semua berkas berbagi **satu** scope global, sama seperti versi satu-berkas dulu. Urutan pemuatan = urutan di `index.html`.
+3. **Hanya `index.html` yang berisi kerangka.** Meta/SEO/JSON-LD dan skrip tema kecil (±120 byte) tetap inline; CSS di `assets/app.css`.
+4. **Setiap perubahan diverifikasi tes.** `npm test` (240+ pemeriksaan) dan CI browser.
+
+## Peta berkas
+
+| Berkas | Isi | Tambahkan di sini kalau… |
+|---|---|---|
+| `index.html` | kerangka DOM, meta, JSON-LD, skrip tema | hanya markup/meta baru |
+| `assets/app.css` | seluruh gaya | gaya baru |
+| `src/01-ui.js` | helper DOM (`$`, `icon`), tema, suara, modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
+| `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
+| `src/03-board.js` | `drawBoard`, `describe`, `variation`, `coach`, `gameStats`, `gameReport`, `graph` | tampilan papan, narasi coach, isi laporan |
+| `src/04-live.js` | `Live`, `paintLiveStrip`, `liveTick`, `applyLiveEval` | fitur analisis live |
+| `src/05-book.js` | `lookupBook`, `loadBook`, `markBook` | teori/buku pembukaan |
+| `src/06-branch.js` | `beginBranch`, `commitMove`, `boardClick`, promosi, keluar cabang | fitur papan interaktif & cabang |
+| `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |
+| `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
+
+Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
+
+## Kontrak data
+
+`positions[i]` — satu posisi (i = 0 adalah posisi awal):
+
+| Medan | Arti |
+|---|---|
+| `fen` | FEN posisi |
+| `cp` | skor centipawn **dari sudut pandang Putih** |
+| `distance` | jarak skakmat, juga dari sudut pandang Putih (positif = Putih yang mat); `null` kalau bukan skakmat |
+| `mate` | `true` kalau posisi ini skakmat |
+| `best`, `pv` | langkah terbaik dan garis utama mesin |
+| `mat` | materi (Putih − Hitam) |
+| `book` | `true` kalau posisi ini masih teori |
+
+`moves[i]` — langkah yang menghasilkan `positions[i+1]`: `color, san, from, to, piece, captured, promotion, flags`, lalu hasil penilaian: `label, label0, loss, acc, brill, book, bookName, liveChanged`.
+
+Alur: `parse()` → `analyse()` → `finish()` yang memanggil `grade()` untuk tiap langkah, lalu `paintReview()`, `markBook()`, dan `loadBook()`.
+
+## Resep menambah fitur
+
+**Label baru** (mis. "Great"):
+1. `src/02-analysis.js`: `labels`, `symbols`, `colors`, `labelSay`.
+2. `grade()`: tentukan kapan label itu dipakai (urutan prioritas penting — Brilian sudah menang di akhir).
+3. `assets/app.css`: warna badge memakai `--c`.
+4. `tests/brilliant.test.js` atau tes baru: kunci perilakunya.
+
+**Mengubah aturan penilaian:** `grade`, `brilliancy`, `sacInfo` di `src/02-analysis.js`. Selalu tambah kasus di `tests/brilliant.test.js` — di sanalah bukti bahwa aturannya bekerja.
+
+**Menambah bagian laporan:** `gameReport()` di `src/03-board.js`; ada tes di `tests/report.test.js` yang memeriksa tidak ada `undefined`/`NaN`.
+
+**Motif taktik baru:** `tacticalIdea()` di `src/08-training.js`; uji di `tests/motifs.test.js` (satu baris = satu motif).
+
+**Fitur yang butuh data baru dari mesin:** mulai dari `analyse()`/`Live` (02/04), simpan di `positions[i]`, lalu pakai di tampilan.
+
+## Tes
+
+```bash
+npm install
+npm test                 # 8 berkas, jsdom, tanpa jaringan
+npm test -- book         # hanya yang namanya cocok
+npm run serve            # coba manual di http://127.0.0.1:4173
+npm run test:e2e         # Chromium + Stockfish WASM (butuh `npx playwright install chromium`)
+```
+
+- `tests/lib/harness.js` memuat **index.html asli**, lalu menyisipkan setiap `<script src>` lokal secara inline. Kalau `index.html` menyebut berkas yang tidak ada, tes gagal — bukan lulus diam-diam.
+- `tests/globals.test.js` menjaga arsitektur: menolak nama top-level ganda dan menolak logika besar kembali ke `index.html`.
+- `tests/e2e/review.spec.js` satu-satunya yang memakai mesin sungguhan; jalannya di CI.
+
+Saat menulis tes baru: jangan pernah menuliskan path absolut (`/home/...`, `/tmp/...`). Pakai `require('./lib/harness').ROOT` atau path relatif — CI berjalan di direktori lain.
+
+## Jebakan yang sudah pernah menggigit
+
+- **TDZ:** `let`/`const` top-level di berkas yang dimuat *setelah* pemakaiannya akan melempar `ReferenceError` saat load. Kalau butuh urutan berbeda, pakai `function` (di-hoist) atau pindahkan deklarasinya ke `01-ui.js`.
+- **`window.x` ≠ `let x`:** variabel top-level `let` bukan properti `window`. Kode tes yang menyetel `globalThis.positions = …` tidak mengubah `positions` milik aplikasi; tulis `positions = …` di dalam `window.eval`.
+- **jsdom tidak memuat CDN:** `chess.js` disuntikkan oleh harness; `fetch('openings.txt')` harus di-stub.
+- **Tidak ada `defer`:** urutan `<script src>` di `index.html` adalah urutan eksekusi. Menambah berkas baru: taruh di akhir, kecuali memang harus lebih awal.
+- **`process.exit()` di tengah berkas tes** pernah membuat 5 pemeriksaan tidak pernah jalan. Jangan keluar lebih awal dari tes.
+
+## Alur kerja
+
+1. Satu fitur = satu PR kecil.
+2. `npm test` wajib hijau sebelum push; CI juga menjalankan uji browser.
+3. Kalau mengubah perilaku penilaian, sebutkan di badan PR aturan lama vs baru, dan lampirkan bukti dari tes.
