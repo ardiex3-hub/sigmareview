@@ -384,6 +384,14 @@ function discoveredBy(c,from,color){const D=[[1,1],[-1,-1],[1,-1],[-1,1],[1,0],[
 function skewerBy(c,from,type,color){if(!'brq'.includes(type))return null;const dg=[[1,1],[1,-1],[-1,1],[-1,-1]],st=[[1,0],[-1,0],[0,1],[0,-1]],D=type==='b'?dg:type==='r'?st:[...dg,...st];for(const [x,y] of D){let king=null;for(let i=1;i<8;i++){const k=offset(from,x*i,y*i);if(!k)break;const pc=c.get(k);if(!pc)continue;if(pc.color===color)break;if(!king){if(pc.type==='k'){king=k;continue}break}if(vals[pc.type]>=5&&vals[type]<vals[pc.type])return{kingSq:king,target:{...pc,key:k}};break}}return null}
 function pawnDefends(c,sq,color,dir){for(const df of [-1,1]){const k=offset(sq,df,-dir);if(!k)continue;const q=c.get(k);if(q&&q.type==='p'&&q.color===color)return true}return false}
 function enemyPawnAttacks(c,sq,color){const enemyDir=color==='w'?-1:1;for(const df of [-1,1]){const k=offset(sq,df,-enemyDir);if(!k)continue;const q=c.get(k);if(q&&q.type==='p'&&q.color!==color)return true}return false}
+function kingSquare(c,color){const b=c.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(p&&p.type==='k'&&p.color===color)return 'abcdefgh'[f]+(8-r)}return null}
+function attackersOf(c,sq,color){const out=[],D=[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+ for(const [x,y] of D){const dg=x!==0&&y!==0;for(let i=1;i<8;i++){const k=offset(sq,x*i,y*i);if(!k)break;const q=c.get(k);if(!q)continue;if(q.color===color&&(q.type==='q'||(dg&&q.type==='b')||(!dg&&q.type==='r')))out.push(k);break}}
+ for(const [x,y] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]){const k=offset(sq,x,y),q=k&&c.get(k);if(q&&q.color===color&&q.type==='n')out.push(k)}
+ const dir=color==='w'?1:-1;for(const df of [-1,1]){const k=offset(sq,df,-dir),q=k&&c.get(k);if(q&&q.color===color&&q.type==='p')out.push(k)}
+ return out}
+function doubleCheckBy(c,color){const ks=kingSquare(c,color==='w'?'b':'w');if(!ks)return false;return attackersOf(c,ks,color).length>=2}
+function batteryOn(c,color){const ks=kingSquare(c,color==='w'?'b':'w');if(!ks)return null;const D=[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];for(const [x,y] of D){const a=firstOn(c,ks,x,y);if(!a||a.color!==color)continue;const dg=x!==0&&y!==0;if(!(a.type==='q'||(dg&&a.type==='b')||(!dg&&a.type==='r')))continue;const b2=firstOn(c,a.key,x,y);if(b2&&b2.color===color&&(b2.type==='q'||(dg&&b2.type==='b')||(!dg&&b2.type==='r')))return{front:a,back:b2}}return null}
 function motifs(p,m){
  const c=new Chess(p.fen);if(!c.move(m))return {};
  const type=m.promotion||m.piece,targets=[];let pin=null;const dir=m.color==='w'?1:-1;
@@ -395,33 +403,66 @@ function motifs(p,m){
  blocker={...piece,key:k};if(piece.type==='k'||vals[piece.type]>=3)targets.push(blocker);
  }}
  const isPawn=type==='p',rk=rankIdx(m.to),advanced=m.color==='w'?(rk>=4&&rk<=6):(rk>=3&&rk<=5);
- const fianchetto=type==='b'&&['b2','g2','b7','g7'].includes(m.to)&&['c1','f1','c8','f8'].includes(m.from);
- const fianchettoPrep=isPawn&&!m.captured&&['b3','g3','b6','g6'].includes(m.to);
- const wing=isPawn&&!m.captured&&(m.to[0]==='a'||m.to[0]==='h');
+ const check=c.in_check(),enemyKing=kingSquare(c,m.color==='w'?'b':'w'),enemyBack=m.color==='w'?8:1;
+ const passed=isPawn&&isPassed(c,m.to,m.color);
+ const breakthrough=isPawn&&!m.captured&&((m.color==='w'&&rk>=5)||(m.color==='b'&&rk<=4))&&passed;
+ const filePawns=(()=>{let own=0,enemy=0;for(let r=1;r<=8;r++){const q=c.get(m.to[0]+r);if(q&&q.type==='p'){q.color===m.color?own++:enemy++}}return{own,enemy}})();
+ const sameFilePawn=(()=>{for(let r=1;r<=8;r++){const sq=m.to[0]+r;if(sq===m.to)continue;const q=c.get(sq);if(q&&q.type==='p'&&q.color===m.color)return true}return false})();
+ const adjacentPawn=(()=>{const f=fileIdx(m.to);for(const df of [-1,1]){const nf=f+df;if(nf<0||nf>7)continue;for(let r=1;r<=8;r++){const q=c.get('abcdefgh'[nf]+r);if(q&&q.type==='p'&&q.color===m.color)return true}}return false})();
+ const advRank=m.color==='w'?5:4;
+ const wingPawns=(()=>{const wing=m.to[0]<='c'?'q':'k';let n=0;for(let f=0;f<8;f++){const file='abcdefgh'[f];if((file<='c'?'q':'k')!==wing)continue;for(let r=1;r<=8;r++){const q=c.get(file+r);if(q&&q.type==='p'&&q.color===m.color&&(m.color==='w'?r>=advRank:r<=advRank))n++}}return n})();
+ const castlingAfter=c.fen().split(' ')[2]||'',fullmove=Number(c.fen().split(' ')[5])||0;
+ const homeKing=c.get(m.color==='w'?'e1':'e8');
  const longDiag='bq'.includes(type)?Math.max(rayLen(c,m.to,1,1),rayLen(c,m.to,1,-1),rayLen(c,m.to,-1,1),rayLen(c,m.to,-1,-1)):0;
- const diagonal=longDiag>=4&&!fianchetto;
+ const fianchetto=type==='b'&&['b2','g2','b7','g7'].includes(m.to)&&['c1','f1','c8','f8'].includes(m.from);
  const openFile=type==='r'&&[...'abcdefgh'].every(f=>{for(let r=1;r<=8;r++){const q=c.get(f+r);if(q&&q.type==='p')return false}return true});
- const outpost=type==='n'&&advanced&&pawnDefends(c,m.to,m.color,m.color==='w'?1:-1)&&!enemyPawnAttacks(c,m.to,m.color);
- const breakthrough=isPawn&&!m.captured&&((m.color==='w'&&rk>=5)||(m.color==='b'&&rk<=4))&&isPassed(c,m.to,m.color);
- return {pin,fork:targets.length>=2?targets:null,check:c.in_check(),mate:c.in_checkmate(),stalemate:c.in_stalemate(),fianchetto,fianchettoPrep,wing,diagonal,openFile,outpost,breakthrough,discovered:discoveredBy(c,m.from,m.color),skewer:skewerBy(c,m.to,type,m.color)}
+ return {pin,fork:targets.length>=2?targets:null,check,mate:c.in_checkmate(),stalemate:c.in_stalemate(),
+  fianchetto,fianchettoPrep:isPawn&&!m.captured&&['b3','g3','b6','g6'].includes(m.to),
+  wing:isPawn&&!m.captured&&(m.to[0]==='a'||m.to[0]==='h'),
+  diagonal:longDiag>=4&&!fianchetto,openFile,
+  semiOpen:type==='r'&&filePawns.enemy>0&&filePawns.own===0,
+  outpost:type==='n'&&advanced&&pawnDefends(c,m.to,m.color,m.color==='w'?1:-1)&&!enemyPawnAttacks(c,m.to,m.color),
+  breakthrough,passedPawn:isPawn&&passed&&!breakthrough,
+  rook7:type==='r'&&rk===(m.color==='w'?7:2),
+  pawnStorm:isPawn&&!m.captured&&(m.color==='w'?rk>=advRank:rk<=advRank)&&wingPawns>=2,
+  isolated:isPawn&&!adjacentPawn,doubled:isPawn&&sameFilePawn,
+  knightRim:type==='n'&&(m.to[0]==='a'||m.to[0]==='h'),
+  kingNotCastled:fullmove>=8&&!!homeKing&&homeKing.type==='k'&&homeKing.color===m.color&&(m.color==='w'?/[KQ]/.test(castlingAfter):/[kq]/.test(castlingAfter)),
+  underpromo:!!m.promotion&&m.promotion!=='q',
+  discovered:discoveredBy(c,m.from,m.color),skewer:skewerBy(c,m.to,type,m.color),
+  doubleCheck:check?doubleCheckBy(c,m.color):false,battery:batteryOn(c,m.color),
+  backRank:'rq'.includes(type)&&rk===enemyBack&&!!enemyKing&&rankIdx(enemyKing)===enemyBack?{king:enemyKing}:null}
 }
 function tacticalIdea(p,m){
- const a=motifs(p,m);if(a.mate)return 'Raja lawan tidak punya cara legal untuk keluar dari skak.';
+ const a=motifs(p,m),t=m.promotion||m.piece;if(a.mate)return 'Raja lawan tidak punya cara legal untuk keluar dari skak.';
  if(a.stalemate)return 'Lawan tidak sedang skak tetapi tidak bisa bergerak. Posisi ini pat dan berakhir remis.';
- if(a.fork)return `Serangan ganda: ${names[m.promotion||m.piece]} di ${m.to} mengarah ke ${a.fork.map(t=>names[t.type]+' di '+t.key).join(' dan ')}.`;
+ if(a.doubleCheck)return 'Skak ganda: dua bidak menyerang raja lawan sekaligus, jadi raja harus bergerak dan skak tidak bisa dihadang.';
+ if(a.discovered&&a.discovered.target.type==='k')return `Skak terbuka: ${names[a.discovered.piece.type]} di ${a.discovered.piece.key} ikut memberi skak karena jalurnya baru terbuka.`;
+ if(a.fork)return `Serangan ganda: ${names[t]} di ${m.to} mengarah ke ${a.fork.map(x=>names[x.type]+' di '+x.key).join(' dan ')}.`;
  if(a.discovered)return `Serangan terbuka: ${names[a.discovered.piece.type]} di ${a.discovered.piece.key} jadi ikut mengarah ke ${names[a.discovered.target.type]} di ${a.discovered.target.key} karena petak di depannya sudah kosong.`;
  if(a.skewer)return `Tusukan: raja di ${a.skewer.kingSq} terpaksa menyingkir, dan ${names[a.skewer.target.type]} di ${a.skewer.target.key} di belakangnya ikut terkena.`;
+ if(a.backRank)return `Baris belakang lawan mulai terbuka: ${names[t]} di ${m.to} menekan raja di ${a.backRank.king}.`;
  if(a.pin)return `${names[a.pin.type]} di ${a.pin.key} terikat pada rajanya. Bergerak keluar dari garis itu akan membuka skak.`;
+ if(a.battery)return `Baterai: ${names[a.battery.front.type]} di ${a.battery.front.key} dan ${names[a.battery.back.type]} di ${a.battery.back.key} sejajar menuju raja lawan.`;
+ if(a.check)return 'Lawan harus menjawab skak sebelum dapat menjalankan rencananya.';
+ if(a.underpromo)return `Promosi menjadi ${names[m.promotion]}, bukan menteri. Pilihan langka, tetapi kadang justru paling tepat.`;
  if(a.outpost)return `Kuda menempati pos luar di ${m.to}: dilindungi pion sendiri dan tidak bisa diusir pion lawan.`;
  if(a.breakthrough)return `Terobosan pion: pion di ${m.to} sudah lewat dan tidak ada pion lawan yang bisa menghadangnya.`;
+ if(a.passedPawn)return `Pion di ${m.to} menjadi pion bebas: tidak ada pion lawan yang bisa menghadang di lajurnya.`;
+ if(a.rook7)return `Benteng masuk baris ketujuh di ${m.to}, siap memakan pion dan mengurung raja.`;
+ if(a.pawnStorm)return `Badai pion: beberapa pion di sayap ${m.to[0]<='c'?'kiri':'kanan'} maju berlapis untuk membuka pertahanan raja.`;
  if(a.fianchetto)return `Fianchetto: gajah ditaruh di ${m.to} pada diagonal panjang, mengawasi pusat dari jarak aman.`;
  if(a.fianchettoPrep)return `Pion digeser ke ${m.to} untuk menyiapkan fianchetto bagi gajah.`;
- if(a.diagonal)return `${names[m.promotion||m.piece]} menguasai diagonal panjang dari ${m.to}, mengawasi banyak petak sekaligus.`;
+ if(a.diagonal)return `${names[t]} menguasai diagonal panjang dari ${m.to}, mengawasi banyak petak sekaligus.`;
  if(a.openFile)return `Benteng menempati lajur terbuka di ${m.to}, siap menekan dari kejauhan.`;
- if(a.check)return 'Lawan harus menjawab skak sebelum dapat menjalankan rencananya.';
+ if(a.semiOpen)return `Benteng menempati lajur semi-terbuka di ${m.to}: tidak ada pion sendiri, tetapi ada pion lawan yang bisa ditekan.`;
  if(m.flags.includes('k')||m.flags.includes('q'))return 'Rokade mengeluarkan raja dari pusat dan membawa benteng lebih dekat ke tengah.';
  if(a.wing)return `Serangan sayap: pion maju ke ${m.to} mulai membuka sisi ${m.to[0]==='a'?'kiri':'kanan'} untuk menekan.`;
  if(m.promotion)return `Pion mencapai baris terakhir dan berubah menjadi ${names[m.promotion]}.`;
+ if(a.isolated)return `Pion di ${m.to} menjadi pion terisolasi: tidak ada pion di lajur sebelahnya yang bisa melindunginya.`;
+ if(a.doubled)return `Pion di ${m.to} membuat pion bertumpuk di lajur ${m.to[0]}, sehingga lebih sulit dipertahankan.`;
+ if(a.knightRim)return `Kuda di tepi papan (${m.to}) kurang aktif: dari sana jangkauannya menyusut.`;
+ if(a.kingNotCastled)return `Raja masih di ${m.color==='w'?'e1':'e8'} padahal pembukaan sudah berjalan. Rokade akan membuatnya lebih aman.`;
  if(m.captured)return `Anda mengambil ${names[m.captured]} di ${m.to}. Periksa apakah lawan bisa membalas tangkapan itu.`;
  return describe(m)
 }
