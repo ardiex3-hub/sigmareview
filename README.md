@@ -2,6 +2,35 @@
 
 Game review catur gratis yang jalan di browser. Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 lite menganalisis tiap langkah.
 
+## Website
+
+Situs live: **https://ardiex3-hub.github.io/sigmareview/**
+
+Dilayani GitHub Pages dari branch `main`, folder root. Setiap push ke `main` langsung tayang (sekitar satu menit).
+
+### Agar muncul di hasil pencarian
+
+Yang sudah disiapkan di repo ini:
+
+- `<title>` dan `<meta name="description">` berbahasa Indonesia
+- `rel="canonical"`, meta `robots` (`index,follow`), Open Graph + Twitter Card, dan `og-image.png` 1200×630
+- Data terstruktur JSON-LD `WebApplication` di dalam `index.html`
+- `sitemap.xml`, `robots.txt`, `favicon.svg`, `apple-touch-icon.png`
+- `.nojekyll` supaya GitHub Pages menyajikan berkas apa adanya tanpa build Jekyll
+
+Langkah manual yang hanya bisa dilakukan pemilik repo, cukup sekali:
+
+1. Buka [Google Search Console](https://search.google.com/search-console), tambahkan properti `https://ardiex3-hub.github.io/sigmareview/`.
+2. Verifikasi dengan metode **HTML tag**, lalu tempel tag `google-site-verification` ke `<head>` `index.html`.
+3. Di menu **Sitemaps**, kirim `sitemap.xml`.
+4. Buka **URL Inspection** untuk halaman utama, lalu **Request indexing**.
+5. Ulangi di [Bing Webmaster Tools](https://www.bing.com/webmasters) (bisa impor langsung dari Search Console).
+
+Catatan:
+
+- Untuk project page seperti ini, crawler hanya membaca `robots.txt` di root domain `ardiex3-hub.github.io`, bukan di `/sigmareview/robots.txt`. Berkas di repo ini tetap benar dan otomatis berlaku kalau nanti pindah ke custom domain (tambahkan file `CNAME`).
+- Hasil di mesin pencari tidak instan. Setelah sitemap dikirim, biasanya perlu beberapa hari sampai beberapa minggu.
+
 ## Fitur
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
@@ -13,11 +42,18 @@ Game review catur gratis yang jalan di browser. Tempel PGN dari Chess.com atau L
 
 ## File yang dibutuhkan
 
-Taruh ketiganya di folder yang sama:
+Berkas inti (wajib, harus di folder yang sama):
 
 - `index.html`
 - `stockfish-19-lite-single.js`
 - `stockfish-19-lite-single.wasm`
+
+Berkas pendukung situs (disarankan, agar rapi di hasil pencarian dan saat tautan dibagikan):
+
+- `favicon.svg`, `apple-touch-icon.png`
+- `og-image.png`
+- `sitemap.xml`, `robots.txt`
+- `.nojekyll` (mencegah GitHub Pages memproses situs lewat Jekyll)
 
 Hanya versi `single` yang cocok untuk GitHub Pages. Versi multi-thread butuh pengaturan server khusus.
 
