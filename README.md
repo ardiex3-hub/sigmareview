@@ -2,6 +2,8 @@
 
 Game review catur gratis yang jalan di browser. Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 lite menganalisis tiap langkah.
 
+Dibuat oleh **Ardi**.
+
 ## Website
 
 Situs live: **https://ardiex3-hub.github.io/sigmareview/**
@@ -78,6 +80,7 @@ Lalu buka `http://localhost:8000`.
 
 ## Kredit dan lisensi
 
+- **Pembuat** — Ardi.
 - **Kode aplikasi** (`index.html`) — MIT, lihat [`LICENSE`](LICENSE).
 - **Mesin** — [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 Lite oleh Nathan Rugg dan para kontributor Stockfish, **GPL-3.0**. Berkas `stockfish-*.js` dan `stockfish-*.wasm` di repo ini tunduk pada GPL-3.0, bukan MIT; teks lisensi lengkapnya ada di [`LICENSE-GPL-3.0`](LICENSE-GPL-3.0).
 - **Bidak** — Cburnett oleh [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett), **GPLv2+**, dimuat dari [`lichess-org/lila` → `public/piece/cburnett`](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett) lewat jsDelivr.
