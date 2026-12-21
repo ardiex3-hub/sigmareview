@@ -2,7 +2,7 @@
 
 > Repo GitHub-nya bernama `sigmareview`, tetapi nama produk dan situsnya **CaturLab**.
 
-Game review catur gratis yang jalan di browser. Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 lite menganalisis tiap langkah.
+Game review catur gratis yang jalan di browser. **Impor langsung dari akun Lichess atau Chess.com** (atau tempel PGN sendiri), lalu Stockfish 19 lite menganalisis tiap langkah.
 
 Dibuat oleh **Ardi**.
 
@@ -37,6 +37,7 @@ Catatan:
 
 ## Fitur
 
+- **Impor dari akun**: tulis username Lichess atau Chess.com, pilih satu dari 10 permainan terbaru, review langsung berjalan. Diambil langsung dari API publik sumbernya — tanpa akun, tanpa server perantara.
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
 - **Brilliant** memakai gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak) — dihitung dari selisih materi setelah langkah itu **dan** balasan terbaik lawan, sehingga tukar-menukar setara bukan korban. Asalkan nilainya tidak turun sampai "kurang akurat", langkah itu Brilliant meski bukan puncak mesin; korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal. Langkah buku tidak pernah diberi label ini.
 - **Langkah buku/teori** dikenali dari data pembukaan lichess (CC0): diberi tanda `buku`, nama pembukaan disebut di laporan dan coach, dan langkahnya tidak dihitung dalam akurasi, ACPL, maupun skor performa (bisa diubah lewat centang)

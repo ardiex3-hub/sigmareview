@@ -234,3 +234,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .pvSteps .chosen{background:var(--fill);color:var(--fill-ink)}
 .depths [aria-pressed=true]:after{background:var(--fill);color:var(--fill-ink)}
 .meter{border-radius:var(--r-xs)}
+
+/* --- impor dari akun Lichess / Chess.com --- */
+.imp{margin-top:22px;padding:16px;border:1px solid var(--hairline);border-radius:var(--r-lg);background:var(--soft)}
+.imp .label{margin:0 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.impTip{color:var(--sub);font-size:12px;font-weight:500}
+.impSite{margin-bottom:10px;background:var(--paper)}
+.impSite button[aria-pressed=true]{background:var(--mint);color:var(--accent)}
+.impRow{gap:8px;align-items:stretch}
+#importUser{flex:1;min-width:0;height:45px;padding:0 13px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);font-size:15px;color:var(--text);
+ transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+#importUser::placeholder{color:var(--sub);opacity:.75}
+#importUser:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+#importGo{flex:none;padding:0 16px;height:45px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);color:var(--text);font-size:14px;font-weight:700;gap:6px}
+#importGo:hover{background:var(--mint);color:var(--accent);border-color:var(--accent)}
+#importGo[disabled]{opacity:.55;cursor:progress}
+.impMsg{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--sub);overflow-wrap:anywhere}
+.impMsg.ok{color:var(--green)}
+.impMsg.warn,.impMsg.error{color:var(--danger)}
+.impMsg.error{font-weight:600}
+.impList{display:grid;gap:6px;margin-top:10px;max-height:284px;overflow:auto;scrollbar-width:thin}
+.impList:empty{margin-top:0}
+.impItem{display:flex;align-items:stretch;gap:5px}
+.impGame{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);text-align:left;font-weight:700}
+.impGame:hover{background:var(--mint);border-color:var(--accent);color:var(--text)}
+.impNames{font-size:14px;color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.impNames i{color:var(--sub);font-style:normal;font-weight:500}
+.impMeta{font-size:12px;font-weight:500;color:var(--sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.impOpen{flex:none;display:grid;place-items:center;width:40px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paper);color:var(--sub)}
+.impOpen:hover{color:var(--accent);border-color:var(--accent)}
+.impOpen .icon{width:16px;height:16px}
+@media (max-width:430px){.imp{padding:13px}.impRow{flex-wrap:wrap}#importGo{width:100%}}
+.impLink{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:2px}
