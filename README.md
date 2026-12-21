@@ -78,6 +78,25 @@ node tools/build-openings.js a.tsv b.tsv c.tsv d.tsv e.tsv > openings.txt
 
 Skrip itu butuh `chess.js` (dev saja) untuk mengubah SAN menjadi UCI.
 
+## Struktur proyek
+
+Aplikasi dipecah menjadi berkas kecil yang dimuat sebagai skrip klasik (tanpa bundler): `index.html` hanya kerangka, `assets/app.css` berisi gaya, dan `src/01-ui.js` … `src/08-training.js` berisi logika sesuai urutan pemuatan. Rincian peta berkas, kontrak data, dan resep menambah fitur ada di **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+```
+index.html          kerangka, meta, JSON-LD (+ skrip tema ±120 byte)
+assets/app.css      seluruh gaya
+src/01-ui.js        helper DOM, tema, suara, modal, state awal
+src/02-analysis.js  PGN → Stockfish → label (termasuk Brilian) → akurasi
+src/03-board.js     papan, coach, stats, grafik, laporan
+src/04-live.js      analisis live
+src/05-book.js      buku pembukaan (CC0 lichess)
+src/06-branch.js    cabang percobaan sendiri
+src/07-view.js      navigasi langkah & tampilan
+src/08-training.js  mode latihan & motif taktik
+tests/              tes jsdom + uji browser Playwright
+tools/              build-openings.js, serve.js
+```
+
 ## Pengembangan
 
 ```bash
