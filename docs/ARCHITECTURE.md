@@ -25,6 +25,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |
 | `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
 | `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
+| `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (86 aturan), `choose` (pemilihan), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
 
@@ -133,11 +134,54 @@ dipegang:
   penempatannya; `tests/e2e/mascot.spec.js` membuktikan SVG benar-benar terurai
   menjadi gambar 96x96 di Chromium.
 
+## Catatan coach (mesin komentar)
+
+Panel coach bukan cuma satu kalimat nilai. `src/10-coach.js` menambahkan
+**86 aturan komentar** yang dibaca dari posisi, bukan dari templat acak.
+
+**Aliran data**
+
+1. `facts(fen, me)` membaca posisi sekali: selisih materi per jenis bidak, pion
+   berganda/terisolasi/bebas/gugus, garis terbuka & semi-terbuka, benteng di
+   garis terbuka, sepasang gajah, gajah buruk, petak outpost, kuda di tepi,
+   jumlah bidak yang belum keluar, rokade & perisai pion, ancaman di garis raja,
+   bidak tergantung di kedua pihak, ruang, jumlah bidak berat, fase permainan,
+   setengah langkah, dan keadaan pat/remis.
+2. Setiap aturan berbentuk tuple `[id, kategori, bobot 1–5, fn(facts, ctx), topik]`.
+   `fn` mengembalikan teks (string kosong = tidak berlaku).
+3. `choose()` menyusun daftar akhir: urut bobot, **maksimal 2 per kategori** dan
+   **1 per topik**, supaya tidak ada dua catatan yang mengatakan hal sama
+   (misalnya raja lawan di tengah vs belum rokade).
+4. Hasilnya `{ html, say }`. HTML memuat 6 catatan pertama plus daftar
+   tersembunyi `#maouMore` dengan tombol `#moreNotes`; `wireCoach()` menangani
+   kliknya. `say` paling banyak **satu** kalimat untuk dibacakan TTS.
+
+**Aturan agar tidak melelahkan**
+
+- Fakta statis (rokade, sepasang gajah, jumlah bidak belum keluar) hanya
+  dilaporkan **saat berubah** — dibandingkan dengan `facts` posisi sebelumnya.
+- Nasihat umum (angka mesin, tempo, bidak terburuk) muncul **berkala** (`rare`),
+  bukan di setiap langkah.
+- Langkah buku pembukaan dibatasi 4 catatan; langkah yang mengakhiri permainan
+  (skakmat/pat) memakai mode menutup: maksimal 4 catatan dan tanpa bicara
+  materi/rencana.
+- Tidak ada angka dan tidak ada notasi petak di dalam teks, karena kalimat yang
+  sama dibacakan suara. Ini dijaga `tests/coach.test.js`.
+
+**Ketahanan**: seluruh pembacaan posisi ada di dalam `try/catch`; `safeMotifs()`
+melengkapi objek langkah yang kurang (`piece`/`color`) sebelum memanggil
+`motifs()` dari `src/08-training.js`. Kalau sesuatu gagal, panel tetap tampil
+tanpa blok catatan — tidak pernah melempar error ke UI.
+
+`tests/coach.test.js` (42 pemeriksaan) menguji isi katalog, kebenaran `facts`
+pada FEN buatan, kebersihan bahasa, keragaman aturan yang terpakai dalam satu
+permainan, larangan topik ganda, mode akhir permainan, dan integrasi tombol.
+
 ## Tes
 
 ```bash
 npm install
-npm test                 # 8 berkas, jsdom, tanpa jaringan
+npm test                 # 12 berkas, jsdom, tanpa jaringan
 npm test -- book         # hanya yang namanya cocok
 npm run serve            # coba manual di http://127.0.0.1:4173
 npm run test:e2e         # Chromium + Stockfish WASM (butuh `npx playwright install chromium`)
