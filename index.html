@@ -78,6 +78,13 @@
 <div class="row"><span class="titleicon"><i data-i="file"></i></span><h2>Impor permainan</h2></div>
 <div class="between label"><label for="pgn">Notasi PGN</label><button type="button" id="example" class="link"><i data-i="wand"></i>Pakai contoh</button></div>
 <div class="area"><textarea id="pgn" spellcheck="false" placeholder="Tempel PGN dari Chess.com atau Lichess di sini...&#10;&#10;[Event &quot;Live Chess&quot;]&#10;[White &quot;Pemain 1&quot;]&#10;[Black &quot;Pemain 2&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 ..."></textarea><div class="row"><button type="button" id="clear" hidden><i data-i="trash"></i>Hapus</button><button type="button" id="paste"><i data-i="paste"></i>Tempel</button></div></div>
+<div class="imp" id="importBox">
+<div class="label"><span>Impor dari akun</span><small class="impTip">langsung dari sumbernya</small></div>
+<div class="switcher impSite" id="importSite" role="group" aria-label="Sumber impor"><button type="button" data-site="lichess" aria-pressed="true">Lichess</button><button type="button" data-site="chesscom" aria-pressed="false">Chess.com</button></div>
+<div class="row impRow"><input id="importUser" type="search" placeholder="Username Lichess" aria-label="Username akun" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="importGo"><i data-i="cloud"></i>Ambil</button></div>
+<p id="importMsg" class="impMsg" role="status" aria-live="polite"></p>
+<div id="importList" class="impList"></div>
+</div>
 <div class="label">Kedalaman analisis</div>
 <div class="depths" role="group" aria-label="Kedalaman analisis"><button type="button" data-d="10" aria-pressed="false"><i data-i="bolt"></i>Cepat<small>Depth 10</small></button><button type="button" data-d="12" aria-pressed="true"><i data-i="layers"></i>Seimbang<small>Depth 12</small></button><button type="button" data-d="16" aria-pressed="false"><i data-i="target"></i>Dalam<small>Depth 16</small></button></div>
 <div id="error" role="alert"></div>
@@ -136,4 +143,5 @@
 <script src="./src/06-branch.js"></script>
 <script src="./src/07-view.js"></script>
 <script src="./src/08-training.js"></script>
+<script src="./src/09-import.js"></script>
 </body></html>

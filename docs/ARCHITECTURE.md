@@ -23,6 +23,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/06-branch.js` | `beginBranch`, `commitMove`, `boardClick`, promosi, keluar cabang | fitur papan interaktif & cabang |
 | `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |
 | `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
+| `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
 
@@ -91,6 +92,28 @@ terdefinisi, pasangan warna lulus WCAG AA, serta ada `:focus-visible`,
 `prefers-reduced-motion`, dan target sentuh. `tests/e2e/layout.spec.js`
 memeriksa luapan horizontal di 360/414/768/1280 px, ukuran target sentuh,
 cincin fokus, dan kepala halaman yang menempel.
+
+## Impor dari akun (Lichess / Chess.com)
+
+`src/09-import.js` mengambil 10 permainan terbaru lewat API publik, menampilkan
+daftar, lalu memuat PGN pilihan ke `#pgn` dan menekan `#submit` — jadi jalur
+analisisnya sama persis dengan PGN yang ditempel manual.
+
+- **Lichess**: `GET /api/games/user/{user}?max=10` (teks PGN). Endpoint `/api/`
+  mengirim header CORS, jadi panggilan dari browser berjalan normal.
+- **Chess.com**: `GET /api.chess.com/pub/player/{user}/games/archives` lalu satu
+  arsip bulanan. Chevron: publik tidak selalu mengirim header CORS. Kalau
+  browser memblokirnya, modul ini menampilkan jalan mundur (buka halaman arsip,
+  unduh PGN, tempel manual) — **jangan** menambah proxy pihak ketiga; data
+  pengguna tidak boleh lewat server orang lain.
+- Hanya dua permintaan per klik (Chess.com), tidak ada percobaan ulang otomatis,
+  dan tombol dikunci selama memuat agar tidak menabrak batas laju.
+- Varian non-standar (chess960 dan sejenisnya) disaring. Nama pemain selalu
+  di-escape sebelum masuk HTML; tautan dibuat lewat DOM, bukan `innerHTML`.
+
+Bila menambah sumber baru: tambahkan entri di `SITES` (label, pola username,
+URL), parser kecil, lalu uji dengan `tests/import.test.js` (stub `fetch`, tanpa
+internet).
 
 ## Tes
 
