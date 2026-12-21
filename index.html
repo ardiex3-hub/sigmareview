@@ -213,7 +213,6 @@ const Tts=(()=>{
   stop
  };
 })();
-function plainText(s){return String(s).replace(/<button[\s\S]*?<\/button>/g,' ').replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<b class="badge"[^>]*>[\s\S]*?<\/b>/g,' ').replace(/<br\s*\/?>/gi,'. ').replace(/<\/(h3|p|div|li)>/gi,'. ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').replace(/\.(\s*\.)+/g,'.').replace(/^\s*\.\s*/,'').trim()}
 function ttsBtn(){if(!Tts.supported)return '';const on=Tts.on;return `<button id="ttsBtn" class="ttsToggle" type="button" aria-pressed="${on}" title="${on?'Matikan':'Nyalakan'} suara coach (TTS)">${icon(on?'sound':'mute')}<span>Suara coach: ${on?'On':'Off'}</span></button>`}
 function wireTts(){const b=$('ttsBtn');if(b)b.onclick=()=>{Tts.toggle();coach()}}
 
@@ -259,6 +258,7 @@ function analyse(batch,progress,complete,onError){
  if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){abort('Skor atau PV tidak diterima untuk posisi '+(index+1)+'.');return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}}};timeout=setTimeout(()=>abort('Tidak menerima uciok dalam 25 detik. Pengunduhan mesin atau inisialisasi WASM mungkin terhenti.'),25000);w.postMessage('uci')
 }
 const labels=['Brilliant','Terbaik','Bagus','Kurang akurat','Kesalahan','Blunder'],symbols=['!!','★','✓','?!','?','??'],colors=['#05a99e','#489d52','#779d42','#db9d23','#e7752b','#de4855'];
+const labelSay=['Langkah terbaik ini menawarkan pengorbanan materi.','Ini pilihan terbaik menurut Stockfish.','Langkah yang bagus.','Langkah ini kurang akurat.','Ini kesalahan: ada langkah yang jauh lebih baik.','Ini blunder: posisi Anda memburuk.'];
 const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]}">${symbols[i]}</b>`;
 function moveU(c,u){if(!u||u.length<4)return null;return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})}
 function grade(m,i){let a=positions[i],b=positions[i+1],s=sign(m.color);m.loss=Math.max(0,s*(win(a.cp)-win(b.cp)));m.acc=clamp(103.1668*Math.exp(-.04354*m.loss)-3.1669,0,100);let best=uci(m)===a.best;m.label=best||m.loss<1?1:m.loss<4?2:m.loss<9?3:m.loss<18?4:5;
@@ -274,10 +274,15 @@ $('board').innerHTML=html;$('whitebar').style.height=win(p.cp)+'%';$('whitebar')
 const fmt=p=>p.mate?'#':p.distance!==null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}
 function variation(p){let c=new Chess(p.fen),san=[],line=p.pv[0]===p.best?p.pv:[p.best];for(let u of line.slice(0,8)){let n=c.fen().split(' ')[5],m=moveU(c,u);if(!m)break;san.push((m.color==='w'?n+'. ':san.length?'':n+'... ')+m.san)}let diff=(material(c.fen())-p.mat)*sign(p.turn);return `<code class="pv">${san.join(' ')}</code><p>${c.in_checkmate()?'Garis ini berakhir dengan skakmat. ':''}Di akhir variasi ini, ${p.turn==='w'?'Putih':'Hitam'} ${diff===0?'tidak mengalami perubahan selisih materi':(diff>0?'meraih keuntungan bersih':'mengorbankan materi bersih')+' '+Math.abs(diff)+' poin'}.</p>`}
-function coach(){const b=positions[current],a=positions[current-1],m=moves[current-1];if(!m){$('coach').innerHTML=ttsBtn()+'<h3>Posisi awal</h3><p>Tekan maju untuk meninjau langkah pertama.</p>';wireTts();return}let text=`<h3>${badge(m.label)} <code>${a.num}${m.color==='w'?'.':'...'} ${m.san}</code> · ${labels[m.label]}</h3><p>${describe(m)} ${m.label===0?'Langkah terbaik ini menawarkan pengorbanan materi. ':''}Evaluasi Putih: <code>${fmt(a)} → ${fmt(b)}</code>.</p>`;
-if(m.label>=3){const bm=moveU(new Chess(a.fen),a.best);if(bm){text+=`<p>Peluang menang ${sideName(m.color)} turun ${m.loss.toFixed(1)} poin persentase.</p><div class="advice"><strong>Respons yang perlu diwaspadai</strong><br>${consequence(a,m,b)}</div><p>Stockfish memilih <code>${bm.san}</code>. ${tacticalIdea(a,bm)}</p>`+variation(a);if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
-else {const idea=tacticalIdea(a,m);if(idea!==describe(m)&&(!m.captured||m.san.includes('+')||m.san.includes('#')||idea.startsWith('Serangan ganda')||idea.includes('terikat')))text+=`<p>${idea}</p>`}
-$('coach').innerHTML=ttsBtn()+text;wireTts();Tts.say(plainText(text));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
+function coach(){const b=positions[current],a=positions[current-1],m=moves[current-1];if(!m){$('coach').innerHTML=ttsBtn()+'<h3>Posisi awal</h3><p>Tekan maju untuk meninjau langkah pertama.</p>';wireTts();return}
+ const say=[describe(m),labelSay[m.label]];
+ let text=`<h3>${badge(m.label)} <code>${a.num}${m.color==='w'?'.':'...'} ${m.san}</code> · ${labels[m.label]}</h3><p>${describe(m)}${m.label===0?' '+labelSay[0]:''}</p>`;
+ if(m.label>=3){const bm=moveU(new Chess(a.fen),a.best);if(bm){const idea=tacticalIdea(a,bm);
+  text+=`<div class="advice"><strong>Respons yang perlu diwaspadai</strong><br>${consequence(a,m,b)}</div><p>Stockfish memilih <code>${bm.san}</code>. ${idea}</p>`+variation(a);
+  say.push('Stockfish menyarankan langkah lain.',idea);
+  if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
+ else {const idea=tacticalIdea(a,m);if(idea!==describe(m)){text+=`<p>${idea}</p>`;say.push(idea)}}
+ $('coach').innerHTML=ttsBtn()+text;wireTts();Tts.say(say.filter(Boolean).join(' '));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
 function graph(){if($('result').hidden)return;let el=$('graph'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;el.width=w*d;el.height=h*d;let ctx=el.getContext('2d');ctx.scale(d,d);ctx.fillStyle='#354946';ctx.fillRect(0,0,w,h);ctx.beginPath();positions.forEach((p,i)=>ctx.lineTo(w*i/moves.length,h*(1-win(p.cp)/100)));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='#dcece6';ctx.fill();ctx.fillStyle='#859b93';ctx.fillRect(0,h/2,w,1);ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*current/moves.length-1.5,0,w-3),0,3,h)}
 $('graph').onclick=e=>go(Math.round(e.offsetX/$('graph').clientWidth*moves.length));window.addEventListener('resize',graph);
 function tab(stats){$('stats').hidden=!stats;$('moves').hidden=stats;$('statTab').classList.toggle('active',stats);$('moveTab').classList.toggle('active',!stats);if(!stats)scrollMove()}
@@ -371,6 +376,14 @@ function promote(options){$('promoOptions').replaceChildren();for(const m of opt
 $('cancelPromo').onclick=()=>$('promo').close();
 // Deteksi geometri hanya dipakai untuk petunjuk. Akibat konkret berasal dari langkah legal di PV.
 function offset(k,dx,dy){const x=k.charCodeAt(0)-97+dx,y=Number(k[1])+dy;return x>=0&&x<8&&y>=1&&y<=8?'abcdefgh'[x]+y:null}
+const fileIdx=s=>s.charCodeAt(0)-97,rankIdx=s=>Number(s[1]);
+function isPassed(c,sq,color){const f=fileIdx(sq),r=rankIdx(sq),d=color==='w'?1:-1;for(let df=-1;df<=1;df++){const nf=f+df;if(nf<0||nf>7)continue;for(let nr=r+d;nr>=1&&nr<=8;nr+=d){const q=c.get('abcdefgh'[nf]+nr);if(q&&q.type==='p'&&q.color!==color)return false}}return true}
+function rayLen(c,sq,dx,dy){let n=0;const f=fileIdx(sq),r=rankIdx(sq);for(let i=1;i<8;i++){const nf=f+dx*i,nr=r+dy*i;if(nf<0||nf>7||nr<1||nr>8)break;if(c.get('abcdefgh'[nf]+nr))break;n++}return n}
+function firstOn(c,from,dx,dy){for(let i=1;i<8;i++){const k=offset(from,dx*i,dy*i);if(!k)return null;const q=c.get(k);if(q)return{...q,key:k}}return null}
+function discoveredBy(c,from,color){const D=[[1,1],[-1,-1],[1,-1],[-1,1],[1,0],[-1,0],[0,1],[0,-1]];for(const [x,y] of D){const behind=firstOn(c,from,-x,-y),ahead=firstOn(c,from,x,y);if(!behind||!ahead)continue;if(behind.color!==color||!'brq'.includes(behind.type))continue;const dg=x!==0&&y!==0;if(dg&&behind.type==='r')continue;if(!dg&&behind.type==='b')continue;if(ahead.color===color)continue;if(ahead.type==='k'||vals[ahead.type]>=3)return{piece:behind,target:ahead}}return null}
+function skewerBy(c,from,type,color){if(!'brq'.includes(type))return null;const dg=[[1,1],[1,-1],[-1,1],[-1,-1]],st=[[1,0],[-1,0],[0,1],[0,-1]],D=type==='b'?dg:type==='r'?st:[...dg,...st];for(const [x,y] of D){let king=null;for(let i=1;i<8;i++){const k=offset(from,x*i,y*i);if(!k)break;const pc=c.get(k);if(!pc)continue;if(pc.color===color)break;if(!king){if(pc.type==='k'){king=k;continue}break}if(vals[pc.type]>=5&&vals[type]<vals[pc.type])return{kingSq:king,target:{...pc,key:k}};break}}return null}
+function pawnDefends(c,sq,color,dir){for(const df of [-1,1]){const k=offset(sq,df,-dir);if(!k)continue;const q=c.get(k);if(q&&q.type==='p'&&q.color===color)return true}return false}
+function enemyPawnAttacks(c,sq,color){const enemyDir=color==='w'?-1:1;for(const df of [-1,1]){const k=offset(sq,df,-enemyDir);if(!k)continue;const q=c.get(k);if(q&&q.type==='p'&&q.color!==color)return true}return false}
 function motifs(p,m){
  const c=new Chess(p.fen);if(!c.move(m))return {};
  const type=m.promotion||m.piece,targets=[];let pin=null;const dir=m.color==='w'?1:-1;
@@ -381,15 +394,33 @@ function motifs(p,m){
  if(blocker){if(piece.type==='k'&&blocker.type!=='k')pin=blocker;break}
  blocker={...piece,key:k};if(piece.type==='k'||vals[piece.type]>=3)targets.push(blocker);
  }}
- return {pin,fork:targets.length>=2?targets:null,check:c.in_check(),mate:c.in_checkmate(),stalemate:c.in_stalemate()}
+ const isPawn=type==='p',rk=rankIdx(m.to),advanced=m.color==='w'?(rk>=4&&rk<=6):(rk>=3&&rk<=5);
+ const fianchetto=type==='b'&&['b2','g2','b7','g7'].includes(m.to)&&['c1','f1','c8','f8'].includes(m.from);
+ const fianchettoPrep=isPawn&&!m.captured&&['b3','g3','b6','g6'].includes(m.to);
+ const wing=isPawn&&!m.captured&&(m.to[0]==='a'||m.to[0]==='h');
+ const longDiag='bq'.includes(type)?Math.max(rayLen(c,m.to,1,1),rayLen(c,m.to,1,-1),rayLen(c,m.to,-1,1),rayLen(c,m.to,-1,-1)):0;
+ const diagonal=longDiag>=4&&!fianchetto;
+ const openFile=type==='r'&&[...'abcdefgh'].every(f=>{for(let r=1;r<=8;r++){const q=c.get(f+r);if(q&&q.type==='p')return false}return true});
+ const outpost=type==='n'&&advanced&&pawnDefends(c,m.to,m.color,m.color==='w'?1:-1)&&!enemyPawnAttacks(c,m.to,m.color);
+ const breakthrough=isPawn&&!m.captured&&((m.color==='w'&&rk>=5)||(m.color==='b'&&rk<=4))&&isPassed(c,m.to,m.color);
+ return {pin,fork:targets.length>=2?targets:null,check:c.in_check(),mate:c.in_checkmate(),stalemate:c.in_stalemate(),fianchetto,fianchettoPrep,wing,diagonal,openFile,outpost,breakthrough,discovered:discoveredBy(c,m.from,m.color),skewer:skewerBy(c,m.to,type,m.color)}
 }
 function tacticalIdea(p,m){
  const a=motifs(p,m);if(a.mate)return 'Raja lawan tidak punya cara legal untuk keluar dari skak.';
  if(a.stalemate)return 'Lawan tidak sedang skak tetapi tidak bisa bergerak. Posisi ini pat dan berakhir remis.';
  if(a.fork)return `Serangan ganda: ${names[m.promotion||m.piece]} di ${m.to} mengarah ke ${a.fork.map(t=>names[t.type]+' di '+t.key).join(' dan ')}.`;
+ if(a.discovered)return `Serangan terbuka: ${names[a.discovered.piece.type]} di ${a.discovered.piece.key} jadi ikut mengarah ke ${names[a.discovered.target.type]} di ${a.discovered.target.key} karena petak di depannya sudah kosong.`;
+ if(a.skewer)return `Tusukan: raja di ${a.skewer.kingSq} terpaksa menyingkir, dan ${names[a.skewer.target.type]} di ${a.skewer.target.key} di belakangnya ikut terkena.`;
  if(a.pin)return `${names[a.pin.type]} di ${a.pin.key} terikat pada rajanya. Bergerak keluar dari garis itu akan membuka skak.`;
+ if(a.outpost)return `Kuda menempati pos luar di ${m.to}: dilindungi pion sendiri dan tidak bisa diusir pion lawan.`;
+ if(a.breakthrough)return `Terobosan pion: pion di ${m.to} sudah lewat dan tidak ada pion lawan yang bisa menghadangnya.`;
+ if(a.fianchetto)return `Fianchetto: gajah ditaruh di ${m.to} pada diagonal panjang, mengawasi pusat dari jarak aman.`;
+ if(a.fianchettoPrep)return `Pion digeser ke ${m.to} untuk menyiapkan fianchetto bagi gajah.`;
+ if(a.diagonal)return `${names[m.promotion||m.piece]} menguasai diagonal panjang dari ${m.to}, mengawasi banyak petak sekaligus.`;
+ if(a.openFile)return `Benteng menempati lajur terbuka di ${m.to}, siap menekan dari kejauhan.`;
  if(a.check)return 'Lawan harus menjawab skak sebelum dapat menjalankan rencananya.';
  if(m.flags.includes('k')||m.flags.includes('q'))return 'Rokade mengeluarkan raja dari pusat dan membawa benteng lebih dekat ke tengah.';
+ if(a.wing)return `Serangan sayap: pion maju ke ${m.to} mulai membuka sisi ${m.to[0]==='a'?'kiri':'kanan'} untuk menekan.`;
  if(m.promotion)return `Pion mencapai baris terakhir dan berubah menjadi ${names[m.promotion]}.`;
  if(m.captured)return `Anda mengambil ${names[m.captured]} di ${m.to}. Periksa apakah lawan bisa membalas tangkapan itu.`;
  return describe(m)

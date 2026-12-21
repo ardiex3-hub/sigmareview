@@ -1,4 +1,6 @@
-# SigmaReview
+# CaturLab
+
+> Repo GitHub-nya bernama `sigmareview`, tetapi nama produk dan situsnya **CaturLab**.
 
 Game review catur gratis yang jalan di browser. Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 lite menganalisis tiap langkah.
 
@@ -37,7 +39,9 @@ Catatan:
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
 - Akurasi per pemain dan grafik evaluasi
-- Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI)
+- Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI), mencakup taktik dan motif seperti serangan ganda, serangan terbuka, tusukan, fianchetto, pos luar, terobosan pion, dan lajur terbuka
+- Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
+- Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis
 - Tema terang atau gelap
@@ -66,7 +70,7 @@ Hanya versi `single` yang cocok untuk GitHub Pages. Versi multi-thread butuh pen
 3. Pilih Deploy from a branch, branch `main`, folder `/ (root)`, lalu Save.
 4. Buka `https://USERNAME.github.io/NAMA-REPO/`.
 
-Kalau setelah review tertulis "Mesin cadangan", berarti file Stockfish tidak ditemukan. Periksa nama file dan pastikan `.wasm` ikut terunggah.
+Kalau muncul pesan **"Stockfish gagal dimuat"** atau **"Stockfish gagal"**, berarti berkas mesin tidak ditemukan atau gagal dijalankan. Periksa nama file dan pastikan `.wasm` ikut terunggah.
 
 ## Menjalankan di komputer sendiri
 
