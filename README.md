@@ -38,7 +38,7 @@ Catatan:
 ## Fitur
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
-- **Brilliant** memakai gagasan chess.com: langkah terbaik yang benar-benar menyerahkan materi — dihitung dari selisih materi setelah langkah itu **dan** balasan terbaik lawan, sehingga tukar-menukar setara bukan korban. Syaratnya: bukan skakmat langsung, bukan satu-satunya langkah legal, posisi belum diputuskan (peluang menang masih wajar), dan hasilnya tidak jadi jelas lebih buruk. Langkah buku tidak pernah diberi label ini.
+- **Brilliant** memakai gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak) — dihitung dari selisih materi setelah langkah itu **dan** balasan terbaik lawan, sehingga tukar-menukar setara bukan korban. Asalkan nilainya tidak turun sampai "kurang akurat", langkah itu Brilliant meski bukan puncak mesin; korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal. Langkah buku tidak pernah diberi label ini.
 - **Langkah buku/teori** dikenali dari data pembukaan lichess (CC0): diberi tanda `buku`, nama pembukaan disebut di laporan dan coach, dan langkahnya tidak dihitung dalam akurasi, ACPL, maupun skor performa (bisa diubah lewat centang)
 - Akurasi per pemain dan grafik evaluasi, dengan penanda berwarna di titik Brilliant, Kurang akurat, Kesalahan, dan Blunder; klik grafik untuk melompat ke langkahnya
 - Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
@@ -53,11 +53,11 @@ Catatan:
 
 ## Kapan sebuah langkah disebut Brilliant
 
-1. Langkah itu pilihan terbaik Stockfish (kehilangan ≈ 0).
-2. Bukan skakmat langsung dan bukan satu-satunya langkah legal.
-3. Setelah langkah itu **dan** balasan terbaik lawan, materi pemain berkurang minimal satu poin — jadi korban sungguhan, bukan pertukaran setara.
-4. Korban itu diterima lawan (balasan terbaiknya memang menangkap).
-5. Posisi belum diputuskan: peluang menang masih di antara 5% dan 95%, dan setelah langkah itu pemain tidak tertinggal lebih dari sekitar 2,5 poin.
+1. Setelah langkah itu **dan** balasan terbaik lawan, materi pemain berkurang minimal satu poin — jadi korban sungguhan, bukan pertukaran setara. Korban itu diterima lawan (balasan terbaiknya memang menangkap).
+2. Nilainya tidak turun sampai "kurang akurat": boleh sekadar "Bagus", tidak harus puncak mesin. Korban yang sudah jatuh ke "Kurang akurat" atau lebih buruk tidak dihitung.
+3. Bukan skakmat langsung — skakmat seketika tidak menyerahkan materi apa pun.
+4. **Korban yang memaksa skakmat selalu dihitung**, termasuk bila itu satu-satunya langkah legal atau posisinya sudah menang, karena skakmat tetap tujuan akhir.
+5. Di luar kasus skakmat: posisi belum diputuskan (peluang menang 5%–95%), setelah langkah tidak tertinggal lebih dari sekitar 2,5 poin, dan bukan langkah terpaksa (korban di langkah yang cuma punya satu pilihan tidak bermakna).
 6. Langkah buku dikecualikan, karena teorinya sudah dinilai buku.
 
 Batasnya: aplikasi hanya punya evaluasi satu langkah ke depan dari mesin, jadi korban yang sebenarnya kembali dalam kombinasi lebih panjang bisa saja lolos atau terlewat. Ini perkiraan, bukan putusan.
