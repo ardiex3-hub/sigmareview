@@ -290,3 +290,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  text-transform:uppercase;vertical-align:1.5px;white-space:nowrap}
 .maouMoreBtn{margin-top:11px;font-size:13px}
 @media (max-width:430px){.maouNote{font-size:13px}}
+
+/* --- menu utama di kepala halaman --- */
+.siteMenu{display:flex;align-items:center;gap:2px;margin:0 auto}
+.siteMenu button{padding:8px 10px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.siteMenu button:hover{background:var(--soft);color:var(--text)}
+.siteMenu button[aria-current=page]{background:var(--mint);color:var(--green);font-weight:800}
+.siteMenu .icon{width:17px;height:17px}
+#menuBtn{display:none;background:var(--paper);border:1px solid var(--line);border-radius:50%;width:38px;height:38px;padding:0;color:var(--sub)}
+#menuBtn[aria-expanded=true]{background:var(--mint);color:var(--green);border-color:var(--green)}
+.menuScrim{position:fixed;inset:0;z-index:39;background:#091f1e47;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.menuScrim[hidden]{display:none}
+@media(max-width:959px){
+ .siteMenu{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);flex-direction:column;align-items:stretch;gap:2px;
+  padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:41}
+ header.menuOpen .siteMenu{display:flex}
+ .siteMenu button{justify-content:flex-start;padding:12px 13px;font-size:15px;gap:10px}
+ .siteMenu .icon{width:19px;height:19px}
+ #menuBtn{display:inline-flex}
+}
+@media(max-width:430px){#menuBtn{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.siteMenu button{transition:none}}

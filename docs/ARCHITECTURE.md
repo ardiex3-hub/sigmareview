@@ -26,6 +26,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
 | `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
 | `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (86 aturan), `choose` (pemilihan), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
+| `src/11-menu.js` | menu utama: buka/tutup panel di layar sempit, `aria-current` mengikuti bagian yang terlihat, tujuan tiap butir | menambah butir menu atau mengubah tujuannya |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
 
@@ -177,11 +178,46 @@ tanpa blok catatan — tidak pernah melempar error ke UI.
 pada FEN buatan, kebersihan bahasa, keragaman aturan yang terpakai dalam satu
 permainan, larangan topik ganda, mode akhir permainan, dan integrasi tombol.
 
+## Menu utama
+
+Kepala halaman berisi `<nav id="siteMenu">` dengan lima butir: **Review**,
+**Latihan**, **Laporan**, **Impor**, **Panduan**. Tidak ada rute baru — setiap
+butir memindahkan tampilan yang sudah ada:
+
+| Butir | Perilaku |
+|---|---|
+| Review | `show('result')` bila ada game, kalau tidak kembali ke beranda |
+| Latihan | `setupPractice()`; sesi yang sedang berjalan tidak diulang dari awal |
+| Laporan | halaman hasil lalu menggulir ke `#gameReport` |
+| Impor | beranda + fokus ke kolom PGN |
+| Panduan | membuka dialog panduan yang sudah ada (`#help`) |
+
+Aturan yang dipegang:
+
+- **Satu sumber markup**: navigasi ditulis di `index.html` supaya ada walau
+  JavaScript gagal; `src/11-menu.js` hanya mengatur perilaku.
+- **Responsif tanpa ganda**: di atas 960px menu tampil mendatar di antara logo
+  dan alat; di bawahnya menu disembunyikan dan `#menuBtn` (burger) membuka panel
+  lipat selebar header. Batas 960px dipilih karena di bawah itu lima butir tidak
+  lagi muat bersama logo dan alat — diuji luapan horizontal di Chromium pada
+  900px dan 1024px.
+- **Sisa ruang ditekan**: tanpa game, butir Laporan/Latihan menulis alasan di
+  `#importMsg` (bukan diam saja), lalu kembali ke beranda.
+- **Aksesibilitas**: `aria-expanded` + `aria-controls` pada burger, `aria-current="page"`
+  pada butir aktif (disinkronkan `MutationObserver` pada atribut `hidden` tiap
+  bagian), Esc menutup, panah atas/bawah/Home/End berpindah butir, fokus kembali
+  ke burger setelah ditutup, dan lapisan gelap `.menuScrim` untuk klik di luar.
+- **Gerak**: gulir memakai `behavior:'auto'` bila `prefers-reduced-motion`.
+
+Diuji dua lapis: `tests/menu.test.js` (38 pemeriksaan, jsdom) untuk perilaku dan
+`tests/e2e/menu.spec.js` (Chromium) untuk media query, tinggi target sentuh, dan
+luapan.
+
 ## Tes
 
 ```bash
 npm install
-npm test                 # 12 berkas, jsdom, tanpa jaringan
+npm test                 # 13 berkas, jsdom, tanpa jaringan
 npm test -- book         # hanya yang namanya cocok
 npm run serve            # coba manual di http://127.0.0.1:4173
 npm run test:e2e         # Chromium + Stockfish WASM (butuh `npx playwright install chromium`)

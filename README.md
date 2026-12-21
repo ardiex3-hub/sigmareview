@@ -38,6 +38,7 @@ Catatan:
 ## Fitur
 
 - **Coach bernama Maou**: kucing putih kartun yang menemani panel analisis dan menjelaskan tiap langkah dengan bahasa manusia.
+- **Menu navigasi**: Review, Latihan, Laporan, Impor, dan Panduan di kepala halaman — mendatar di layar lebar, panel lipat di ponsel.
 - **Catatan posisi yang banyak**: di bawah setiap langkah, Maou menulis sampai belasan catatan dari 86 aturan — materi, struktur pion, bidak ringan, benteng, raja, motif taktik, fase permainan, rencana, dan pelajaran dari langkah itu. Tidak ada angka atau notasi papan, jadi nyaman dibacakan suara.
 - **Impor dari akun**: tulis username Lichess atau Chess.com, pilih satu dari 10 permainan terbaru, review langsung berjalan. Diambil langsung dari API publik sumbernya — tanpa akun, tanpa server perantara.
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
@@ -98,6 +99,7 @@ src/07-view.js      navigasi langkah & tampilan
 src/08-training.js  mode latihan & motif taktik
 src/09-import.js    impor game dari Lichess / Chess.com
 src/10-coach.js     mesin catatan coach (86 aturan)
+src/11-menu.js      menu navigasi kepala halaman
 tests/              tes jsdom + uji browser Playwright
 tools/              build-openings.js, serve.js
 ```
