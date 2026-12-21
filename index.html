@@ -263,7 +263,7 @@ function ttsBtn(){if(!Tts.supported)return '';const on=Tts.on;return `<button id
 function wireTts(){const b=$('ttsBtn');if(b)b.onclick=()=>{Tts.toggle();coach()}}
 
 function modal(title,body){stop();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modal').showModal()}
-$('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant mengikuti gagasan chess.com: langkah terbaik yang benar-benar menyerahkan materi (dihitung setelah balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung), selama posisi belum diputuskan (peluang menang masih wajar), bukan langkah terpaksa, dan hasilnya tidak jadi jelas lebih buruk. Tetap perkiraan mesin, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
+$('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant mengikuti gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak — dihitung setelah balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung), asalkan nilainya tidak turun sampai \"kurang akurat\" — boleh hanya \"Bagus\", tidak harus puncak mesin. Korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal atau posisinya sudah menang. Di luar itu, posisi harus belum diputuskan. Tetap perkiraan mesin, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
 $('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>DM Sans — SIL Open Font License.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
 const pgn=$('pgn'),err=$('error');let depth=12;
 function show(id){if(id!=='result'){Tts.stop();Live.stop();liveLastFen=null}for(const x of ['home','progress','result'])$(x).hidden=x!==id;window.scrollTo(0,0)}
@@ -311,12 +311,14 @@ const labelSay=['Langkah brilian: kamu sengaja menyerahkan materi dan posisinya 
 const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]}">${symbols[i]}</b>`;
 function moveU(c,u){if(!u||u.length<4)return null;return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})}
 function grade(m,i){let a=positions[i],b=positions[i+1],s=sign(m.color);m.loss=Math.max(0,s*(win(a.cp)-win(b.cp)));m.acc=clamp(103.1668*Math.exp(-.04354*m.loss)-3.1669,0,100);let best=uci(m)===a.best;m.label=best||m.loss<1?1:m.loss<4?2:m.loss<9?3:m.loss<18?4:5;
-m.brill=best?brilliancy(m,i):null;
+m.brill=brilliancy(m,i);
 if(m.brill)m.label=0}
 /* ---- Brilian, mengikuti gagasan chess.com ----
-   Langkah terbaik yang benar-benar menyerahkan materi: selisih materi dihitung
-   setelah langkah itu DAN balasan terbaik lawan, jadi tukar-menukar setara tidak
-   dihitung. Posisi harus belum diputuskan dan bukan langkah terpaksa. */
+   Pengorbanan materi yang nyata: selisih materi dihitung setelah langkah itu DAN
+   balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung. Cukup langkah
+   itu tidak turun sampai "kurang akurat" (boleh Bagus, tak harus puncak mesin).
+   Korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya
+   langkah legal dan posisinya sudah menang. */
 function sacInfo(m,i){
  const a=positions[i],b=positions[i+1];
  if(!a||!b||!a.best||a.mat==null||!b.best)return null;
@@ -328,14 +330,17 @@ function sacInfo(m,i){
  return gave>=1?{points:gave,piece:reply.captured}:null;
 }
 function brilliancy(m,i){
- const a=positions[i],b=positions[i+1];if(!a||!b||a.cp==null||b.cp==null||!a.best)return null;
- if(uci(m)!==a.best)return null;
- if(b.mate)return null;
- const s=sign(m.color),chance=win(a.cp*s);
- if(chance<=5||chance>=95)return null;   // posisi sudah diputuskan: korban jadi tak bermakna
- if(b.cp*s<=-250)return null;            // hasilnya jadi jelas lebih buruk
- let legal=0;try{legal=new Chess(a.fen).moves().length}catch(e){return null}
- if(legal<2)return null;
+ const a=positions[i],b=positions[i+1];if(!a||!b||a.cp==null||b.cp==null)return null;
+ if(b.mate)return null;                        // skakmat langsung: tidak ada materi yang hilang
+ if(m.loss>=4)return null;                     // sudah "kurang akurat" ke atas: bukan brilian
+ const s=sign(m.color),mating=b.distance!=null&&b.distance*s>0;   // langkah ini memaksa skakmat (distance dinormalkan ke sudut pandang Putih)
+ if(!mating){
+  const chance=win(a.cp*s);
+  if(chance<=5||chance>=95)return null;       // posisi sudah diputuskan: korban jadi tak bermakna
+  if(b.cp*s<=-250)return null;                // hasilnya jadi jelas lebih buruk
+  let legal=0;try{legal=new Chess(a.fen).moves().length}catch(e){return null}
+  if(legal<2)return null;                     // langkah terpaksa tanpa skakmat bukan brilian
+ }
  return sacInfo(m,i);
 }
 function moveBtn(m){const theory=m.book&&!countBook;return `${m.san} ${theory?'<i class="bookMark" title="Langkah teori">buku</i>':(m.label==null?'':badge(m.label))}${m.liveChanged&&!theory?'<i class="liveMark" title="Label diperbarui analisis live">live</i>':''}`}
