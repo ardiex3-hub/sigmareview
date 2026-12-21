@@ -42,6 +42,8 @@ Catatan:
 - Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
 - Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
+- Analisis **live** dengan Stockfish pada posisi yang sedang dilihat: kedalaman dan NPS berjalan, satu panah rekomendasi engine, dan label langkah ikut diperbarui (ditandai `live`) bila evaluasinya berbeda dari analisa awal
+- **Cabang percobaan**: klik bidak lalu petak tujuan untuk mencoba langkah sendiri, terpisah dari game asli — laporan dan statistik tetap milik game asli
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis
