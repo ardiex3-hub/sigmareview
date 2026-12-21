@@ -136,6 +136,8 @@ header{position:sticky;top:0;z-index:40;width:min(1180px,91%);margin:0 auto;heig
  .logo{width:32px;height:32px}
  .tools{gap:7px}
  .tools button{padding:7px}
+ /* tombol "Panduan" jadi ikon saja; teksnya tetap ada di DOM untuk pembaca layar */
+ #help{font-size:0;gap:0}
 }
 @supports not ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){header{background:var(--paper)}}
 .brand{letter-spacing:-.02em}
