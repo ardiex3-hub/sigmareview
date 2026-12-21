@@ -121,15 +121,16 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </section>
 <section id="progress" class="panel" hidden><h2 id="status">Menyiapkan Stockfish…</h2><progress id="bar" value="0"></progress><p id="detail" aria-live="polite"></p><button id="cancel" class="link">Batalkan</button></section>
 <section id="result" hidden>
-<div class="between"><button id="back" class="link"><i data-i="left"></i>Game baru</button><span id="summary" class="muted"></span></div>
+<div class="between"><button id="back" class="link"><i data-i="left"></i>Game baru</button><span class="row" style="gap:10px"><span id="summary" class="muted"></span><button id="jumpReport" class="link" type="button" hidden>Laporan <i data-i="next"></i></button></span></div>
 <div class="reviewGrid"><div>
 <div class="panel"><div class="boardwrap"><div class="meter"><div id="whitebar"></div><b id="score"></b></div><div id="board" class="board"></div></div>
 <div class="controls"><button id="flip" title="Putar papan (F)"><i data-i="flip"></i></button><button id="first" title="Awal (Home)"><i data-i="first"></i></button><button id="prev" title="Mundur (←)"><i data-i="prev"></i></button><button id="play" title="Putar otomatis (Spasi)"></button><button id="next" title="Maju (→)"><i data-i="next"></i></button><button id="last" title="Akhir (End)"><i data-i="last"></i></button></div></div>
-<div class="panel graphPanel"><div class="between"><h3>Grafik evaluasi</h3><span class="muted" id="pos"></span></div><canvas id="graph" aria-label="Klik grafik untuk melihat posisi"></canvas></div>
+<div class="panel graphPanel"><div class="between"><h3>Grafik evaluasi</h3><span class="muted" id="pos"></span></div><canvas id="graph" aria-label="Klik grafik untuk melihat posisi"></canvas><div id="legend" class="legend"></div></div>
 </div><div>
 <div class="players" id="players"></div><div id="coach" class="panel coach" aria-live="polite"></div>
 <div class="tabs panel"><nav><button id="moveTab" class="active">Langkah</button><button id="statTab">Statistik</button></nav><div id="moves"></div><div id="stats" hidden></div></div>
-</div></div></section>
+</div></div>
+<div id="gameReport" class="panel report"></div></section>
 <section id="training" hidden>
 <div class="between sessionHead"><button class="link" id="exitTrain"><i data-i="left"></i>Kembali ke review</button><span class="engine"><i data-i="target"></i>Latihan</span></div>
 <div id="setup" class="panel stage">
@@ -162,6 +163,29 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 .switcher,.exerciseActions,#metrics,#promoOptions{display:flex;gap:7px}.switcher{padding:5px;background:var(--soft);border:1px solid var(--line);border-radius:14px}.switcher button,.exerciseActions button,#metrics>div,#promoOptions button{flex:1}.switcher button{font-size:14px;color:var(--sub);padding:11px 2px;gap:6px}.switcher button[aria-pressed=true]{background:var(--paper);color:var(--green);box-shadow:0 1px 5px #153e3021}.switcher .icon{width:18px;height:18px}#form>.row:first-child{display:none}#trainReview{margin:0 0 14px;height:46px}.sessionHead{margin-bottom:18px}.stage{max-width:550px;margin:auto;text-align:center}.stage h2,.lesson h2{font-size:26px;letter-spacing:-1px;margin:16px 0 8px}.stage>.titleicon{margin:auto;width:52px;height:52px;border-radius:17px}.stage>p{font-size:14px}#sides{margin:20px 0 15px;display:grid;gap:9px}#sides button{justify-content:start;padding:12px;border:1px solid var(--line);text-align:left;gap:12px}#sides button[aria-pressed=true]{border-color:var(--green);background:var(--mint);color:var(--green)}#sides button>span:first-child{font-size:24px}#sides button>span:nth-child(2){min-width:0;flex:1}#sides small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-weight:500}#sides b{font-size:13px}.filter{display:flex;justify-content:center;gap:8px;align-items:center;margin:16px 0;font-size:14px}.filter input{accent-color:var(--green);width:17px;height:17px}#queueInfo{color:var(--green);font-weight:600}#training .reviewGrid{align-items:start}.arena,.lesson{padding:18px}.arena .between{font-size:14px}.arena .board{margin:10px 0 16px;touch-action:none;user-select:none;-webkit-user-select:none}.boardFoot{color:var(--sub);font-size:13px!important}#who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stepNumber{flex:none}.turnDot{display:inline-block;width:15px;height:15px;border:1px solid #95a9a5;vertical-align:-2px;border-radius:50%;margin-right:8px}.arena button.sq{border-radius:0;display:block;touch-action:none;cursor:pointer;transition:none}.arena button.sq img{left:0;top:0;pointer-events:none}.arena button.sq>*{pointer-events:none}.arena .sq:focus-visible{outline:3px solid #1957cc;outline-offset:-3px}.arena .sq.selected{background:#d7e45a}.arena .sq.legal:after{content:'';position:absolute;inset:33%;border-radius:50%;background:#15553b60}.arena .sq.capture:after{inset:2%;border:1.05cqw solid #15553b55;background:none}.arena .sq.clue{box-shadow:inset 0 0 0 1cqw #f2ac1c}.arena .sq.check{background:radial-gradient(#ff6347,#f4936c)}#rotatePuzzle,#replay button{padding:8px}.lesson .between{font-size:14px}.track{height:7px;background:var(--line);border-radius:12px;margin:12px 0 22px;overflow:hidden}.track>div{height:100%;background:#00ac89;transition:width .3s}.lesson p{font-size:14px;margin:8px 0}.secondary{min-height:45px;border:1px solid var(--line);padding:9px;font-size:14px}.exerciseActions{margin:22px 0 12px}#hintBtn{background:var(--mint);color:var(--green)}#skip,#newSession{display:flex;margin:16px auto 0;padding:6px}#feedback:not(:empty),#clue,.advice{margin-top:14px;padding:14px;background:var(--soft);border-radius:12px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}#clue,.advice{background:var(--mint);color:var(--text)}#feedback button{display:flex;margin-top:10px}#compare{margin-top:18px}#compare button{font-size:13px}#explain code,.advice code,.lesson code{font-weight:bold}#replay{margin-top:10px;background:var(--soft);padding:4px;border-radius:12px}#advance{margin-top:15px}.pvSteps{margin:10px 0}.pvSteps button{font:bold 13px monospace;padding:7px 6px;color:var(--sub);border-radius:6px}.pvSteps .chosen{color:white;background:#00876c}#metrics{margin:20px 0}#metrics>div{padding:14px 5px;border-radius:12px;background:var(--mint);font-size:12px}#metrics strong{display:block;font-size:23px;color:var(--green)}#attemptList{max-height:270px;overflow:auto}#attemptList>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);font-size:13px;gap:5px;padding:12px 0;text-align:left}#again{margin-top:10px;width:100%}#promoOptions button{flex-direction:column;font-size:13px;padding:10px 0}#promoOptions img{width:100%;max-width:67px}.dragPiece{pointer-events:none;position:fixed;z-index:30;transform:translate(-50%,-58%);filter:drop-shadow(0 6px 4px #0003)}.coach .advice{padding:11px;font-size:13px}.coach .advice+.pv{background:var(--soft)}.arena .sq:disabled{opacity:1;cursor:default}#feedback:not(:empty){border-left:3px solid var(--green)}.lesson{overflow-wrap:anywhere}.lesson h2{line-height:1.2}#form .switcher button{min-height:45px}#form .switcher{margin-bottom:2px}
 @media(max-width:600px){.arena{padding:9px 10px 12px}.arena .board{margin-top:2px;margin-bottom:10px}.lesson{padding:15px}.lesson h2{font-size:21px;margin:10px 0}.track{margin:8px 0 12px}.sessionHead{margin-bottom:12px}#puzzle .reviewGrid{gap:12px}.exerciseActions{margin:13px 0 6px}#skip{margin-top:8px}.switcher button{font-size:12px}#form .switcher .icon{width:15px}.lesson .secondary{font-size:13px}}
 @media(min-width:880px){.arena{position:sticky;top:12px}.lesson{padding:26px}}
+.report{margin-top:14px;scroll-margin-top:12px}#jumpReport{font-size:13px}
+.report>h2{font-size:20px;letter-spacing:-.4px}
+.report h3{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--sub);margin:22px 0 9px}
+.verdict{background:var(--soft);border-left:3px solid var(--green);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.55}
+.verdict b{color:var(--green)}
+table.reportTable{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+table.reportTable th,table.reportTable td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.reportTable th:first-child,table.reportTable td:first-child{text-align:left}
+table.reportTable thead th{color:var(--sub);font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--line)}
+table.reportTable td.num{font-variant-numeric:tabular-nums;font-weight:700}
+.story{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.story li{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:11px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.story li>.dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--green)}
+.story li.quiet{background:none;padding:2px 0}
+.story button.jump{all:unset;cursor:pointer;color:var(--green);font-weight:700;font-family:ui-monospace,SFMono-Regular,monospace}
+.story button.jump:hover,.story button.jump:focus-visible{text-decoration:underline;outline:none}
+.story code{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#graph{cursor:pointer}
+.report .note{font-size:11.5px;line-height:1.5;margin-top:18px}
+@media(max-width:600px){.report{padding:15px}.story li{font-size:12.5px;padding:9px 10px}table.reportTable{font-size:12px}table.reportTable th,table.reportTable td{padding:8px 4px}.verdict{font-size:13px}}
 </style>
 <footer><span>© 2026 CaturLab · Dibuat oleh <b>Ardi</b></span><div class="row"><span>Stockfish 19 Lite</span> · <button id="credits">Kredit & lisensi <i data-i="external"></i></button></div></footer>
 <dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Tutup"><i data-i="x"></i></button></div><div id="modalBody"></div></dialog>
@@ -235,10 +259,10 @@ $('clear').onclick=()=>{pgn.value='';changed();pgn.focus()};$('paste').onclick=a
 const depthButtons=document.querySelectorAll('[data-d]');depthButtons.forEach(b=>b.onclick=()=>{depth=+b.dataset.d;depthButtons.forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const http=/^https?:$/.test(location.protocol);if(!http){err.textContent='Buka halaman melalui HTTP atau HTTPS, bukan file://. Jalankan server lokal atau gunakan GitHub Pages.';$('submit').disabled=true;pgn.oninput=null}
 const vals={p:1,n:3,b:3,r:5,q:9,k:0},names={p:'pion',b:'gajah',n:'kuda',r:'benteng',q:'menteri',k:'raja'},sign=c=>c==='w'?1:-1,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),material=fen=>[...fen.split(' ')[0]].reduce((s,t)=>s+(vals[t.toLowerCase()]||0)*(t===t.toUpperCase()?1:-1),0),uci=m=>m.from+m.to+(m.promotion||''),win=cp=>100/(1+Math.exp(-.00368208*cp));
-let moves=[],positions=[],players={},current=0,flipped=false,timer=null,worker=null,timeout;
+let moves=[],positions=[],players={},resultTag='',current=0,flipped=false,timer=null,worker=null,timeout;
 function parse(){if(!pgn.value.trim())throw Error('Tempel PGN terlebih dahulu atau pilih “Pakai contoh”.');if(typeof Chess==='undefined')throw Error('chess.js 0.10.3 gagal dimuat dari cdnjs. Periksa internet lalu muat ulang.');
 const c=new Chess();let text=pgn.value.trim().replace(/\r/g,'').replace(/;[^\n]*/g,'').replace(/\{[^}]*\}/g,' ').replace(/\]\s*\n+(?!\[)(?=[^\s])/g,']\n\n').replace(/\b0-0-0\b/g,'O-O-O').replace(/\b0-0\b/g,'O-O');
-if(!c.load_pgn(text,{sloppy:true}))throw Error('PGN tidak valid. Salin satu permainan lengkap dengan notasi SAN yang sah.');const headers=c.header();players={w:headers.White||'Putih',b:headers.Black||'Hitam'};moves=c.history({verbose:true});if(!moves.length)throw Error('Tidak ada langkah dalam PGN. Periksa kembali notasi permainan.');while(c.undo()){}positions=[];
+if(!c.load_pgn(text,{sloppy:true}))throw Error('PGN tidak valid. Salin satu permainan lengkap dengan notasi SAN yang sah.');const headers=c.header();players={w:headers.White||'Putih',b:headers.Black||'Hitam'};resultTag=headers.Result||'';moves=c.history({verbose:true});if(!moves.length)throw Error('Tidak ada langkah dalam PGN. Periksa kembali notasi permainan.');while(c.undo()){}positions=[];
 function add(){let fen=c.fen();const layout=fen.split(' ')[0];if((layout.match(/k/g)||[]).length!==1||(layout.match(/K/g)||[]).length!==1)throw Error('Posisi tidak sah: kedua raja harus ada.');positions.push({fen,turn:c.turn(),num:+fen.split(' ')[5],mat:material(fen),draw:c.in_draw(),mate:c.in_checkmate()})}
 add();for(const m of moves){c.move(m);add()}}
 function endWorker(){clearTimeout(timeout);if(worker)worker.terminate();worker=null}
@@ -265,13 +289,14 @@ function grade(m,i){let a=positions[i],b=positions[i+1],s=sign(m.color);m.loss=M
 if(best&&a.cp*s<300&&!b.mate){const c=new Chess(b.fen);let r=moveU(c,b.best);if(r?.captured&&r.to===m.to&&(a.mat-material(c.fen()))*s>=2)m.label=0}}
 function finish(){moves.forEach(grade);flipped=false;stop();$('players').replaceChildren();const totals=[];
 for(const color of ['w','b']){let list=moves.filter(m=>m.color===color),counts=labels.map((_,i)=>list.filter(m=>m.label===i).length),acc=list.length?(list.reduce((a,m)=>a+m.acc,0)/list.length).toFixed(1)+'%':'—';totals.push({counts,acc});let card=document.createElement('div');card.className='player panel';card.innerHTML=`<h3></h3><strong>${acc}</strong><div class="counts">${counts.map((n,i)=>`<span>${badge(i)} ${n}</span>`).join('')}</div>`;card.firstChild.textContent=(color==='w'?'○ ':'● ')+players[color];card.firstChild.title=players[color];card.querySelector('strong').title='Akurasi '+(color==='w'?'Putih':'Hitam');$('players').append(card)}
-$('stats').innerHTML='<table><tr><th>Penilaian</th><th>Putih</th><th>Hitam</th></tr><tr><td>Akurasi</td>'+totals.map(t=>`<th>${t.acc}</th>`).join('')+'</tr>'+labels.map((l,i)=>`<tr><td>${badge(i)} ${l}</td>${totals.map(t=>`<td>${t.counts[i]}</td>`).join('')}</tr>`).join('')+'</table>';
-$('moves').innerHTML='';let row;moves.forEach((m,i)=>{if(!row||m.color==='w'){row=document.createElement('div');row.className='moveRow';row.innerHTML=`<span>${positions[i].num}.</span>`+(m.color==='b'?'<span>…</span>':'');$('moves').append(row)}const btn=document.createElement('button');btn.id='m'+(i+1);btn.innerHTML=`${m.san} ${badge(m.label)}`;btn.onclick=()=>go(i+1);row.append(btn)});$('summary').textContent=`Stockfish 19 Lite · Depth ${depth}`;show('result');tab(false);render(1)}
+const gs=gameStats();
+$('stats').innerHTML='<table><tr><th>Penilaian</th><th>Putih</th><th>Hitam</th></tr><tr><td>Akurasi</td>'+totals.map(t=>`<th>${t.acc}</th>`).join('')+'</tr><tr><td>ACPL</td>'+['w','b'].map(c=>`<td>${fmtCpl(gs.rows[c].cpl)}</td>`).join('')+'</tr><tr><td>Skor performa</td>'+['w','b'].map(c=>`<td>${gs.rows[c].perf}</td>`).join('')+'</tr>'+labels.map((l,i)=>`<tr><td>${badge(i)} ${l}</td>${totals.map(t=>`<td>${t.counts[i]}</td>`).join('')}</tr>`).join('')+'</table>';
+$('moves').innerHTML='';let row;moves.forEach((m,i)=>{if(!row||m.color==='w'){row=document.createElement('div');row.className='moveRow';row.innerHTML=`<span>${positions[i].num}.</span>`+(m.color==='b'?'<span>…</span>':'');$('moves').append(row)}const btn=document.createElement('button');btn.id='m'+(i+1);btn.innerHTML=`${m.san} ${badge(m.label)}`;btn.onclick=()=>go(i+1);row.append(btn)});$('summary').textContent=`Stockfish 19 Lite · Depth ${depth}`;$('jumpReport').hidden=false;$('gameReport').innerHTML=gameReport(gs);$('legend').innerHTML=legendHtml();show('result');tab(false);render(1)}
 function coord(j){return 'abcdefgh'[j%8]+(8-Math.floor(j/8))}
 function drawBoard(){let p=positions[current],m=moves[current-1],c=new Chess(p.fen),html='';for(let j=0;j<64;j++){const key=coord(flipped?63-j:j),piece=c.get(key),file=j%8,rank=Math.floor(j/8);html+=`<div class="sq ${(file+rank)%2?'darkSquare':''} ${m&&(m.from===key||m.to===key)?'last':''}">${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}${piece?`<img alt="${names[piece.type]} ${piece.color==='w'?'putih':'hitam'} ${key}" src="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/${piece.color+piece.type.toUpperCase()}.svg">`:''}${m?.to===key?badge(m.label):''}</div>`}
 if(m?.label>=3){let u=positions[current-1].best;const point=k=>{let x=u.charCodeAt(k)-97+.5,y=8.5-Number(u[k+1]);return flipped?[8-x,8-y]:[x,y]};let [x,y]=point(0),[tx,ty]=point(2),angle=Math.atan2(ty-y,tx-x)*180/Math.PI;html+=`<svg class="arrow" viewBox="0 0 8 8"><g transform="translate(${x} ${y}) rotate(${angle})" opacity=".86" fill="#009b67"><path d="M0 -.09H${Math.hypot(ty-y,tx-x)-.34}v-.16l.44 .25-.44 .25v-.16H0Z"/></g></svg>`}
 $('board').innerHTML=html;$('whitebar').style.height=win(p.cp)+'%';$('whitebar').style.bottom=flipped?'auto':'0';$('whitebar').style.top=flipped?'0':'auto';$('score').textContent=fmt(p)}
-const fmt=p=>p.mate?'#':p.distance!==null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
+const fmt=p=>p.mate?'#':p.distance!=null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}
 function variation(p){let c=new Chess(p.fen),san=[],line=p.pv[0]===p.best?p.pv:[p.best];for(let u of line.slice(0,8)){let n=c.fen().split(' ')[5],m=moveU(c,u);if(!m)break;san.push((m.color==='w'?n+'. ':san.length?'':n+'... ')+m.san)}let diff=(material(c.fen())-p.mat)*sign(p.turn);return `<code class="pv">${san.join(' ')}</code><p>${c.in_checkmate()?'Garis ini berakhir dengan skakmat. ':''}Di akhir variasi ini, ${p.turn==='w'?'Putih':'Hitam'} ${diff===0?'tidak mengalami perubahan selisih materi':(diff>0?'meraih keuntungan bersih':'mengorbankan materi bersih')+' '+Math.abs(diff)+' poin'}.</p>`}
 function coach(){const b=positions[current],a=positions[current-1],m=moves[current-1];if(!m){$('coach').innerHTML=ttsBtn()+'<h3>Posisi awal</h3><p>Tekan maju untuk meninjau langkah pertama.</p>';wireTts();return}
@@ -283,7 +308,84 @@ function coach(){const b=positions[current],a=positions[current-1],m=moves[curre
   if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
  else {const idea=tacticalIdea(a,m);if(idea!==describe(m)){text+=`<p>${idea}</p>`;say.push(idea)}}
  $('coach').innerHTML=ttsBtn()+text;wireTts();Tts.say(say.filter(Boolean).join(' '));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
-function graph(){if($('result').hidden)return;let el=$('graph'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;el.width=w*d;el.height=h*d;let ctx=el.getContext('2d');ctx.scale(d,d);ctx.fillStyle='#354946';ctx.fillRect(0,0,w,h);ctx.beginPath();positions.forEach((p,i)=>ctx.lineTo(w*i/moves.length,h*(1-win(p.cp)/100)));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='#dcece6';ctx.fill();ctx.fillStyle='#859b93';ctx.fillRect(0,h/2,w,1);ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*current/moves.length-1.5,0,w-3),0,3,h)}
+
+function nonPawn(fen){let n=0;for(const t of fen.split(' ')[0]){const v=vals[t.toLowerCase()];if(!v||t==='p'||t==='P')continue;n+=v}return n}
+function cpLoss(m,i){const a=positions[i-1],b=positions[i];return clamp(Math.round(sign(m.color)*(a.cp-b.cp)),0,1000)}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const PHASES=['Pembukaan','Permainan tengah','Akhir permainan'];
+const fmtAcc=x=>x===null?'—':x.toFixed(1)+'%';
+const fmtCpl=x=>x===null?'—':String(Math.round(x));
+function legendHtml(){return [0,3,4,5].map(i=>`<span><i style="background:${colors[i]}"></i>${labels[i]}</span>`).join('')+'<span>Klik grafik untuk melompat ke langkahnya</span>'}
+function gameStats(){
+ const n=moves.length,open=Math.min(20,n);let end=null;
+ for(let i=open+1;i<=n;i++)if(nonPawn(positions[i].fen)<=16){end=i;break}
+ const phaseOf=i=>i<=open?0:end&&i>=end?2:1;
+ const A={w:[[],[],[]],b:[[],[],[]]},C={w:[[],[],[]],b:[[],[],[]]};
+ moves.forEach((m,i)=>{const k=phaseOf(i+1);A[m.color][k].push(m.acc);C[m.color][k].push(cpLoss(m,i+1))});
+ const all=a=>[].concat(...a),rows={};
+ for(const c of ['w','b']){const acc=avg(all(A[c])),cpl=avg(all(C[c]));
+  rows[c]={acc,cpl,perf:acc===null?0:clamp(Math.round(.55*acc+45*Math.exp(-(cpl||0)/220)),0,100),
+   ph:[0,1,2].map(k=>({acc:avg(A[c][k]),cpl:avg(C[c][k])}))}}
+ const last=positions[n];let winner=last.mate?(last.turn==='w'?'b':'w'):null;
+ if(!winner){if(resultTag==='1-0')winner='w';else if(resultTag==='0-1')winner='b';else if(resultTag==='1/2-1/2'||last.draw)winner='draw'}
+ const ranked=moves.map((m,i)=>({m,i:i+1})).sort((x,y)=>y.m.loss-x.m.loss);
+ const errors=ranked.filter(x=>x.m.label>=4).slice(0,3);
+ let decisive=null;
+ if(winner==='w'||winner==='b'){const s=sign(winner);
+  for(let i=1;i<=n;i++)if(s*positions[i].cp>=200){let held=true;for(let j=i;j<=n;j++)if(s*positions[j].cp<100){held=false;break}if(held){decisive=i;break}}}
+ return {n,open,end,rows,winner,errors,decisive,worst:ranked[0]}
+}
+function gameReport(g){
+ const {n,open,rows,winner,errors,decisive,worst}=g,W=sideName;
+ const ply=i=>`<button class="jump" type="button" data-ply="${i}">${positions[i-1].num}${moves[i-1].color==='w'?'.':'…'} ${moves[i-1].san}</button>`;
+ const item=(html,dot)=>`<li${dot?'':' class="quiet"'}>${dot?'<span class="dot"></span>':''}<div>${html}</div></li>`;
+ const story=[];
+ const openScore=open?positions[open].cp:0;
+ if(open>=4&&Math.abs(openScore)>=50){
+  const lead=openScore>0?'w':'b',strength=Math.abs(openScore)>=300?'besar':Math.abs(openScore)>=100?'jelas':'tipis',matDiff=positions[open].mat;
+  story.push(item(`<b>Pembukaan</b> (${Math.ceil(open/2)} langkah): <b>${W(lead)}</b> keluar dengan keunggulan ${strength} <code>${fmt(positions[open])}</code>${matDiff?` · selisih materi ${Math.abs(matDiff)} poin untuk ${W(matDiff>0?'w':'b')}`:''}.`));
+ }
+ if(worst&&worst.m.loss>=4)
+  story.push(item(`<b>Titik balik</b>: ${ply(worst.i)} ${badge(worst.m.label)} · evaluasi ${fmt(positions[worst.i-1])} → ${fmt(positions[worst.i])}.`));
+ for(const x of errors)if(!worst||x.i!==worst.i)
+  story.push(item(`<b>Kesalahan besar</b>: ${ply(x.i)} ${badge(x.m.label)} — ${W(x.m.color)} kehilangan ${Math.round(x.m.loss)}% peluang menang.`));
+ if(decisive!==null){
+  const c=winner,trades=[],promos=[];
+  for(let i=decisive+1;i<=n;i++){const m=moves[i-1];if(m.color!==c)continue;if(m.captured&&vals[m.captured]>=5)trades.push(i);if(m.promotion)promos.push(i)}
+  const parts=[];
+  if(trades.length)parts.push(`menukar bidak berat (${trades.slice(0,2).map(ply).join(', ')}) untuk menyederhanakan`);
+  if(promos.length)parts.push(`mempromosikan pion (${promos.map(ply).join(', ')})`);
+  if(!parts.length)parts.push('menambah tekanan tanpa memberi lawan jalan keluar');
+  story.push(item(`<b>Konversi</b>: setelah unggul pada langkah ${positions[decisive].num}, ${W(c)} ${parts.join(', ')}, ${positions[n].mate?'lalu menutupnya dengan skakmat':'dan menjaga keunggulan sampai akhir'}.`));
+ }else if(winner==='draw'){
+  let peak={cp:0,i:0};
+  positions.forEach((q,i)=>{if(Math.abs(q.cp)>Math.abs(peak.cp))peak={cp:q.cp,i}});
+  if(Math.abs(peak.cp)>=200)
+   story.push(item(`<b>Konversi</b>: ${W(peak.cp>0?'w':'b')} sempat unggul <code>${fmt(positions[peak.i])}</code> pada langkah ${positions[peak.i].num}, tetapi keunggulan itu tidak dikonversi dan permainan berakhir remis.`));
+ }
+ const brilliants=moves.map((m,i)=>({m,i:i+1})).filter(x=>x.m.label===0).slice(0,2);
+ if(brilliants.length)story.push(item(`<b>Langkah brilian</b>: ${brilliants.map(x=>ply(x.i)+' '+badge(0)).join(', ')}.`));
+ const qtrade=moves.findIndex(m=>m.captured==='q');
+ if(qtrade>=0)story.push(item(`<b>Menteri tertangkap</b>: ${ply(qtrade+1)} — bidak terkuat meninggalkan papan.`));
+ if(!story.length)story.push(item('Tidak ada momen besar yang menonjol: permainan berjalan tenang tanpa ayunan evaluasi besar.'));
+ const other=winner==='w'?'b':'w';
+ const diff=winner&&winner!=='draw'?rows[winner].perf-rows[other].perf:0;
+ const verdict=(winner==='draw'?'Permainan berakhir <b>remis</b>.':winner?`<b>${W(winner)}</b> menang${positions[n].mate?' lewat skakmat':''}.`:'<b>Hasil tidak tercatat</b> di PGN.')+(diff>=8?` ${W(winner)} juga lebih akurat (skor performa ${rows[winner].perf} vs ${rows[other].perf}).`:'');
+ const table=(title,body)=>`<table class="reportTable"><thead><tr><th>${title}</th><th>${W('w')}</th><th>${W('b')}</th></tr></thead><tbody>${body}</tbody></table>`;
+ const summary=table('Ringkasan',
+  `<tr><td>Akurasi</td>${['w','b'].map(c=>`<td class="num">${fmtAcc(rows[c].acc)}</td>`).join('')}</tr>
+   <tr><td>ACPL</td>${['w','b'].map(c=>`<td class="num">${fmtCpl(rows[c].cpl)}</td>`).join('')}</tr>
+   <tr><td>Skor performa</td>${['w','b'].map(c=>`<td class="num">${rows[c].perf}</td>`).join('')}</tr>`);
+ const phases=table('Per fase',[0,1,2].map(k=>`<tr><td>${PHASES[k]}</td>${['w','b'].map(c=>{const q=rows[c].ph[k];return `<td>${q.acc===null?'—':fmtAcc(q.acc)+` <span class="muted">· ACPL ${fmtCpl(q.cpl)}</span>`}</td>`}).join('')}</tr>`).join(''));
+ return `<div class="between"><h2>Laporan permainan</h2><span class="muted">${n} langkah · Depth ${depth}</span></div>
+ <div class="verdict">${verdict}</div>
+ ${summary}<h3>Akurasi per fase</h3>${phases}
+ <h3>Jalannya permainan</h3><ul class="story">${story.join('')}</ul>
+ <p class="muted note">ACPL adalah rata-rata centipawn yang hilang tiap langkah (dibatasi 1000 per langkah). Skor performa berupa perkiraan 0–100 dari akurasi dan ACPL, bukan rating Elo. Permainan tengah dan akhir dipisahkan saat materi non-pion tersisa 16 poin atau kurang, dan pembukaan dihitung 10 langkah penuh pertama.</p>`;
+}
+document.getElementById('gameReport').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(!b)return;e.preventDefault();go(+b.dataset.ply);try{$('board').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}});
+$('jumpReport').onclick=()=>{try{$('gameReport').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}};
+function graph(){if($('result').hidden)return;let el=$('graph'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;el.width=w*d;el.height=h*d;let ctx=el.getContext('2d');ctx.scale(d,d);ctx.fillStyle='#354946';ctx.fillRect(0,0,w,h);ctx.beginPath();positions.forEach((p,i)=>ctx.lineTo(w*i/moves.length,h*(1-win(p.cp)/100)));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='#dcece6';ctx.fill();const marks=[0,3,4,5];moves.forEach((m,i)=>{if(!marks.includes(m.label))return;const x=clamp(w*(i+1)/moves.length,3,w-3),y=clamp(h*(1-win(positions[i+1].cp)/100),3,h-3);ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fillStyle=colors[m.label];ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#22332f';ctx.stroke()});ctx.fillStyle='#859b93';ctx.fillRect(0,h/2,w,1);ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*current/moves.length-1.5,0,w-3),0,3,h)}
 $('graph').onclick=e=>go(Math.round(e.offsetX/$('graph').clientWidth*moves.length));window.addEventListener('resize',graph);
 function tab(stats){$('stats').hidden=!stats;$('moves').hidden=stats;$('statTab').classList.toggle('active',stats);$('moveTab').classList.toggle('active',!stats);if(!stats)scrollMove()}
 function scrollMove(){const btn=$('m'+current),list=$('moves');if(btn&&!list.hidden)list.scrollTop+=btn.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+20}
@@ -306,7 +408,7 @@ function changeMode(training){direct=training;$('reviewMode').setAttribute('aria
 $('trainMode').onclick=()=>changeMode(true);$('reviewMode').onclick=()=>changeMode(false);
 $('players').insertAdjacentHTML('beforebegin','<button id="trainReview" class="primary"></button>');
 document.querySelector('footer .row').insertAdjacentHTML('afterbegin','<a download="index.html" href="./index.html">Unduh index.html</a> · ');
-const oldHelp=$('help').onclick;$('help').onclick=()=>{oldHelp();$('modalBody').insertAdjacentHTML('beforeend',`<p><b>Latih kesalahan.</b> Pilih sisi setelah analisis. Ketuk bidak dan petak tujuan, seret bidak, atau gunakan tombol panah dan Enter di papan. Gunakan Esc untuk batal memilih. Petunjuk bertahap menunjukkan ide, bidak, lalu petak tujuan.</p><p>Langkah terbaik selalu diterima. Alternatif harus memperbaiki langkah asli dan kehilangan kurang dari 1 poin persentase peluang menang pada kedalaman yang dipilih. Jika ada mat paksa untuk Anda, alternatif juga harus menjaga mat. Skor pertama menghitung jawaban benar tanpa bantuan pada percobaan pertama. Hasil bersifat perkiraan mesin.</p>`)};
+const oldHelp=$('help').onclick;$('help').onclick=()=>{oldHelp();$('modalBody').insertAdjacentHTML('beforeend',`<p><b>Latih kesalahan.</b> Pilih sisi setelah analisis. Ketuk bidak dan petak tujuan, seret bidak, atau gunakan tombol panah dan Enter di papan. Gunakan Esc untuk batal memilih. Petunjuk bertahap menunjukkan ide, bidak, lalu petak tujuan.</p><p>Langkah terbaik selalu diterima. Alternatif harus memperbaiki langkah asli dan kehilangan kurang dari 1 poin persentase peluang menang pada kedalaman yang dipilih. Jika ada mat paksa untuk Anda, alternatif juga harus menjaga mat. Skor pertama menghitung jawaban benar tanpa bantuan pada percobaan pertama. Hasil bersifat perkiraan mesin.</p><p><b>Laporan permainan.</b> Setelah analisis, panel di bawah papan merangkum siapa yang unggul saat keluar dari pembukaan, titik balik, kesalahan terbesar, cara keunggulan dikonversi, akurasi dan ACPL per fase, serta skor performa. Klik nomor langkah di laporan atau titik berwarna di grafik untuk melompat ke posisinya.</p>`)};
 const practiceBoard=$('practiceBoard');
 let eligible=[],side='all',queue=[],records=[],entry=null,rotated=false,selected='',legal=[],positionChess=null,preview=null,drag=null,focusKey='',cache=new Map();
 function prepareTraining(){
