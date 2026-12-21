@@ -1,0 +1,12 @@
+# robots.txt for the CaturLab project page.
+#
+# Catatan: untuk "project page" (https://USER.github.io/REPO/), crawler hanya
+# membaca robots.txt di root domain (https://ardiex3-hub.github.io/robots.txt),
+# bukan di sub-path ini. File ini sudah benar dan akan berlaku otomatis kalau
+# situs dipindah ke custom domain (mis. caturlab.id). Pengaturan yang benar-benar
+# dipakai crawler saat ini ada di <meta name="robots"> dalam index.html.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://ardiex3-hub.github.io/sigmareview/sitemap.xml
