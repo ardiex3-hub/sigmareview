@@ -10,6 +10,8 @@ const SIZES = [
   { name: 'ponsel kecil 360', width: 360, height: 740 },
   { name: 'ponsel besar 414', width: 414, height: 860 },
   { name: 'tablet 768', width: 768, height: 1024 },
+  { name: 'tablet lebar 900', width: 900, height: 900 },
+  { name: 'laptop kecil 1024', width: 1024, height: 768 },
   { name: 'laptop 1280', width: 1280, height: 900 }
 ];
 
