@@ -126,10 +126,17 @@ html{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #moves::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px;border:3px solid transparent;background-clip:content-box}
 
 /* --- kepala halaman: bilah kaca yang menempel --- */
-header{position:sticky;top:0;z-index:40;width:100%;margin:0;height:68px;
- padding-inline:max(4.5vw,calc((100% - 1080px)/2)); /* sejajar dengan main */
+header{position:sticky;top:0;z-index:40;width:min(1180px,91%);margin:0 auto;height:68px;
  background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
- border-bottom:1px solid var(--hairline)}
+ border:1px solid var(--hairline);border-radius:var(--r-lg);box-shadow:var(--e1)}
+/* di ponsel sempit isi kepala halaman dipadatkan agar tidak meluber ke samping */
+@media (max-width:430px){
+ header{height:60px;border-radius:15px}
+ .brand{font-size:20px;letter-spacing:-.03em}
+ .logo{width:32px;height:32px}
+ .tools{gap:7px}
+ .tools button{padding:7px}
+}
 @supports not ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){header{background:var(--paper)}}
 .brand{letter-spacing:-.02em}
 .logo{border-radius:11px;box-shadow:0 1px 2px rgba(0,0,0,.18),inset 0 -2px rgba(0,0,0,.12)}

@@ -18,11 +18,23 @@ for (const s of SIZES) {
     await page.setViewportSize({ width: s.width, height: s.height });
     await page.goto('/');
     await expect(page.locator('#submit')).toBeVisible();
-    const m = await page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      inner: window.innerWidth
-    }));
-    expect(m.scroll, `lebar dokumen ${m.scroll}px melebihi viewport ${m.inner}px`).toBeLessThanOrEqual(m.inner + 1);
+    const m = await page.evaluate(() => {
+      const inner = window.innerWidth;
+      // sebutkan sendiri elemen mana yang meluber, supaya laporan CI informatif
+      const culprits = [];
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.right > inner + 1 || r.left < -1) {
+          const id = el.id ? '#' + el.id : '';
+          const cls = el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+          culprits.push(`${el.tagName.toLowerCase()}${id}${cls}[${Math.round(r.left)}..${Math.round(r.right)}]`);
+        }
+      }
+      return { scroll: document.documentElement.scrollWidth, inner, culprits: culprits.slice(0, 8) };
+    });
+    expect(m.scroll, `lebar dokumen ${m.scroll}px > viewport ${m.inner}px; meluber: ${m.culprits.join(', ') || '(tidak terdeteksi)'}`)
+      .toBeLessThanOrEqual(m.inner + 1);
   });
 }
 
