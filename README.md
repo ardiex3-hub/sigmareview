@@ -38,7 +38,8 @@ Catatan:
 ## Fitur
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
-- Akurasi per pemain dan grafik evaluasi
+- Akurasi per pemain dan grafik evaluasi, dengan penanda berwarna di titik Brilliant, Kurang akurat, Kesalahan, dan Blunder; klik grafik untuk melompat ke langkahnya
+- Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
 - Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
