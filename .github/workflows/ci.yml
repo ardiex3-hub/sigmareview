@@ -30,7 +30,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - name: Tes browser
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME=hasil.json npx playwright test --reporter=list,json
+      # Log mentah CI ada di host yang tidak selalu bisa diakses, jadi tes yang
+      # gagal ditulis ulang sebagai anotasi supaya terbaca langsung di PR.
+      - name: Laporkan tes yang gagal
+        if: failure()
+        run: |
+          node -e '
+            let r; try { r = require("./hasil.json"); } catch (e) { console.log("::error title=Laporan::hasil.json tidak terbaca"); process.exit(0); }
+            const msg = m => String(m || "(tanpa pesan)").split("\n").slice(0, 8).join(" \u23CE ").replace(/%/g, "%25").replace(/\r/g, " ").slice(0, 1400);
+            const walk = suite => {
+              for (const spec of suite.specs || [])
+                for (const t of spec.tests || [])
+                  for (const res of t.results || [])
+                    if (res.status !== "passed" && res.status !== "skipped")
+                      console.log(`::error title=${spec.title}::${msg(res.error && (res.error.message || res.error.snippet))}`);
+              for (const child of suite.suites || []) walk(child);
+            };
+            for (const s of r.suites || []) walk(s);
+          '
       - name: Simpan laporan bila gagal
         uses: actions/upload-artifact@v5
         if: failure()
