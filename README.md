@@ -39,7 +39,7 @@ Catatan:
 
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
 - Akurasi per pemain dan grafik evaluasi
-- Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI), mencakup taktik dan motif seperti serangan ganda, serangan terbuka, tusukan, fianchetto, pos luar, terobosan pion, dan lajur terbuka
+- Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
