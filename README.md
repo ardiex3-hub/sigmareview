@@ -78,6 +78,17 @@ node tools/build-openings.js a.tsv b.tsv c.tsv d.tsv e.tsv > openings.txt
 
 Skrip itu butuh `chess.js` (dev saja) untuk mengubah SAN menjadi UCI.
 
+## Pengembangan
+
+```bash
+npm install          # dependensi tes saja (jsdom, chess.js, Playwright)
+npm test             # 240+ pemeriksaan di jsdom, tanpa jaringan
+npm run serve        # http://127.0.0.1:4173 untuk mencoba di browser
+npm run test:e2e     # Chromium sungguhan + Stockfish WASM (butuh `npx playwright install chromium`)
+```
+
+CI di GitHub Actions menjalankan `npm test` dan uji browser di setiap pull request.
+
 ## File yang dibutuhkan
 
 Berkas inti (wajib, harus di folder yang sama):
