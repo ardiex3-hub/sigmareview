@@ -263,7 +263,7 @@ function ttsBtn(){if(!Tts.supported)return '';const on=Tts.on;return `<button id
 function wireTts(){const b=$('ttsBtn');if(b)b.onclick=()=>{Tts.toggle();coach()}}
 
 function modal(title,body){stop();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modal').showModal()}
-$('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant adalah perkiraan pengorbanan materi, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
+$('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant mengikuti gagasan chess.com: langkah terbaik yang benar-benar menyerahkan materi (dihitung setelah balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung), selama posisi belum diputuskan (peluang menang masih wajar), bukan langkah terpaksa, dan hasilnya tidak jadi jelas lebih buruk. Tetap perkiraan mesin, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
 $('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>DM Sans — SIL Open Font License.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
 const pgn=$('pgn'),err=$('error');let depth=12;
 function show(id){if(id!=='result'){Tts.stop();Live.stop();liveLastFen=null}for(const x of ['home','progress','result'])$(x).hidden=x!==id;window.scrollTo(0,0)}
@@ -307,11 +307,37 @@ function analyse(batch,progress,complete,onError){
  if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){abort('Skor atau PV tidak diterima untuk posisi '+(index+1)+'.');return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}}};timeout=setTimeout(()=>abort('Tidak menerima uciok dalam 25 detik. Pengunduhan mesin atau inisialisasi WASM mungkin terhenti.'),25000);w.postMessage('uci')
 }
 const labels=['Brilliant','Terbaik','Bagus','Kurang akurat','Kesalahan','Blunder'],symbols=['!!','★','✓','?!','?','??'],colors=['#05a99e','#489d52','#779d42','#db9d23','#e7752b','#de4855'];
-const labelSay=['Langkah terbaik ini menawarkan pengorbanan materi.','Ini pilihan terbaik menurut Stockfish.','Langkah yang bagus.','Langkah ini kurang akurat.','Ini kesalahan: ada langkah yang jauh lebih baik.','Ini blunder: posisi Anda memburuk.'];
+const labelSay=['Langkah brilian: kamu sengaja menyerahkan materi dan posisinya tetap bagus.','Ini pilihan terbaik menurut Stockfish.','Langkah yang bagus.','Langkah ini kurang akurat.','Ini kesalahan: ada langkah yang jauh lebih baik.','Ini blunder: posisi Anda memburuk.'];
 const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]}">${symbols[i]}</b>`;
 function moveU(c,u){if(!u||u.length<4)return null;return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})}
 function grade(m,i){let a=positions[i],b=positions[i+1],s=sign(m.color);m.loss=Math.max(0,s*(win(a.cp)-win(b.cp)));m.acc=clamp(103.1668*Math.exp(-.04354*m.loss)-3.1669,0,100);let best=uci(m)===a.best;m.label=best||m.loss<1?1:m.loss<4?2:m.loss<9?3:m.loss<18?4:5;
-if(best&&a.cp*s<300&&!b.mate){const c=new Chess(b.fen);let r=moveU(c,b.best);if(r?.captured&&r.to===m.to&&(a.mat-material(c.fen()))*s>=2)m.label=0}}
+m.brill=best?brilliancy(m,i):null;
+if(m.brill)m.label=0}
+/* ---- Brilian, mengikuti gagasan chess.com ----
+   Langkah terbaik yang benar-benar menyerahkan materi: selisih materi dihitung
+   setelah langkah itu DAN balasan terbaik lawan, jadi tukar-menukar setara tidak
+   dihitung. Posisi harus belum diputuskan dan bukan langkah terpaksa. */
+function sacInfo(m,i){
+ const a=positions[i],b=positions[i+1];
+ if(!a||!b||!a.best||a.mat==null||!b.best)return null;
+ const c=new Chess(a.fen);
+ if(!moveU(c,uci(m)))return null;
+ const reply=moveU(c,b.best);
+ if(!reply||!reply.captured)return null;
+ const gave=Math.round((a.mat-material(c.fen()))*sign(m.color));
+ return gave>=1?{points:gave,piece:reply.captured}:null;
+}
+function brilliancy(m,i){
+ const a=positions[i],b=positions[i+1];if(!a||!b||a.cp==null||b.cp==null||!a.best)return null;
+ if(uci(m)!==a.best)return null;
+ if(b.mate)return null;
+ const s=sign(m.color),chance=win(a.cp*s);
+ if(chance<=5||chance>=95)return null;   // posisi sudah diputuskan: korban jadi tak bermakna
+ if(b.cp*s<=-250)return null;            // hasilnya jadi jelas lebih buruk
+ let legal=0;try{legal=new Chess(a.fen).moves().length}catch(e){return null}
+ if(legal<2)return null;
+ return sacInfo(m,i);
+}
 function moveBtn(m){const theory=m.book&&!countBook;return `${m.san} ${theory?'<i class="bookMark" title="Langkah teori">buku</i>':(m.label==null?'':badge(m.label))}${m.liveChanged&&!theory?'<i class="liveMark" title="Label diperbarui analisis live">live</i>':''}`}
 function paintReview(){
  $('players').replaceChildren();const totals=[];
@@ -345,7 +371,7 @@ function coach(){const b=positions[current],a=positions[current-1],m=moves[curre
   text+=`<div class="advice"><strong>Respons yang perlu diwaspadai</strong><br>${consequence(a,m,b)}</div><p>Stockfish memilih <code>${bm.san}</code>. ${idea}</p>`+variation(a);
   say.push('Stockfish menyarankan langkah lain.',idea);
   if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
- else {const idea=tacticalIdea(a,m);if(idea!==describe(m)){text+=`<p>${idea}</p>`;say.push(idea)}}
+ else {const idea=tacticalIdea(a,m);if(lb===0&&m.brill){const what=names[m.brill.piece]||'materi';text+=`<div class="advice"><strong>Kenapa brilian</strong><br>Kamu sengaja menyerahkan ${what} dan Stockfish tetap menilai ini langkah terbaik — itu pengorbanan, bukan kehilangan materi biasa.</div>`;say.push('Kamu sengaja menyerahkan '+what+' dan posisinya tetap bagus.')}if(idea!==describe(m)){text+=`<p>${idea}</p>`;say.push(idea)}}
  $('coach').innerHTML=ttsBtn()+text;wireTts();Tts.say(say.filter(Boolean).join(' '));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
 
 function nonPawn(fen){let n=0;for(const t of fen.split(' ')[0]){const v=vals[t.toLowerCase()];if(!v||t==='p'||t==='P')continue;n+=v}return n}
@@ -354,7 +380,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const PHASES=['Pembukaan','Permainan tengah','Akhir permainan'];
 const fmtAcc=x=>x===null?'—':x.toFixed(1)+'%';
 const fmtCpl=x=>x===null?'—':String(Math.round(x));
-function legendHtml(){return [0,3,4,5].map(i=>`<span><i style="background:${colors[i]}"></i>${labels[i]}</span>`).join('')+'<span>Klik grafik untuk melompat ke langkahnya</span>'}
+function legendHtml(){return [0,3,4,5].map(i=>`<span title="${i===0?'Pengorbanan materi yang tetap menjadi langkah terbaik':''}"><i style="background:${colors[i]}"></i>${labels[i]}</span>`).join('')+'<span>Klik grafik untuk melompat ke langkahnya</span>'}
 function gameStats(){
  const n=moves.length,open=Math.min(20,n);let end=null;
  for(let i=open+1;i<=n;i++)if(nonPawn(positions[i].fen)<=16){end=i;break}
@@ -404,7 +430,7 @@ function gameReport(g){
    story.push(item(`<b>Konversi</b>: ${W(peak.cp>0?'w':'b')} sempat unggul <code>${fmt(positions[peak.i])}</code> pada langkah ${positions[peak.i].num}, tetapi keunggulan itu tidak dikonversi dan permainan berakhir remis.`));
  }
  const brilliants=moves.map((m,i)=>({m,i:i+1})).filter(x=>x.m.label===0).slice(0,2);
- if(brilliants.length)story.push(item(`<b>Langkah brilian</b>: ${brilliants.map(x=>ply(x.i)+' '+badge(0)).join(', ')}.`));
+ if(brilliants.length)story.push(item(`<b>Langkah brilian</b>: ${brilliants.map(x=>`${ply(x.i)} ${badge(0)}${x.m.brill?` (menyerahkan ${names[x.m.brill.piece]||'materi'})`:''}`).join(', ')}.`));
  const qtrade=moves.findIndex(m=>m.captured==='q');
  if(qtrade>=0)story.push(item(`<b>Menteri tertangkap</b>: ${ply(qtrade+1)} — bidak terkuat meninggalkan papan.`));
  if(!story.length)story.push(item('Tidak ada momen besar yang menonjol: permainan berjalan tenang tanpa ayunan evaluasi besar.'));
@@ -568,6 +594,8 @@ function markBook(){
   moves[i].book=true;moves[i].bookName=found.name;depth=i+1;hit=found;
  }
  bookLine=hit?{depth,eco:hit.eco,name:hit.name}:null;
+ // teori dinilai buku, bukan sebagai langkah brilian (mis. gambit di dalam buku)
+ moves.forEach(m=>{if(m.book&&m.label===0){m.label=1;m.brill=null;m.liveChanged=false;if(m.label0===0||m.label0==null)m.label0=1}});
  paintReview();
 }
 /* ---------------- cabang percobaan sendiri ---------------- */
