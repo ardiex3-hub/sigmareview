@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');
 const {Chess}=require('chess.js');
 const fs=require('fs');
 const html=require('./lib/harness').pageHtml();
-const REAL_BOOK=fs.readFileSync('/home/user/sigmareview/openings.txt','utf8');
+const REAL_BOOK=fs.readFileSync(require('path').join(require('./lib/harness').ROOT,'openings.txt'),'utf8');
 const SMALL_BOOK='# test book\nC41|Philidor Defense|e2e4 e7e5 g1f3 d7d6\nC41|Philidor Defense: Test Line|e2e4 e7e5 g1f3 d7d6 d2d4\n';
 let bad=0;
 const ok=(c,l,x)=>{console.log((c?'  OK   ':'  FAIL '),l,c?'':JSON.stringify(String(x)).slice(0,300));if(!c)bad++;};
