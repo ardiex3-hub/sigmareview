@@ -15,6 +15,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 |---|---|---|
 | `index.html` | kerangka DOM, meta, JSON-LD, skrip tema | hanya markup/meta baru |
 | `assets/app.css` | seluruh gaya | gaya baru |
+| `assets/maou.svg` | maskot Maou: kucing putih, SVG 96x96, tanpa rujukan jaringan | bentuk/ekspresi maskot berubah |
 | `src/01-ui.js` | helper DOM (`$`, `icon`), tema, suara, modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
 | `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
 | `src/03-board.js` | `drawBoard`, `describe`, `variation`, `coach`, `gameStats`, `gameReport`, `graph` | tampilan papan, narasi coach, isi laporan |
@@ -114,6 +115,23 @@ analisisnya sama persis dengan PGN yang ditempel manual.
 Bila menambah sumber baru: tambahkan entri di `SITES` (label, pola username,
 URL), parser kecil, lalu uji dengan `tests/import.test.js` (stub `fetch`, tanpa
 internet).
+
+## Maskot Maou
+
+Maou (kucing putih, `assets/maou.svg`) adalah wajah dari coach. Aturan yang
+dipegang:
+
+- **Satu aset SVG**, ditulis tangan, tanpa rujukan jaringan dan tanpa skrip di
+  dalamnya. Tajam di ukuran apa pun dan aman untuk dibundel luring.
+- Gambar selalu **dekoratif** (`alt=""`) karena namanya sudah ada sebagai teks
+  di sebelahnya. Jangan menaruh teks penting di dalam SVG.
+- Muncul di tiga tempat: header panel `#coach` (`maouHead()` di `src/01-ui.js`),
+  layar progres (`#progress .maouBig`), dan satu kalimat di panduan.
+- Animasi mengangguk memakai `--ease` dan otomatis berhenti saat pengguna
+  meminta `prefers-reduced-motion`.
+- `tests/mascot.test.js` menjaga struktur aset (viewBox, tanpa skrip, ukuran) dan
+  penempatannya; `tests/e2e/mascot.spec.js` membuktikan SVG benar-benar terurai
+  menjadi gambar 96x96 di Chromium.
 
 ## Tes
 
