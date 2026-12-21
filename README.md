@@ -42,7 +42,9 @@ Lalu buka `http://localhost:8000`.
 
 ## Kredit dan lisensi
 
-- Mesin: [Stockfish.js](https://github.com/nmrugg/stockfish.js) oleh Nathan Rugg (GPL-3.0). Jika file Stockfish disertakan di repo ini, sertakan juga file lisensi GPL-3.0 dari repo aslinya.
-- Bidak: Cburnett (CC BY-SA 3.0), dimuat dari paket `@chessvision-org/chess-vision`.
-- Validasi dan penguraian PGN: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
-- Font: Inter dan Noto Sans Symbols 2 dari Google Fonts.
+- **Kode aplikasi** (`index.html`) — MIT, lihat [`LICENSE`](LICENSE).
+- **Mesin** — [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 Lite oleh Nathan Rugg dan para kontributor Stockfish, **GPL-3.0**. Berkas `stockfish-*.js` dan `stockfish-*.wasm` di repo ini tunduk pada GPL-3.0, bukan MIT; teks lisensi lengkapnya ada di [`LICENSE-GPL-3.0`](LICENSE-GPL-3.0).
+- **Bidak** — Cburnett oleh [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett), **GPLv2+**, dimuat dari [`lichess-org/lila` → `public/piece/cburnett`](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett) lewat jsDelivr.
+- **Validasi dan penguraian PGN** — [chess.js](https://github.com/jhlywa/chess.js) 0.10.3 oleh Jeff Hlywa (BSD-2-Clause), dimuat dari cdnjs.
+- **Font** — [DM Sans](https://fonts.google.com/specimen/DM+Sans) (SIL Open Font License 1.1), dimuat dari Google Fonts.
+- **Pola papan dan koordinat** — diadaptasi dari [chessboard.js](https://github.com/oakmac/chessboardjs) © Chris Oakman (MIT).
