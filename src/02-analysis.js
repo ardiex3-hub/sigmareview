@@ -23,7 +23,10 @@ function analyse(batch,progress,complete,onError){
 }
 const labels=['Brilliant','Terbaik','Bagus','Kurang akurat','Kesalahan','Blunder'],symbols=['!!','★','✓','?!','?','??'],colors=['#05a99e','#489d52','#779d42','#db9d23','#e7752b','#de4855'];
 const labelSay=['Langkah brilian: kamu sengaja menyerahkan materi dan posisinya tetap bagus.','Ini pilihan terbaik menurut Stockfish.','Langkah yang bagus.','Langkah ini kurang akurat.','Ini kesalahan: ada langkah yang jauh lebih baik.','Ini blunder: posisi Anda memburuk.'];
-const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]}">${symbols[i]}</b>`;
+/* Varian lebih gelap dari colors[], khusus untuk latar badge: glyph putih harus
+   mencapai kontras >=4.5:1. Warna asli tetap dipakai grafik dan legenda. */
+const colorsInk=['#03857c','#3d8545','#618036','#996d18','#b85d22','#d0434f'];
+const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]};--ci:${colorsInk[i]}">${symbols[i]}</b>`;
 function moveU(c,u){if(!u||u.length<4)return null;return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})}
 function grade(m,i){let a=positions[i],b=positions[i+1],s=sign(m.color);m.loss=Math.max(0,s*(win(a.cp)-win(b.cp)));m.acc=clamp(103.1668*Math.exp(-.04354*m.loss)-3.1669,0,100);let best=uci(m)===a.best;m.label=best||m.loss<1?1:m.loss<4?2:m.loss<9?3:m.loss<18?4:5;
 m.brill=brilliancy(m,i);

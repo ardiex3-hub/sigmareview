@@ -60,6 +60,38 @@ Alur: `parse()` → `analyse()` → `finish()` yang memanggil `grade()` untuk ti
 
 **Fitur yang butuh data baru dari mesin:** mulai dari `analyse()`/`Live` (02/04), simpan di `positions[i]`, lalu pakai di tampilan.
 
+## Gaya visual (design system)
+
+`assets/app.css` disusun dua lapis:
+
+1. **Token** di `:root` dan `:root.dark` — warna, elevasi (`--e1..e3`), radius
+   (`--r-xs..xl`), ritme (`--s1..s7`), gerak (`--ease`, `--dur`), tipografi
+   (`--font`, `--fs-*`). Nama lama (`--bg`, `--paper`, `--text`, `--sub`,
+   `--line`, `--green`, `--mint`, `--soft`, `--glow`, `--shadow`) dipertahankan
+   supaya 300+ aturan lama tetap jalan.
+2. **Lapisan penyempurnaan** di paling akhir berkas (ditandai komentar besar).
+   Isinya permukaan, kontrol, fokus, dan gerak. Aturan lapisan ini **tidak boleh
+   mengubah geometri tata letak** — grid, ukuran papan, dan tinggi komponen
+   kritis tetap seperti semula.
+
+Aturan praktis:
+
+- Komponen baru: taruh gayanya di lapisan penyempurnaan, pakai token, jangan
+  tulis heksadesimal langsung.
+- Warna label (`colors[]` di `src/02-analysis.js`) dipakai grafik dan legenda.
+  Untuk latar badge dipakai `colorsInk[]` yang lebih gelap agar glyph putih
+  mencapai kontras >= 4.5:1. Kalau menambah label, tambahkan dua warna.
+- Teks sekunder pakai `--sub`, aksen pakai `--green` (teks) atau `--accent`
+  (isi tombol), pesan galat `--danger`, chip terisi `--fill`/`--fill-ink`.
+- Font memakai tumpukan sistem (SF Pro di Apple), tidak ada font dari CDN —
+  halaman tetap tampil benar saat luring dan tidak menunggu unduhan font.
+
+`tests/design.test.js` mengunci semua ini: token wajib ada, setiap `var()`
+terdefinisi, pasangan warna lulus WCAG AA, serta ada `:focus-visible`,
+`prefers-reduced-motion`, dan target sentuh. `tests/e2e/layout.spec.js`
+memeriksa luapan horizontal di 360/414/768/1280 px, ukuran target sentuh,
+cincin fokus, dan kepala halaman yang menempel.
+
 ## Tes
 
 ```bash
