@@ -98,7 +98,39 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div class="players" id="players"></div><div id="coach" class="panel coach" aria-live="polite"></div>
 <div class="tabs panel"><nav><button id="moveTab" class="active">Langkah</button><button id="statTab">Statistik</button></nav><div id="moves"></div><div id="stats" hidden></div></div>
 </div></div></section>
+<section id="training" hidden>
+<div class="between sessionHead"><button class="link" id="exitTrain"><i data-i="left"></i>Kembali ke review</button><span class="engine"><i data-i="target"></i>Latihan</span></div>
+<div id="setup" class="panel stage">
+<div class="titleicon"><i data-i="target"></i></div>
+<h2>Latih kesalahan</h2><p id="setupIntro">Pilih sisi yang ingin Anda latih. Temukan langkah yang lebih baik tanpa melihat evaluasi atau jawaban.</p>
+<div id="sides"></div>
+<label class="filter"><input type="checkbox" id="majorOnly"> Hanya kesalahan dan blunder</label>
+<p id="queueInfo" aria-live="polite"></p>
+<button class="primary" id="begin">Mulai latihan <i data-i="right"></i></button></div>
+<div id="puzzle" hidden>
+<div class="reviewGrid">
+<div class="panel arena"><div class="between"><strong id="turnLabel"></strong><button id="rotatePuzzle" title="Putar papan" aria-label="Putar papan"><i data-i="flip"></i></button></div>
+<div id="practiceBoard" class="board" role="group" aria-label="Papan latihan. Pilih bidak lalu petak tujuan."></div>
+<div class="between boardFoot"><span id="who"></span><span id="stepNumber"></span></div></div>
+<div class="panel lesson">
+<div class="between"><strong id="exerciseNo"></strong><span class="muted" id="solvedCount"></span></div><div class="track"><div id="doneTrack"></div></div>
+<div id="question"><h2>Temukan langkah terbaik</h2><p id="instruction"></p>
+<div id="feedback" aria-live="polite"></div><div id="clue" hidden></div>
+<div class="exerciseActions"><button id="hintBtn" class="secondary"></button><button id="giveUp" class="secondary">Lihat jawaban</button></div>
+<button id="skip" class="link">Lewati posisi ini <i data-i="next"></i></button></div>
+<div id="answer" hidden><div id="resolved" aria-live="polite"></div><div class="switcher" id="compare"></div><div id="explain"></div>
+<div id="replay" class="between"><button id="rewind" aria-label="Kembali ke posisi awal"><i data-i="first"></i></button><button id="less" aria-label="Langkah sebelumnya"><i data-i="prev"></i></button><code id="replayAt"></code><button id="more" aria-label="Langkah berikutnya"><i data-i="next"></i></button></div>
+<button id="advance" class="primary"></button></div>
+</div></div></div>
+<div id="report" class="panel stage" hidden><div class="titleicon"><i data-i="target"></i></div><h2>Latihan selesai</h2><p id="reportText"></p><div id="metrics"></div><div id="attemptList"></div><button id="redo" class="primary">Latih yang belum dikuasai</button><button id="again" class="secondary">Ulangi semua</button><button id="newSession" class="link">Pilih sisi lagi</button></div>
+</section>
 </main>
+<dialog id="promo"><div class="between"><h2>Promosikan pion</h2><button aria-label="Batal" id="cancelPromo"><i data-i="x"></i></button></div><div id="promoOptions"></div></dialog>
+<style>
+.switcher,.exerciseActions,#metrics,#promoOptions{display:flex;gap:7px}.switcher{padding:5px;background:var(--soft);border:1px solid var(--line);border-radius:14px}.switcher button,.exerciseActions button,#metrics>div,#promoOptions button{flex:1}.switcher button{font-size:14px;color:var(--sub);padding:11px 2px;gap:6px}.switcher button[aria-pressed=true]{background:var(--paper);color:var(--green);box-shadow:0 1px 5px #153e3021}.switcher .icon{width:18px;height:18px}#form>.row:first-child{display:none}#trainReview{margin:0 0 14px;height:46px}.sessionHead{margin-bottom:18px}.stage{max-width:550px;margin:auto;text-align:center}.stage h2,.lesson h2{font-size:26px;letter-spacing:-1px;margin:16px 0 8px}.stage>.titleicon{margin:auto;width:52px;height:52px;border-radius:17px}.stage>p{font-size:14px}#sides{margin:20px 0 15px;display:grid;gap:9px}#sides button{justify-content:start;padding:12px;border:1px solid var(--line);text-align:left;gap:12px}#sides button[aria-pressed=true]{border-color:var(--green);background:var(--mint);color:var(--green)}#sides button>span:first-child{font-size:24px}#sides button>span:nth-child(2){min-width:0;flex:1}#sides small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-weight:500}#sides b{font-size:13px}.filter{display:flex;justify-content:center;gap:8px;align-items:center;margin:16px 0;font-size:14px}.filter input{accent-color:var(--green);width:17px;height:17px}#queueInfo{color:var(--green);font-weight:600}#training .reviewGrid{align-items:start}.arena,.lesson{padding:18px}.arena .between{font-size:14px}.arena .board{margin:10px 0 16px;touch-action:none;user-select:none;-webkit-user-select:none}.boardFoot{color:var(--sub);font-size:13px!important}#who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stepNumber{flex:none}.turnDot{display:inline-block;width:15px;height:15px;border:1px solid #95a9a5;vertical-align:-2px;border-radius:50%;margin-right:8px}.arena button.sq{border-radius:0;display:block;touch-action:none;cursor:pointer;transition:none}.arena button.sq img{left:0;top:0;pointer-events:none}.arena button.sq>*{pointer-events:none}.arena .sq:focus-visible{outline:3px solid #1957cc;outline-offset:-3px}.arena .sq.selected{background:#d7e45a}.arena .sq.legal:after{content:'';position:absolute;inset:33%;border-radius:50%;background:#15553b60}.arena .sq.capture:after{inset:2%;border:1.05cqw solid #15553b55;background:none}.arena .sq.clue{box-shadow:inset 0 0 0 1cqw #f2ac1c}.arena .sq.check{background:radial-gradient(#ff6347,#f4936c)}#rotatePuzzle,#replay button{padding:8px}.lesson .between{font-size:14px}.track{height:7px;background:var(--line);border-radius:12px;margin:12px 0 22px;overflow:hidden}.track>div{height:100%;background:#00ac89;transition:width .3s}.lesson p{font-size:14px;margin:8px 0}.secondary{min-height:45px;border:1px solid var(--line);padding:9px;font-size:14px}.exerciseActions{margin:22px 0 12px}#hintBtn{background:var(--mint);color:var(--green)}#skip,#newSession{display:flex;margin:16px auto 0;padding:6px}#feedback:not(:empty),#clue,.advice{margin-top:14px;padding:14px;background:var(--soft);border-radius:12px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}#clue,.advice{background:var(--mint);color:var(--text)}#feedback button{display:flex;margin-top:10px}#compare{margin-top:18px}#compare button{font-size:13px}#explain code,.advice code,.lesson code{font-weight:bold}#replay{margin-top:10px;background:var(--soft);padding:4px;border-radius:12px}#advance{margin-top:15px}.pvSteps{margin:10px 0}.pvSteps button{font:bold 13px monospace;padding:7px 6px;color:var(--sub);border-radius:6px}.pvSteps .chosen{color:white;background:#00876c}#metrics{margin:20px 0}#metrics>div{padding:14px 5px;border-radius:12px;background:var(--mint);font-size:12px}#metrics strong{display:block;font-size:23px;color:var(--green)}#attemptList{max-height:270px;overflow:auto}#attemptList>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);font-size:13px;gap:5px;padding:12px 0;text-align:left}#again{margin-top:10px;width:100%}#promoOptions button{flex-direction:column;font-size:13px;padding:10px 0}#promoOptions img{width:100%;max-width:67px}.dragPiece{pointer-events:none;position:fixed;z-index:30;transform:translate(-50%,-58%);filter:drop-shadow(0 6px 4px #0003)}.coach .advice{padding:11px;font-size:13px}.coach .advice+.pv{background:var(--soft)}.arena .sq:disabled{opacity:1;cursor:default}#feedback:not(:empty){border-left:3px solid var(--green)}.lesson{overflow-wrap:anywhere}.lesson h2{line-height:1.2}#form .switcher button{min-height:45px}#form .switcher{margin-bottom:2px}
+@media(max-width:600px){.arena{padding:9px 10px 12px}.arena .board{margin-top:2px;margin-bottom:10px}.lesson{padding:15px}.lesson h2{font-size:21px;margin:10px 0}.track{margin:8px 0 12px}.sessionHead{margin-bottom:12px}#puzzle .reviewGrid{gap:12px}.exerciseActions{margin:13px 0 6px}#skip{margin-top:8px}.switcher button{font-size:12px}#form .switcher .icon{width:15px}.lesson .secondary{font-size:13px}}
+@media(min-width:880px){.arena{position:sticky;top:12px}.lesson{padding:26px}}
+</style>
 <footer><span>© 2026 CaturLab</span><div class="row"><span>Stockfish 19 Lite</span> · <button id="credits">Kredit & lisensi <i data-i="external"></i></button></div></footer>
 <dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Tutup"><i data-i="x"></i></button></div><div id="modalBody"></div></dialog>
 <script>
@@ -137,15 +169,18 @@ function endWorker(){clearTimeout(timeout);if(worker)worker.terminate();worker=n
 function fail(message){endWorker();show('home');err.textContent=message;err.scrollIntoView({block:'nearest'})}
 $('cancel').onclick=()=>{endWorker();show('home')};
 $('form').onsubmit=e=>{e.preventDefault();if(!http||worker)return;err.textContent='';try{parse()}catch(ex){fail(ex.message);return}show('progress');$('bar').max=positions.length;$('bar').value=0;$('status').textContent='Menyiapkan Stockfish…';$('detail').textContent='Stockfish 19 Lite · Depth '+depth;
-const hint=' Pastikan stockfish-19-lite-single.js dan stockfish-19-lite-single.wasm versi 19.0.1 tersedia sejajar dengan index.html, bukan halaman 404.';
-try{if(typeof WebAssembly==='undefined')throw Error('WebAssembly tidak didukung di browser ini.');worker=new Worker('stockfish-19-lite-single.js')}catch(ex){fail('Stockfish gagal dimuat: '+ex.message+hint);return}
-let index=-1,latest=null;const w=worker;
-function abort(reason){if(worker===w)fail('Stockfish gagal: '+reason+hint)}
-w.onerror=e=>abort(e.message||'Worker tidak dapat dimuat. Periksa jaringan, izin worker, dan jalur berkas.');w.onmessageerror=()=>abort('Pesan Web Worker tidak dapat dibaca.');
-function search(){clearTimeout(timeout);index++;$('bar').value=index;if(index===positions.length){endWorker();finish();return}latest=null;$('status').textContent='Menganalisis permainan…';$('detail').textContent=`Posisi ${index+1} dari ${positions.length} · Depth ${depth}`;timeout=setTimeout(()=>abort('Tidak ada bestmove dalam 180 detik. Coba kedalaman lebih rendah.'),180000);w.postMessage('position fen '+positions[index].fen);w.postMessage('go depth '+depth)}
-w.onmessage=e=>{for(let line of String(e.data).split('\n')){if(w!==worker)return;line=line.trim();if(/^(?:abort|failed|error|exception)|wasm.*failed/i.test(line)){abort(line);return}if(index<0){if(line==='uciok')search();continue}
-const p=positions[index],s=sign(p.turn);if(/^info /.test(line)&&!/(lowerbound|upperbound)/.test(line)){let a=line.match(/\bscore (cp|mate) (-?\d+)\b.*?\bpv\s+(.+)/);if(a){let n=+a[2],mate=a[1]==='mate';latest={cp:s*(mate?(Math.sign(n)||-1)*(10000-Math.abs(n)*10):n),distance:mate?s*n:null,pv:a[3].trim().split(/\s+/)}}}
-if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){abort('Skor atau PV tidak diterima untuk posisi '+(index+1)+'.');return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}}};timeout=setTimeout(()=>abort('Tidak menerima uciok dalam 25 detik. Pengunduhan mesin atau inisialisasi WASM mungkin terhenti.'),25000);w.postMessage('uci')};
+analyse(positions,index=>{$('bar').value=index;$('status').textContent='Menganalisis permainan…';$('detail').textContent=`Posisi ${index+1} dari ${positions.length} · Depth ${depth}`},()=>{$('bar').value=positions.length;finish();prepareTraining()},fail)};
+function analyse(batch,progress,complete,onError){
+ const hint=' Pastikan stockfish-19-lite-single.js dan stockfish-19-lite-single.wasm versi 19.0.1 sejajar dengan index.html dan dapat dimuat melalui HTTP(S).';
+ try{if(typeof WebAssembly==='undefined')throw Error('WebAssembly tidak didukung di browser ini.');worker=new Worker('stockfish-19-lite-single.js')}catch(ex){onError('Stockfish gagal dimuat: '+ex.message+hint);return}
+ let index=-1,latest=null;const w=worker;
+ function abort(reason){if(worker!==w)return;endWorker();onError('Stockfish gagal: '+reason+hint)}
+ w.onerror=e=>abort(e.message||'Worker tidak dapat dimuat. Periksa jaringan, izin worker, dan jalur berkas.');w.onmessageerror=()=>abort('Pesan Web Worker tidak dapat dibaca.');
+ function search(){clearTimeout(timeout);index++;if(index===batch.length){endWorker();complete();return}latest=null;progress(index);timeout=setTimeout(()=>abort('Tidak ada bestmove dalam 180 detik. Coba kedalaman lebih rendah.'),180000);w.postMessage('position fen '+batch[index].fen);w.postMessage('go depth '+depth)}
+ w.onmessage=e=>{for(let line of String(e.data).split('\n')){if(w!==worker)return;line=line.trim();if(/^(?:abort|failed|error|exception)|wasm.*failed/i.test(line)){abort(line);return}if(index<0){if(line==='uciok')search();continue}
+ const p=batch[index],s=sign(p.turn);if(/^info /.test(line)&&!/(lowerbound|upperbound)/.test(line)){let a=line.match(/\bscore (cp|mate) (-?\d+)\b.*?\bpv\s+(.+)/);if(a){let n=+a[2],mate=a[1]==='mate';latest={cp:s*(mate?(Math.sign(n)||-1)*(10000-Math.abs(n)*10):n),distance:mate?s*n:null,pv:a[3].trim().split(/\s+/)}}}
+ if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){abort('Skor atau PV tidak diterima untuk posisi '+(index+1)+'.');return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}}};timeout=setTimeout(()=>abort('Tidak menerima uciok dalam 25 detik. Pengunduhan mesin atau inisialisasi WASM mungkin terhenti.'),25000);w.postMessage('uci')
+}
 const labels=['Brilliant','Terbaik','Bagus','Kurang akurat','Kesalahan','Blunder'],symbols=['!!','★','✓','?!','?','??'],colors=['#05a99e','#489d52','#779d42','#db9d23','#e7752b','#de4855'];
 const badge=i=>`<b class="badge" title="${labels[i]}" style="--c:${colors[i]}">${symbols[i]}</b>`;
 function moveU(c,u){if(!u||u.length<4)return null;return c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})}
@@ -163,7 +198,9 @@ const fmt=p=>p.mate?'#':p.distance!==null?(p.distance>0?'+':'−')+'M'+Math.abs(
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}
 function variation(p){let c=new Chess(p.fen),san=[],line=p.pv[0]===p.best?p.pv:[p.best];for(let u of line.slice(0,8)){let n=c.fen().split(' ')[5],m=moveU(c,u);if(!m)break;san.push((m.color==='w'?n+'. ':san.length?'':n+'... ')+m.san)}let diff=(material(c.fen())-p.mat)*sign(p.turn);return `<code class="pv">${san.join(' ')}</code><p>${c.in_checkmate()?'Garis ini berakhir dengan skakmat. ':''}Di akhir variasi ini, ${p.turn==='w'?'Putih':'Hitam'} ${diff===0?'tidak mengalami perubahan selisih materi':(diff>0?'meraih keuntungan bersih':'mengorbankan materi bersih')+' '+Math.abs(diff)+' poin'}.</p>`}
 function coach(){const b=positions[current],a=positions[current-1],m=moves[current-1];if(!m){$('coach').innerHTML='<h3>Posisi awal</h3><p>Tekan maju untuk meninjau langkah pertama.</p>';return}let text=`<h3>${badge(m.label)} <code>${a.num}${m.color==='w'?'.':'...'} ${m.san}</code> · ${labels[m.label]}</h3><p>${describe(m)} ${m.label===0?'Langkah terbaik ini menawarkan pengorbanan materi. ':''}Evaluasi Putih: <code>${fmt(a)} → ${fmt(b)}</code>.</p>`;
-if(m.label>=3){let c=new Chess(a.fen),bm=moveU(c,a.best);if(bm)text+=`<p>Peluang menang turun ${m.loss.toFixed(1)} poin persentase. Stockfish memilih <code>${bm.san}</code>. ${describe(bm)}</p>`+variation(a)}$('coach').innerHTML=text}
+if(m.label>=3){const bm=moveU(new Chess(a.fen),a.best);if(bm){text+=`<p>Peluang menang ${sideName(m.color)} turun ${m.loss.toFixed(1)} poin persentase.</p><div class="advice"><strong>Respons yang perlu diwaspadai</strong><br>${consequence(a,m,b)}</div><p>Stockfish memilih <code>${bm.san}</code>. ${tacticalIdea(a,bm)}</p>`+variation(a);if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
+else {const idea=tacticalIdea(a,m);if(idea!==describe(m)&&(!m.captured||m.san.includes('+')||m.san.includes('#')||idea.startsWith('Serangan ganda')||idea.includes('terikat')))text+=`<p>${idea}</p>`}
+$('coach').innerHTML=text;const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
 function graph(){if($('result').hidden)return;let el=$('graph'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;el.width=w*d;el.height=h*d;let ctx=el.getContext('2d');ctx.scale(d,d);ctx.fillStyle='#354946';ctx.fillRect(0,0,w,h);ctx.beginPath();positions.forEach((p,i)=>ctx.lineTo(w*i/moves.length,h*(1-win(p.cp)/100)));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='#dcece6';ctx.fill();ctx.fillStyle='#859b93';ctx.fillRect(0,h/2,w,1);ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*current/moves.length-1.5,0,w-3),0,3,h)}
 $('graph').onclick=e=>go(Math.round(e.offsetX/$('graph').clientWidth*moves.length));window.addEventListener('resize',graph);
 function tab(stats){$('stats').hidden=!stats;$('moves').hidden=stats;$('statTab').classList.toggle('active',stats);$('moveTab').classList.toggle('active',!stats);if(!stats)scrollMove()}
@@ -172,5 +209,184 @@ $('statTab').onclick=()=>tab(true);$('moveTab').onclick=()=>tab(false);
 function render(n){$('m'+current)?.classList.remove('active');current=clamp(n,0,moves.length);$('m'+current)?.classList.add('active');scrollMove();$('pos').textContent=`${current} / ${moves.length}`;$('first').disabled=$('prev').disabled=!current;$('next').disabled=$('last').disabled=current===moves.length;drawBoard();coach();graph()}
 function stop(){clearInterval(timer);timer=null;$('play').innerHTML=icon('play');$('play').title='Putar otomatis (Spasi)'}
 function go(n){stop();render(n)}$('first').onclick=()=>go(0);$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('last').onclick=()=>go(moves.length);$('flip').onclick=()=>{flipped=!flipped;drawBoard()};$('play').onclick=()=>{if(timer){stop();return}if(current===moves.length)render(0);$('play').innerHTML=icon('pause');$('play').title='Jeda';timer=setInterval(()=>{render(current+1);if(current===moves.length)stop()},2000)};$('back').onclick=()=>{stop();show('home')};document.addEventListener('keydown',e=>{if($('result').hidden||$('modal').open||e.ctrlKey||e.altKey||e.metaKey)return;const key={ArrowRight:'next',ArrowLeft:'prev',Home:'first',End:'last',' ':'play',f:'flip',F:'flip'}[e.key];if(key){e.preventDefault();$(key).click()}});
+</script>
+<script>
+'use strict';
+// Alur latihan memakai posisi dan evaluasi review, tanpa mengubah permainan asli.
+const pieceUrl=(c,t)=>`https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/${c+t.toUpperCase()}.svg`;
+const sideName=c=>c==='w'?'Putih':'Hitam';
+const prefix=p=>p.num+(p.turn==='w'?'. ':'... ');
+const modeBar=document.createElement('div');modeBar.className='switcher';modeBar.innerHTML=`<button type="button" id="reviewMode" aria-pressed="true">${icon('file')}Review game</button><button type="button" id="trainMode" aria-pressed="false">${icon('target')}Latih kesalahan</button>`;
+$('form').prepend(modeBar);$('form').querySelector('.row').hidden=true;
+const heading=document.querySelector('.intro h1'),introText=document.querySelector('.intro>p'),originalTitle=heading.innerHTML,originalText=introText.textContent;
+let direct=false;
+function changeMode(training){direct=training;$('reviewMode').setAttribute('aria-pressed',!direct);$('trainMode').setAttribute('aria-pressed',direct);heading.innerHTML=direct?'Belajar dari <br><span>kesalahan.</span>':originalTitle;introText.textContent=direct?'Temukan langkah yang lebih baik dari permainan Anda sendiri. Coba di papan, minta petunjuk, lalu bandingkan dengan Stockfish.':originalText;$('submit').innerHTML=(direct?'Analisis & mulai latihan ':'Review game ')+icon('right')}
+$('trainMode').onclick=()=>changeMode(true);$('reviewMode').onclick=()=>changeMode(false);
+$('players').insertAdjacentHTML('beforebegin','<button id="trainReview" class="primary"></button>');
+document.querySelector('footer .row').insertAdjacentHTML('afterbegin','<a download="index.html" href="./index.html">Unduh index.html</a> · ');
+const oldHelp=$('help').onclick;$('help').onclick=()=>{oldHelp();$('modalBody').insertAdjacentHTML('beforeend',`<p><b>Latih kesalahan.</b> Pilih sisi setelah analisis. Ketuk bidak dan petak tujuan, seret bidak, atau gunakan tombol panah dan Enter di papan. Gunakan Esc untuk batal memilih. Petunjuk bertahap menunjukkan ide, bidak, lalu petak tujuan.</p><p>Langkah terbaik selalu diterima. Alternatif harus memperbaiki langkah asli dan kehilangan kurang dari 1 poin persentase peluang menang pada kedalaman yang dipilih. Jika ada mat paksa untuk Anda, alternatif juga harus menjaga mat. Skor pertama menghitung jawaban benar tanpa bantuan pada percobaan pertama. Hasil bersifat perkiraan mesin.</p>`)};
+const practiceBoard=$('practiceBoard');
+let eligible=[],side='all',queue=[],records=[],entry=null,rotated=false,selected='',legal=[],positionChess=null,preview=null,drag=null,focusKey='',cache=new Map();
+function prepareTraining(){
+ cache.clear();eligible=[];
+ moves.forEach((m,i)=>{const p=positions[i];if(m.label>=3&&!p.draw&&!p.mate&&moveU(new Chess(p.fen),p.best))eligible.push(i)});
+ $('majorOnly').checked=false;side='all';$('trainReview').innerHTML=`${icon('target')} Latih kesalahan · ${eligible.length} posisi`;
+ $('trainReview').onclick=setupPractice;if(direct)setupPractice();
+}
+function stage(id){for(const x of ['setup','puzzle','report'])$(x).hidden=x!==id;window.scrollTo(0,0)}
+function setupPractice(){stop();show('training');$('training').hidden=false;stage('setup');updateChoices()}
+function chosen(c){return eligible.filter(i=>(c==='all'||moves[i].color===c)&&(!$('majorOnly').checked||moves[i].label>=4))}
+function updateChoices(){
+ $('sides').replaceChildren();
+ for(const s of ['w','b','all']){const el=document.createElement('button'),n=chosen(s).length;el.setAttribute('aria-pressed',side===s);el.innerHTML=`<span>${s==='w'?'○':s==='b'?'●':'◐'}</span><span>${s==='all'?'Kedua sisi':sideName(s)}<small></small></span><b>${n} posisi</b>`;el.querySelector('small').textContent=s==='all'?'Bergantian sesuai urutan game':players[s];el.onclick=()=>{side=s;updateChoices();$('sides').querySelector('[aria-pressed=true]').focus()};$('sides').append(el)}
+ const n=chosen(side).length;$('begin').disabled=!n;$('queueInfo').textContent=n?`${n} posisi untuk dilatih · Depth ${depth}`:!eligible.length?'Tidak ada langkah kurang akurat, kesalahan, atau blunder yang bisa dilatih pada game ini.':'Tidak ada posisi untuk pilihan ini. Coba sisi atau filter lain.';
+}
+$('majorOnly').onchange=updateChoices;
+function leaveTraining(){endWorker();cancelDrag();$('training').hidden=true;show('result');render(current)}
+$('exitTrain').onclick=leaveTraining;
+$('begin').onclick=()=>startSession(chosen(side));
+function startSession(indices){if(!indices.length)return;queue=indices.slice();records=[];nextPuzzle()}
+function nextPuzzle(){
+ if(records.length===queue.length){summary();return}
+ stage('puzzle');const i=queue[records.length],p=positions[i];
+ entry={i,p,attempts:0,hints:0,state:'open',candidate:null,answer:moveU(new Chess(p.fen),p.best)};
+ selected='';rotated=p.turn==='b';positionChess=new Chess(p.fen);legal=positionChess.moves({verbose:true});preview=null;focusKey=entry.p.turn==='w'?'e2':'e7';
+ $('question').hidden=false;$('answer').hidden=true;$('hintBtn').disabled=false;$('hintBtn').innerHTML=icon('wand')+' Petunjuk 1/3';$('clue').hidden=true;$('feedback').replaceChildren();$('giveUp').disabled=false;$('skip').disabled=false;
+ $('who').textContent=players[p.turn];$('stepNumber').textContent='Langkah '+p.num;
+ $('instruction').textContent=positionChess.in_check()?'Raja Anda sedang skak. Cari cara terbaik untuk menangkisnya.':'Ketuk atau seret bidak untuk memainkan langkah Anda.';
+ updateProgress();paintPractice();
+}
+function updateProgress(){let done=records.length;$('exerciseNo').textContent=`Posisi ${Math.min(queue.length,done+(entry.state==='resolved'?0:1))} dari ${queue.length}`;$('solvedCount').textContent=records.filter(x=>x.correct).length+' benar';$('doneTrack').style.width=100*done/queue.length+'%'}
+function cell(k){return practiceBoard.querySelector(`[data-square="${k}"]`)}
+function paintPractice(){
+ const frame=preview?.frames[preview.index];const board=frame?new Chess(frame.fen):positionChess,active=entry.state==='open',last=frame?.move;
+ const check=board.in_check(),turn=board.turn();let html='';
+ $('turnLabel').innerHTML=`<span class="turnDot" style="background:${turn==='w'?'white':'#243634'}"></span>${sideName(turn)} ${board.in_checkmate()?'skakmat':board.in_stalemate()?'pat':'melangkah'}${check&&!board.in_checkmate()?' · Skak':''}`;
+ for(let j=0;j<64;j++){
+  const key=coord(rotated?63-j:j),piece=board.get(key),file=j%8,rank=Math.floor(j/8),name=key+(piece?' '+names[piece.type]+' '+sideName(piece.color):' kosong');
+  const cls=['sq'];if((file+rank)%2)cls.push('darkSquare');if(last&&(last.from===key||last.to===key))cls.push('last');if(check&&piece?.type==='k'&&piece.color===turn)cls.push('check');
+  html+=`<button data-square="${key}" class="${cls.join(' ')}" aria-label="${name}" tabindex="${key===focusKey?0:-1}" ${active?'':'disabled'}>${piece?`<img draggable="false" alt="" src="${pieceUrl(piece.color,piece.type)}">`:''}${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}</button>`;
+ }
+ practiceBoard.innerHTML=html;markSquares();
+}
+function markSquares(){
+ const active=entry.state==='open';for(const el of practiceBoard.children){const k=el.dataset.square;const target=active&&selected&&legal.find(m=>m.from===selected&&m.to===k);el.classList.toggle('selected',active&&selected===k);el.classList.toggle('legal',!!target);el.classList.toggle('capture',!!target?.captured);el.classList.toggle('clue',active&&((entry.hints>=2&&entry.answer.from===k)||(entry.hints>=3&&entry.answer.to===k)));el.setAttribute('aria-pressed',String(active&&selected===k));el.tabIndex=k===focusKey?0:-1}
+}
+$('rotatePuzzle').onclick=()=>{cancelDrag();rotated=!rotated;paintPractice()};
+function chooseSquare(k){if(!k||entry.state!=='open')return;focusKey=k;
+ const options=legal.filter(m=>m.from===selected&&m.to===k);
+ if(options.length){selected='';markSquares();if(options.length>1)promote(options);else tryMove(options[0]);return}
+ if(selected===k)selected='';else if(legal.some(m=>m.from===k))selected=k;else if(selected){$('instruction').textContent='Petak itu bukan tujuan yang sah. Pilih salah satu petak bertanda.'}else $('instruction').textContent='Pilih bidak '+sideName(entry.p.turn)+' yang dapat bergerak.';markSquares()
+}
+practiceBoard.onkeydown=e=>{if(entry.state!=='open')return;const k=e.target.dataset.square;if(!k)return;const delta={ArrowUp:-8,ArrowDown:8,ArrowLeft:-1,ArrowRight:1}[e.key];if(e.key==='Escape'){selected='';markSquares()}if(!delta)return;e.preventDefault();const j=Array.from(practiceBoard.children).indexOf(e.target);if((delta===1&&j%8===7)||(delta===-1&&j%8===0))return;const next=practiceBoard.children[j+delta];if(next){focusKey=next.dataset.square;markSquares();next.focus({preventScroll:true})}};
+practiceBoard.onclick=e=>{if(e.detail===0)chooseSquare(e.target.closest('[data-square]')?.dataset.square)};
+practiceBoard.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||entry.state!=='open')return;const sq=e.target.closest('[data-square]');if(!sq)return;e.preventDefault();cancelDrag();const key=sq.dataset.square;drag={id:e.pointerId,x:e.clientX,y:e.clientY,key,sq,can:legal.some(m=>m.from===key)};practiceBoard.setPointerCapture(e.pointerId);
+};
+practiceBoard.onpointermove=e=>{if(!drag||drag.id!==e.pointerId||!drag.can)return;
+ if(!drag.ghost&&Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>7){selected=drag.key;markSquares();const img=drag.sq.querySelector('img');drag.ghost=img.cloneNode();drag.ghost.className='dragPiece';drag.ghost.style.width=drag.sq.clientWidth+'px';img.style.opacity='.25';document.body.append(drag.ghost)}
+ if(drag.ghost){drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px'}
+};
+function cancelDrag(){if(!drag)return;drag.ghost?.remove();const img=drag.sq.querySelector('img');if(img)img.style.opacity='';drag=null}
+practiceBoard.onpointercancel=practiceBoard.onlostpointercapture=cancelDrag;
+practiceBoard.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-square]')?.dataset.square,src=drag.key,wasDrag=!!drag.ghost;cancelDrag();if(dest&&(!wasDrag||src!==dest))chooseSquare(dest)};
+function promote(options){$('promoOptions').replaceChildren();for(const m of options){let b=document.createElement('button');b.innerHTML=`<img src="${pieceUrl(m.color,m.promotion)}" alt="">${names[m.promotion]}`;b.onclick=()=>{$('promo').close();tryMove(m)};$('promoOptions').append(b)}$('promo').showModal()}
+$('cancelPromo').onclick=()=>$('promo').close();
+// Deteksi geometri hanya dipakai untuk petunjuk. Akibat konkret berasal dari langkah legal di PV.
+function offset(k,dx,dy){const x=k.charCodeAt(0)-97+dx,y=Number(k[1])+dy;return x>=0&&x<8&&y>=1&&y<=8?'abcdefgh'[x]+y:null}
+function motifs(p,m){
+ const c=new Chess(p.fen);if(!c.move(m))return {};
+ const type=m.promotion||m.piece,targets=[];let pin=null;const dir=m.color==='w'?1:-1;
+ const diagonals=[[1,1],[1,-1],[-1,1],[-1,-1]],straight=[[1,0],[-1,0],[0,1],[0,-1]];
+ const rays={p:[[1,dir],[-1,dir]],k:[...diagonals,...straight],n:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],b:diagonals,r:straight,q:[...diagonals,...straight]};
+ for(const [x,y] of rays[type]){let blocker=null;for(let n=1;n<=('brq'.includes(type)?7:1);n++){
+ const k=offset(m.to,x*n,y*n);if(!k)break;const piece=c.get(k);if(!piece)continue;if(piece.color===m.color)break;
+ if(blocker){if(piece.type==='k'&&blocker.type!=='k')pin=blocker;break}
+ blocker={...piece,key:k};if(piece.type==='k'||vals[piece.type]>=3)targets.push(blocker);
+ }}
+ return {pin,fork:targets.length>=2?targets:null,check:c.in_check(),mate:c.in_checkmate(),stalemate:c.in_stalemate()}
+}
+function tacticalIdea(p,m){
+ const a=motifs(p,m);if(a.mate)return 'Raja lawan tidak punya cara legal untuk keluar dari skak.';
+ if(a.stalemate)return 'Lawan tidak sedang skak tetapi tidak bisa bergerak. Posisi ini pat dan berakhir remis.';
+ if(a.fork)return `Serangan ganda: ${names[m.promotion||m.piece]} di ${m.to} mengarah ke ${a.fork.map(t=>names[t.type]+' di '+t.key).join(' dan ')}.`;
+ if(a.pin)return `${names[a.pin.type]} di ${a.pin.key} terikat pada rajanya. Bergerak keluar dari garis itu akan membuka skak.`;
+ if(a.check)return 'Lawan harus menjawab skak sebelum dapat menjalankan rencananya.';
+ if(m.flags.includes('k')||m.flags.includes('q'))return 'Rokade mengeluarkan raja dari pusat dan membawa benteng lebih dekat ke tengah.';
+ if(m.promotion)return `Pion mencapai baris terakhir dan berubah menjadi ${names[m.promotion]}.`;
+ if(m.captured)return `Anda mengambil ${names[m.captured]} di ${m.to}. Periksa apakah lawan bisa membalas tangkapan itu.`;
+ return describe(m)
+}
+function hintIdea(){let m=entry.answer,a=motifs(entry.p,m);if(a.mate)return 'Ada skakmat dalam satu langkah. Periksa semua skak dan petak lari raja.';if(a.fork)return 'Cari serangan ganda. Bisakah satu bidak mengancam dua sasaran sekaligus?';if(a.pin)return 'Periksa garis menuju raja lawan. Bisakah Anda mengikat salah satu penjaganya?';if(a.check)return 'Cari skak yang memaksa lawan merespons.';if(m.promotion)return 'Perhatikan pion yang hampir mencapai petak promosi.';if(m.captured)return 'Bandingkan tangkapan yang tersedia dan balasan lawan.';if(positionChess.in_check())return 'Bandingkan menangkap penyerang, menutup garis skak, dan memindahkan raja.';if(m.flags.includes('k')||m.flags.includes('q'))return 'Pikirkan keamanan raja dan aktivasi benteng secara bersamaan.';if(['e4','d4','e5','d5'].includes(m.to))return 'Perhatikan empat petak pusat. Bisakah Anda menempati salah satunya?';return 'Cari langkah tanpa tangkapan atau skak. Periksa kembali petak yang harus Anda lindungi.'}
+$('hintBtn').onclick=()=>{if(entry.state!=='open'||entry.hints>=3)return;const n=++entry.hints,m=entry.answer;$('clue').hidden=false;$('clue').textContent=`Petunjuk ${n} · `+(n===1?hintIdea():n===2?`Gunakan ${names[m.piece]} di ${m.from}.`:`Gerakkan ${names[m.piece]} dari ${m.from} ke ${m.to}.`);$('hintBtn').disabled=n===3;$('hintBtn').innerHTML=icon('wand')+(n===3?'3/3 terpakai':`Petunjuk ${n+1}/3`);markSquares()};
+function lineOf(p){if(!p||p.mate||p.draw||!p.best)return [];return p.pv?.[0]===p.best?p.pv:[p.best]}
+function framesFor(p,sequence){const c=new Chess(p.fen),frames=[{fen:p.fen}];for(const u of sequence.slice(0,9)){const number=c.fen().split(' ')[5],m=moveU(c,u);if(!m)break;frames.push({fen:c.fen(),move:m,label:(m.color==='w'?number+'. ':frames.length===1?number+'... ':'')+m.san})}return frames}
+function consequence(p,m,b){
+ const reply=moveU(new Chess(b.fen),b.best),s=sign(m.color);
+ if(b.mate)return 'Skakmat. Tidak ada balasan legal.';
+ if(b.draw)return 'Posisi ini memenuhi kondisi remis.';
+ if(!reply)return describe(m);
+ const board=new Chess(b.fen);board.move(reply);const a=motifs(b,reply);
+ let msg=`Setelah <code>${m.san}</code>, lawan dapat memainkan <code>${reply.san}</code>. `;
+ if(a.mate)return msg+'Raja Anda langsung skakmat. Periksa semua skak lawan sebelum melangkah.';
+ if(a.fork||a.pin)return msg+tacticalIdea(b,reply);
+ if(reply.captured){const recapture=board.moves({verbose:true}).some(x=>x.to===reply.to&&x.captured);msg+=`Lawan mengambil ${names[reply.captured]} di ${reply.to}. `;if(!recapture)msg+=`Tidak ada tangkapan balik langsung di ${reply.to}. `;else msg+='Anda bisa mengambil kembali di petak itu. '}
+ else if(a.check)msg+='Skak ini memaksa Anda merespons. ';
+ else msg+=describe(reply)+' ';
+ const seq=framesFor(p,[uci(m),...lineOf(b)]);const end=seq.at(-1),diff=s*(material(end.fen)-p.mat);
+ if(end.move?.san.endsWith('#'))msg+=`Variasi ini berakhir dengan skakmat oleh ${sideName(end.move.color)}.`;
+ else if(diff<0)msg+=`Dalam ${seq.length-1} langkah individual pada variasi ini, selisih materi Anda berkurang ${-diff} poin.`;
+ else if(!reply.captured&&!a.check)msg+='Bandingkan respons ini dengan variasi terbaik di bawah.';
+ return msg
+}
+function lockAnswer(busy){entry.state=busy?'checking':'open';$('giveUp').disabled=$('skip').disabled=busy;$('hintBtn').disabled=busy||entry.hints===3;paintPractice()}
+function tryMove(m){
+ if(entry.state!=='open')return;const {p,i}=entry,u=uci(m),key=i+':'+u;
+ if(u===p.best){entry.attempts++;resolvePuzzle('best');return}
+ if(u===uci(moves[i])){entry.attempts++;failedMove(m,positions[i+1],true);return}
+ const c=new Chess(p.fen);c.move(m);const fen=c.fen(),b={fen,turn:c.turn(),mat:material(fen),mate:c.in_checkmate(),draw:c.in_draw()};
+ const repeat=positions.slice(0,i+1).filter(a=>a.fen.split(' ').slice(0,4).join(' ')===fen.split(' ').slice(0,4).join(' ')).length;if(repeat>=2)b.draw=true;
+ function assess(after){
+  entry.attempts++;const s=sign(m.color),loss=Math.max(0,s*(win(p.cp)-win(after.cp)));
+  const maintainsMate=!(p.distance!==null&&s*p.cp>0)||after.distance!==null&&s*after.cp>0;
+  if(after.mate||(loss<1&&maintainsMate)){entry.candidate={m,b:after};resolvePuzzle('also')}else failedMove(m,after,false);
+ }
+ if(cache.has(key)){assess(cache.get(key));return}
+ preview={frames:framesFor(p,[u]),index:1};lockAnswer(true);
+ $('feedback').innerHTML=`Memeriksa <code>${m.san}</code> dengan Stockfish · Depth ${depth}… <button class="link" id="abortTrial">Batalkan pemeriksaan</button>`;
+ $('abortTrial').onclick=()=>{endWorker();preview=null;lockAnswer(false);$('feedback').textContent='Pemeriksaan dibatalkan. Coba langkah lain.'};
+ analyse([b],()=>{},()=>{cache.set(key,b);preview=null;lockAnswer(false);assess(b)},message=>{preview=null;lockAnswer(false);$('feedback').textContent=message;const retry=document.createElement('button');retry.className='link';retry.textContent='Coba periksa lagi';retry.onclick=()=>tryMove(m);$('feedback').append(retry)});
+}
+function failedMove(m,b,same){
+ const loss=sign(m.color)*(win(entry.p.cp)-win(b.cp)),reply=moveU(new Chess(b.fen),b.best);
+ const reason=same?'Itu langkah yang dimainkan dalam game.':loss<moves[entry.i].loss?'Lebih baik dari langkah asli, tetapi masih ada pilihan yang lebih kuat.':'Coba langkah lain.';
+ const cue=b.draw?'Posisi ini menghasilkan remis.':reply?`Lawan bisa membalas dengan <code>${reply.san}</code>${reply.san.endsWith('#')?' dan skakmat':reply.captured?', mengambil '+names[reply.captured]:''}.`:'';
+ $('feedback').innerHTML=`<strong>Percobaan ${entry.attempts} · <code>${m.san}</code></strong><br>${reason} ${cue} Papan kembali ke posisi soal.`;selected='';paintPractice();
+}
+$('giveUp').onclick=()=>resolvePuzzle('shown');$('skip').onclick=()=>resolvePuzzle('skip');
+function resolvePuzzle(kind){
+ if(entry.state!=='open')return;entry.state='resolved';entry.kind=kind;entry.correct=kind==='best'||kind==='also';entry.clean=entry.correct&&entry.attempts===1&&!entry.hints;records.push(entry);updateProgress();
+ if(kind==='skip'){nextPuzzle();return}
+ $('question').hidden=true;$('answer').hidden=false;$('resolved').innerHTML=`<h2>${kind==='best'?'Tepat!':kind==='also'?'Alternatif yang kuat!':'Jawaban Stockfish'}</h2><p>${kind==='best'?'Anda menemukan pilihan utama Stockfish.':kind==='also'?`<code>${entry.candidate.m.san}</code> juga diterima pada depth ${depth}.`:'Bandingkan dua variasi untuk melihat perbedaannya.'}</p>`;
+ $('advance').innerHTML=(records.length===queue.length?'Lihat hasil':'Posisi berikutnya')+' '+icon('right');
+ $('compare').replaceChildren();for(const [k,title] of [['best','Terbaik'],['game','Game asli'],['trial','Jawaban Anda']]){if(k==='trial'&&!entry.candidate)continue;const el=document.createElement('button');el.textContent=title;el.dataset.line=k;el.onclick=()=>compareLine(k);$('compare').append(el)}compareLine(kind==='also'?'trial':'best')
+}
+function compareLine(which){
+ for(const el of $('compare').children)el.setAttribute('aria-pressed',el.dataset.line===which);
+ const {p,i}=entry,m=which==='best'?entry.answer:which==='game'?moves[i]:entry.candidate.m,b=which==='best'?p:which==='game'?positions[i+1]:entry.candidate.b;
+ const frames=framesFor(p,which==='best'?lineOf(p):[uci(m),...lineOf(b)]);preview={frames,index:1};
+ let note=which==='game'?consequence(p,m,b):tacticalIdea(p,m);
+ const delta=(material(frames.at(-1).fen)-p.mat)*sign(p.turn);
+ $('explain').innerHTML=`<p><strong><code>${prefix(p)+m.san}</code></strong> · ${which==='best'?'Evaluasi posisi':'Evaluasi setelah langkah'} (Putih) <code>${fmt(b)}</code></p><p>${note}</p><div class="pvSteps"></div><span class="muted">Perubahan selisih materi ${sideName(p.turn)} di akhir variasi: ${delta>0?'+':''}${delta} poin.</span>`;
+ frames.slice(1).forEach((f,j)=>{const btn=document.createElement('button');btn.textContent=f.label;btn.onclick=()=>replayTo(j+1);$('explain').querySelector('.pvSteps').append(btn)});replayTo(1)
+}
+function replayTo(n){const count=preview.frames.length-1;preview.index=clamp(n,0,count);const j=preview.index;$('rewind').disabled=$('less').disabled=!j;$('more').disabled=j===count;$('replayAt').textContent=j?preview.frames[j].move.san+' · '+j+'/'+count:'Posisi awal';$('explain').querySelectorAll('button').forEach((b,k)=>b.classList.toggle('chosen',j===k+1));paintPractice()}
+$('rewind').onclick=()=>replayTo(0);$('less').onclick=()=>replayTo(preview.index-1);$('more').onclick=()=>replayTo(preview.index+1);$('advance').onclick=nextPuzzle;
+function summary(){stage('report');const correct=records.filter(x=>x.correct).length,clean=records.filter(x=>x.clean).length,hints=records.reduce((n,x)=>n+x.hints,0),missed=records.filter(x=>!x.clean).map(x=>x.i);
+ $('reportText').textContent=`${correct} dari ${records.length} posisi diperbaiki (${Math.round(100*correct/records.length)}%). `+(missed.length?'Ulangi posisi yang belum benar pada percobaan pertama tanpa petunjuk.':'Semua benar pada percobaan pertama tanpa bantuan!');
+ $('metrics').innerHTML=`<div><strong>${correct}</strong>Benar</div><div><strong>${clean}</strong>Langsung benar</div><div><strong>${hints}</strong>Petunjuk</div>`;
+ $('attemptList').replaceChildren();records.forEach(r=>{const row=document.createElement('div');row.innerHTML=`<code>${prefix(r.p)+moves[r.i].san}</code><span>${r.kind==='skip'?'Dilewati':r.kind==='shown'?'Lihat jawaban':r.clean?'Langsung benar':r.hints?'Benar dengan bantuan':'Benar setelah mencoba lagi'}</span><button class="link">Review</button>`;row.querySelector('button').onclick=()=>{current=r.i+1;leaveTraining()};$('attemptList').append(row)});
+ $('redo').hidden=!missed.length;$('redo').onclick=()=>startSession(missed);$('again').onclick=()=>startSession(queue);$('newSession').onclick=setupPractice;
+}
 </script>
 </body></html>
