@@ -266,3 +266,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .impOpen .icon{width:16px;height:16px}
 @media (max-width:430px){.imp{padding:13px}.impRow{flex-wrap:wrap}#importGo{width:100%}}
 .impLink{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
+/* --- maskot Maou (kucing putih, pelatih) --- */
+.maouHead{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.maouAvatar{width:46px;height:46px;flex:none;box-sizing:border-box;padding:3px;border-radius:50%;background:var(--mint);border:1px solid var(--hairline)}
+.maouName{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.maouName b{font-size:15px;letter-spacing:-.01em;color:var(--text)}
+.maouName small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.maouBig{display:block;width:96px;height:96px;margin:0 auto 4px;animation:maouBob 2.8s var(--ease) infinite}
+@keyframes maouBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.maouBig{animation:none}}
