@@ -51,7 +51,18 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
 
   await page.selectOption('#pzTheme', 'mateIn1');
   await page.click('#pzStart');
-  await page.waitForFunction(() => window.Puzzle.current && window.Puzzle.current.p.line.length === 1);
+
+  /* tunggu sampai giliran benar-benar milik penyelesai: pada sebagian puzzle
+     langkah pertama adalah balasan lawan yang dimainkan otomatis (260 ms). */
+  await page.waitForFunction(() => {
+    const c = window.Puzzle.current;
+    if (!c || c.p.line.length !== 1) return false;
+    const who = /Putih/.test(document.getElementById('pzWho').textContent) ? 'w' : 'b';
+    if (c.chess.turn() !== who) return false;
+    const u = c.p.line[c.step] || '';
+    const p = c.chess.get(u.slice(0, 2));
+    return !!(p && p.color === who);
+  });
 
   /* hitung panggilan Web Animations setelah aplikasi siap (bukan animasi lain) */
   await page.evaluate(() => {
@@ -60,7 +71,7 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
     Element.prototype.animate = function (...a) { window.__fx++; return asli.apply(this, a); };
   });
 
-  const u = await page.evaluate(() => window.Puzzle.current.p.line[0]);
+  const u = await page.evaluate(() => window.Puzzle.current.p.line[window.Puzzle.current.step]);
   const dari = `#pzBoard [data-square="${u.slice(0, 2)}"]`;
   const ke = `#pzBoard [data-square="${u.slice(2, 4)}"]`;
 
