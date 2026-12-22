@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node tests/run.js",
     "test:e2e": "playwright test",
-    "serve": "node tools/serve.js"
+    "serve": "node tools/serve.js",
+    "tokens": "node tools/build-tokens.js"
   },
   "devDependencies": {
     "chess.js": "0.10.3",

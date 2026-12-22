@@ -35,6 +35,19 @@ Catatan:
 - Untuk project page seperti ini, crawler hanya membaca `robots.txt` di root domain `ardiex3-hub.github.io`, bukan di `/sigmareview/robots.txt`. Berkas di repo ini tetap benar dan otomatis berlaku kalau nanti pindah ke custom domain (tambahkan file `CNAME`).
 - Hasil di mesin pencari tidak instan. Setelah sitemap dikirim, biasanya perlu beberapa hari sampai beberapa minggu.
 
+## Tampilan
+
+Desain 2026: kanvas netral `#f5f5f7` dengan kartu putih, kepala halaman kaca
+selebar layar yang menempel saat menggulir, tipografi sistem yang rapat, satu
+aksen hijau, dan bayangan berlapis yang nyaris tak terlihat — tenang dan terasa
+mahal, tanpa satu pun font atau gambar dari CDN. Papan memakai palet sage, dan
+setiap gerak dimatikan bila pengguna memilih `prefers-reduced-motion`.
+
+Token desain (warna, radius, jarak, ukuran teks, bayangan) tersedia untuk Figma:
+`docs/design-tokens.json`, dihasilkan dari `assets/app.css` oleh
+`node tools/build-tokens.js` dan bisa diimpor lewat plugin Tokens Studio. Uraian
+lengkap ada di [`docs/DESIGN.md`](docs/DESIGN.md).
+
 ## Fitur
 
 - **Coach bernama Maou**: kucing putih kartun yang menemani panel analisis dan menjelaskan tiap langkah dengan bahasa manusia.

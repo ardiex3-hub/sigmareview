@@ -75,9 +75,10 @@ const pairs = [
   ['terang: chip terisi', light['--fill-ink'], light['--fill'], 4.5],
   ['gelap: chip terisi', dark['--fill-ink'], dark['--fill'], 4.5],
   /* koordinat papan: warna kotak ditulis langsung di CSS, jadi diuji eksplisit */
-  ['koordinat di kotak terang', light['--sq-ink'], '#e2f3de', 4.5],
-  ['koordinat di kotak gelap', light['--sq-ink'], '#6fa88f', 4.5],
-  ['koordinat di kotak sorot', light['--sq-ink'], '#bec758', 4.5]
+  ['koordinat di kotak terang', light['--sq-ink'], '#eef1ee', 4.5],
+  ['koordinat di kotak gelap', light['--sq-ink'], '#7e9c92', 4.5],
+  ['koordinat di kotak sorot', light['--sq-ink'], '#e6eaa4', 4.5],
+  ['koordinat di kotak sorot gelap', light['--sq-ink'], '#b8c266', 4.5]
 ];
 for (const [label, fg, bg, min] of pairs) {
   if (!/^#/.test(String(fg)) || !/^#/.test(String(bg))) {
@@ -98,6 +99,21 @@ if (inkMatch) {
   for (const ink of inks) ok(ratio('#ffffff', ink) >= 4.5, `badge putih di ${ink} ${ratio('#ffffff', ink).toFixed(2)}:1`);
   ok(/--ci:/.test(srcAnalysis), 'badge memakai varian tinta (--ci)');
 }
+
+/* ---------- 3b. tangga ukuran & sistem lapisan ---------- */
+const num = v => parseFloat(String(v));
+const ramp = ['--fs-xs', '--fs-sm', '--fs-base', '--fs-md', '--fs-lg', '--fs-xl'].map(t => num(light[t]));
+ok(ramp.every((v, i) => i === 0 || v > ramp[i - 1]), 'tangga ukuran teks naik tanpa duplikat', ramp);
+const radii = ['--r-xs', '--r-sm', '--r-md', '--r-lg', '--r-xl'].map(t => num(light[t]));
+ok(radii.every((v, i) => i === 0 || v > radii[i - 1]), 'skala radius naik berurutan', radii);
+ok(['--e1', '--e2', '--e3', '--ring', '--shadow'].every(t => light[t] && dark[t]),
+  'elevasi & cincin fokus didefinisikan di kedua tema');
+ok(light['--e3'].length > light['--e1'].length, 'elevasi tertinggi lebih kaya bayangannya');
+ok(/--dur:\d+m?s;--dur-fast:\d+m?s/.test(css.replace(/\s/g, '')), 'ada token durasi gerak');
+ok(/\.primary\{background:var\(--accent\)/.test(css.replace(/\s/g, '')), 'tombol utama memakai token aksen');
+ok(/\.sq\{[^}]*color:var\(--sq-ink\)/.test(css), 'koordinat papan memakai --sq-ink');
+ok(/\.siteMenu button\[aria-current=page\]/.test(css), 'butir menu aktif punya gaya sendiri');
+ok(/@media \(prefers-reduced-motion:no-preference\)/.test(css), 'animasi masuk hanya bila pengguna mengizinkan');
 
 /* ---------- 4. aturan aksesibilitas & gerak ---------- */
 ok(/@media \(prefers-reduced-motion:reduce\)/.test(css), 'menghormati prefers-reduced-motion');
