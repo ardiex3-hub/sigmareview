@@ -154,6 +154,8 @@ Berkas pendukung situs (disarankan, agar rapi di hasil pencarian dan saat tautan
 
 Hanya versi `single` yang cocok untuk GitHub Pages. Versi multi-thread butuh pengaturan server khusus.
 
+**Kalau mesin gagal dimuat:** aplikasi kini memeriksa berkas `.wasm` lebih dulu (satu permintaan `HEAD`) sehingga pesan galatnya menyebut sebabnya — misalnya `stockfish-19-lite-single.wasm menjawab HTTP 404`. Worker yang sama sekali tidak bersuara dicoba ulang sekali secara otomatis, batas waktunya dihitung dari keaktifan mesin (bukan satu angka mati), dan panel galat menyediakan tombol **Coba lagi**. Gejala paling umum: halaman dibuka lewat `file://` (harus HTTP/HTTPS), berkas `.wasm` tidak ikut terunggah, atau server tidak mengirim `application/wasm`.
+
 ## Cara pasang di GitHub Pages
 
 1. Unggah ketiga file ke repository ini.
