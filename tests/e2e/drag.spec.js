@@ -75,6 +75,21 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
   const dari = `#pzBoard [data-square="${u.slice(0, 2)}"]`;
   const ke = `#pzBoard [data-square="${u.slice(2, 4)}"]`;
 
+  /* DIAGNOSTIK sementara */
+  await page.evaluate(() => {
+    window.__ev = [];
+    const rec = e => {
+      const sq = e.target && e.target.closest && e.target.closest('[data-square]');
+      window.__ev.push(e.type + ':' + (sq ? sq.dataset.square : (e.target && (e.target.id || e.target.tagName))));
+    };
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'mousedown', 'mouseup', 'click'].forEach(t => window.addEventListener(t, rec, true));
+  });
+  const diag = await page.evaluate(() => {
+    const c = window.Puzzle.current;
+    return { done: c.done, turn: c.chess.turn(), who: document.getElementById('pzWho').textContent, u: window.__u, step: c.step, line: c.p.line, dari: null };
+  });
+  diag.dari = dari;
+
   /* bayangan mengikuti jari dan petak tujuan diberi cincin */
   const a = await pusat(page, dari);
   const b = await pusat(page, ke);
@@ -87,6 +102,8 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
   await expect(page.locator(ke)).toHaveClass(/dragOver/);
   await page.mouse.up();
 
+  diag.ev = await page.evaluate(() => window.__ev.slice(0, 40));
+  expect(diag).toEqual({});
   await expect(page.locator('#pzDone')).toBeVisible();
   await expect(page.locator('#pzDoneTitle')).toHaveText('Sempurna!');
   expect(await page.evaluate(() => window.__fx)).toBeGreaterThan(0);
