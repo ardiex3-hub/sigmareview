@@ -34,6 +34,26 @@ ok(trekSah, 'setiap trek punya nama berkas polos, judul, dan ukuran');
 const mp3Ada = fs.readdirSync(musicDir).some((f) => /\.(mp3|m4a|ogg)$/i.test(f));
 ok(mp3Ada || manifes.tracks.length === 0, 'manifest kosong selama belum ada berkas musik', manifes.tracks.length);
 
+/* Setiap trek yang tercatat harus benar-benar ada, utuh, dan audio sungguhan. */
+const M0 = require('../tools/build-music.js');
+for (const t of manifes.tracks) {
+  const full = path.join(musicDir, t.file);
+  const ada = fs.existsSync(full);
+  ok(ada, 'berkas trek ada di folder: ' + t.file);
+  if (!ada) continue;
+  ok(fs.statSync(full).size === t.bytes, 'ukuran di manifest sama dengan berkas: ' + t.file, [t.bytes, fs.statSync(full).size]);
+  ok(M0.audioKind(full, path.extname(t.file).toLowerCase()) === 'ok', 'berkas benar-benar audio: ' + t.file);
+  ok(t.title && t.title.length > 0 && !/_/.test(t.title), 'judul rapi (tanpa garis bawah): ' + t.title);
+}
+const totalMusik = manifes.tracks.reduce((n, t) => n + (t.bytes || 0), 0);
+ok(totalMusik < 30 * 1024 * 1024, 'total musik masih di bawah 30 MB', (totalMusik / 1048576).toFixed(1) + ' MB');
+try {
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/build-music.js'), '--check'], { encoding: 'utf8', stdio: 'pipe' });
+  ok(true, 'manifest di repo sinkron dengan isi folder (npm run musik sudah dijalankan)');
+} catch (e) {
+  ok(false, 'manifest di repo sinkron dengan isi folder (npm run musik sudah dijalankan)');
+}
+
 /* ---------- 2. alat pemindai ---------- */
 const M = require('../tools/build-music.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caturlab-musik-'));
@@ -63,6 +83,11 @@ ok(m.tracks[1].title === '2 - Tengah', 'tanpa kredit, judul diambil dari nama be
 ok(m.tracks.every((t) => t.type === 'audio/mpeg' && t.bytes > 4000), 'tipe & ukuran tercatat');
 ok(typeof m.generated === 'string' && !Number.isNaN(Date.parse(m.generated)), 'cap waktu pembuatan ada');
 
+const cap1 = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')).generated;
+execFileSync(process.execPath, [path.join(ROOT, 'tools/build-music.js'), '--dir', dir, '--out', path.join(dir, 'manifest.json')], { encoding: 'utf8' });
+const cap2 = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')).generated;
+ok(cap1 === cap2, 'menjalankan ulang tidak mengubah cap waktu (tidak ada commit kosong)', [cap1, cap2]);
+
 const cek = (args) => {
   try { execFileSync(process.execPath, [path.join(ROOT, 'tools/build-music.js')].concat(args), { encoding: 'utf8', stdio: 'pipe' }); return 0; }
   catch (e) { return e.status; }
@@ -72,6 +97,9 @@ fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ generated: nu
 ok(cek(['--check', '--dir', dir, '--out', path.join(dir, 'manifest.json')]) === 1, '--check gagal bila manifest basi');
 ok(M.audioKind(path.join(dir, 'bukan-audio.mp3'), '.mp3') !== 'ok', 'pemeriksa membaca isi berkas, bukan ekstensi');
 ok(M.audioKind(path.join(dir, '10 - Penutup.mp3'), '.mp3') === 'ok', 'header ID3 diterima');
+ok(M.pretty('between_the_wood_and_board.mp3') === 'Between the Wood and Board', 'nama berkas jadi judul yang enak dibaca', M.pretty('between_the_wood_and_board.mp3'));
+ok(M.pretty('the_end_of_time.mp3') === 'The End of Time', 'kata sambung pendek tetap kecil', M.pretty('the_end_of_time.mp3'));
+ok(M.pretty('02 - Lagu_Tenang.mp3') === '02 - Lagu Tenang', 'nomor urut dan tanda hubung dipertahankan', M.pretty('02 - Lagu_Tenang.mp3'));
 ok(M.same({ tracks: [1] }, { tracks: [1] }) && !M.same({ tracks: [1] }, { tracks: [] }), 'pembanding manifest mengabaikan cap waktu');
 
 /* ---------- 2b. alur GitHub: unggah MP3 -> manifest -> tombol muncul ---------- */
