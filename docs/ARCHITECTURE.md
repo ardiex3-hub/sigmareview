@@ -77,17 +77,27 @@ Alur: `parse()` → `analyse()` → `finish()` yang memanggil `grade()` untuk ti
 
 ## Gaya visual (design system)
 
-`assets/app.css` disusun dua lapis:
+`assets/app.css` disusun tiga lapis:
 
 1. **Token** di `:root` dan `:root.dark` — warna, elevasi (`--e1..e3`), radius
    (`--r-xs..xl`), ritme (`--s1..s7`), gerak (`--ease`, `--dur`), tipografi
    (`--font`, `--fs-*`). Nama lama (`--bg`, `--paper`, `--text`, `--sub`,
    `--line`, `--green`, `--mint`, `--soft`, `--glow`, `--shadow`) dipertahankan
    supaya 300+ aturan lama tetap jalan.
-2. **Lapisan penyempurnaan** di paling akhir berkas (ditandai komentar besar).
-   Isinya permukaan, kontrol, fokus, dan gerak. Aturan lapisan ini **tidak boleh
+2. **Lapisan penyempurnaan** (komentar besar pertama). Isinya permukaan,
+   kontrol, fokus, dan gerak.
+3. **Lapisan desain 2026** (komentar besar kedua, paling akhir): bahasa visual
+   baru — kanvas netral `#f5f5f7`, kartu putih, kepala halaman kaca selebar
+   layar, tipografi rapat, tombol utama bertinta, papan hijau-sage. Lapisan ini
+   menimpa permukaan dan tipografi lapisan sebelumnya, tetapi **tidak boleh
    mengubah geometri tata letak** — grid, ukuran papan, dan tinggi komponen
-   kritis tetap seperti semula.
+   kritis (tombol utama, kepala halaman, butir menu) tetap memenuhi kontrak
+   `tests/e2e/layout.spec.js` dan `menu.spec.js`.
+
+Dokumentasi bahasa visualnya ada di [`docs/DESIGN.md`](DESIGN.md). Token yang
+sama diekspor ke `docs/design-tokens.json` oleh `node tools/build-tokens.js`
+(format Tokens Studio, bisa diimpor ke Figma); `tests/tokens.test.js` gagal bila
+JSON itu tidak lagi sama dengan CSS.
 
 Aturan praktis:
 
@@ -102,8 +112,9 @@ Aturan praktis:
   halaman tetap tampil benar saat luring dan tidak menunggu unduhan font.
 
 `tests/design.test.js` mengunci semua ini: token wajib ada, setiap `var()`
-terdefinisi, pasangan warna lulus WCAG AA, serta ada `:focus-visible`,
-`prefers-reduced-motion`, dan target sentuh. `tests/e2e/layout.spec.js`
+terdefinisi, pasangan warna lulus WCAG AA (termasuk koordinat papan di atas
+ketiga warna kotak), tangga ukuran teks dan radius naik berurutan, serta ada
+`:focus-visible`, `prefers-reduced-motion`, dan target sentuh. `tests/e2e/layout.spec.js`
 memeriksa luapan horizontal di 360/414/768/1280 px, ukuran target sentuh,
 cincin fokus, dan kepala halaman yang menempel.
 

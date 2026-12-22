@@ -1,0 +1,329 @@
+{
+  "$description": "CaturLab — token desain. Dibuat dari assets/app.css oleh tools/build-tokens.js; jangan disunting tangan.",
+  "$themes": [
+    {
+      "name": "Terang",
+      "selectedTokenSets": {
+        "global": "source",
+        "light": "enabled"
+      }
+    },
+    {
+      "name": "Gelap",
+      "selectedTokenSets": {
+        "global": "source",
+        "dark": "enabled"
+      }
+    }
+  ],
+  "global": {
+    "radius": {
+      "xs": {
+        "value": "10px",
+        "type": "borderRadius"
+      },
+      "sm": {
+        "value": "12px",
+        "type": "borderRadius"
+      },
+      "md": {
+        "value": "16px",
+        "type": "borderRadius"
+      },
+      "lg": {
+        "value": "22px",
+        "type": "borderRadius"
+      },
+      "xl": {
+        "value": "30px",
+        "type": "borderRadius"
+      },
+      "pill": {
+        "value": "999px",
+        "type": "borderRadius"
+      }
+    },
+    "space": {
+      "1": {
+        "value": "4px",
+        "type": "spacing"
+      },
+      "2": {
+        "value": "8px",
+        "type": "spacing"
+      },
+      "3": {
+        "value": "12px",
+        "type": "spacing"
+      },
+      "4": {
+        "value": "16px",
+        "type": "spacing"
+      },
+      "5": {
+        "value": "24px",
+        "type": "spacing"
+      },
+      "6": {
+        "value": "32px",
+        "type": "spacing"
+      },
+      "7": {
+        "value": "48px",
+        "type": "spacing"
+      }
+    },
+    "motion": {
+      "ease": {
+        "value": "cubic-bezier(.32,.72,0,1)",
+        "type": "other"
+      },
+      "dur": {
+        "value": "260ms",
+        "type": "other"
+      },
+      "dur-fast": {
+        "value": "160ms",
+        "type": "other"
+      }
+    }
+  },
+  "light": {
+    "color": {
+      "bg": {
+        "value": "#f5f5f7",
+        "type": "color"
+      },
+      "paper": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "text": {
+        "value": "#1d1d1f",
+        "type": "color"
+      },
+      "sub": {
+        "value": "#66666b",
+        "type": "color"
+      },
+      "line": {
+        "value": "#d6d6db",
+        "type": "color"
+      },
+      "green": {
+        "value": "#0a7d5f",
+        "type": "color"
+      },
+      "mint": {
+        "value": "#e8f4ef",
+        "type": "color"
+      },
+      "soft": {
+        "value": "#f0f0f3",
+        "type": "color"
+      },
+      "glow": {
+        "value": "#e7efe9",
+        "type": "color"
+      },
+      "hairline": {
+        "value": "#e5e5ea",
+        "type": "color"
+      },
+      "glass": {
+        "value": "rgba(250,250,252,.74)",
+        "type": "color"
+      },
+      "backdrop": {
+        "value": "rgba(0,0,0,.34)",
+        "type": "color"
+      },
+      "accent": {
+        "value": "#1d1d1f",
+        "type": "color"
+      },
+      "accent-hover": {
+        "value": "#000000",
+        "type": "color"
+      },
+      "accent-ink": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "fill": {
+        "value": "#0a7d5f",
+        "type": "color"
+      },
+      "fill-ink": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "danger": {
+        "value": "#b42318",
+        "type": "color"
+      },
+      "sq-ink": {
+        "value": "#1b2b26",
+        "type": "color"
+      }
+    },
+    "type": {
+      "font": {
+        "value": "-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",
+        "type": "fontFamilies"
+      },
+      "mono": {
+        "value": "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace",
+        "type": "fontFamilies"
+      },
+      "xs": {
+        "value": "12.5px",
+        "type": "fontSizes"
+      },
+      "sm": {
+        "value": "13.5px",
+        "type": "fontSizes"
+      },
+      "base": {
+        "value": "15.5px",
+        "type": "fontSizes"
+      },
+      "md": {
+        "value": "17px",
+        "type": "fontSizes"
+      },
+      "lg": {
+        "value": "22px",
+        "type": "fontSizes"
+      },
+      "xl": {
+        "value": "28px",
+        "type": "fontSizes"
+      }
+    },
+    "shadow": {
+      "e1": {
+        "value": "0 1px 2px rgba(0,0,0,.04),0 2px 6px rgba(0,0,0,.04)",
+        "type": "boxShadow"
+      },
+      "e2": {
+        "value": "0 12px 32px -12px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.05)",
+        "type": "boxShadow"
+      },
+      "e3": {
+        "value": "0 44px 88px -40px rgba(0,0,0,.34),0 12px 28px -14px rgba(0,0,0,.12)",
+        "type": "boxShadow"
+      },
+      "shadow": {
+        "value": "var(--e2)",
+        "type": "boxShadow"
+      },
+      "ring": {
+        "value": "0 0 0 4px rgba(10,125,95,.20)",
+        "type": "boxShadow"
+      }
+    }
+  },
+  "dark": {
+    "color": {
+      "bg": {
+        "value": "#0b0b0d",
+        "type": "color"
+      },
+      "paper": {
+        "value": "#161618",
+        "type": "color"
+      },
+      "text": {
+        "value": "#f5f5f7",
+        "type": "color"
+      },
+      "sub": {
+        "value": "#a1a1a6",
+        "type": "color"
+      },
+      "line": {
+        "value": "#33333a",
+        "type": "color"
+      },
+      "green": {
+        "value": "#3ad9ab",
+        "type": "color"
+      },
+      "mint": {
+        "value": "#12312a",
+        "type": "color"
+      },
+      "soft": {
+        "value": "#1c1c1f",
+        "type": "color"
+      },
+      "glow": {
+        "value": "#0f2a24",
+        "type": "color"
+      },
+      "hairline": {
+        "value": "#26262b",
+        "type": "color"
+      },
+      "glass": {
+        "value": "rgba(18,18,21,.74)",
+        "type": "color"
+      },
+      "backdrop": {
+        "value": "rgba(0,0,0,.62)",
+        "type": "color"
+      },
+      "accent": {
+        "value": "#f5f5f7",
+        "type": "color"
+      },
+      "accent-hover": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "accent-ink": {
+        "value": "#0b0b0d",
+        "type": "color"
+      },
+      "fill": {
+        "value": "#1f7f66",
+        "type": "color"
+      },
+      "fill-ink": {
+        "value": "#ffffff",
+        "type": "color"
+      },
+      "danger": {
+        "value": "#ff8f85",
+        "type": "color"
+      },
+      "sq-ink": {
+        "value": "#12211d",
+        "type": "color"
+      }
+    },
+    "shadow": {
+      "e1": {
+        "value": "0 1px 2px rgba(0,0,0,.5)",
+        "type": "boxShadow"
+      },
+      "e2": {
+        "value": "0 14px 36px -16px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.4)",
+        "type": "boxShadow"
+      },
+      "e3": {
+        "value": "0 48px 96px -40px rgba(0,0,0,.9),0 14px 32px -16px rgba(0,0,0,.55)",
+        "type": "boxShadow"
+      },
+      "shadow": {
+        "value": "var(--e2)",
+        "type": "boxShadow"
+      },
+      "ring": {
+        "value": "0 0 0 4px rgba(58,217,171,.26)",
+        "type": "boxShadow"
+      }
+    }
+  }
+}
