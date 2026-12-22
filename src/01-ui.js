@@ -62,10 +62,12 @@ function seretPapan(wadah,opsi){
   if(!sq)return;
   const key=sq.dataset.square;
   if(opsi.boleh&&!opsi.boleh(key))return;
+  /* Tanpa setPointerCapture: papan sering digambar ulang di tengah seret, dan
+     tangkapan pointer yang hilang saat itu akan membuang bidaknya. Gerakan
+     cukup diikuti lewat window, jadi seret tetap jalan di luar papan. */
   seret={id:e.pointerId,x:e.clientX,y:e.clientY,key,sq,img:sq.querySelector('img'),ghost:null,jalan:false};
-  if(e.pointerId!==undefined&&wadah.setPointerCapture){try{wadah.setPointerCapture(e.pointerId)}catch(err){}}
  });
- wadah.addEventListener('pointermove',e=>{
+ const gerak=e=>{
   if(!seret)return;
   if(seret.id!==undefined&&e.pointerId!==undefined&&seret.id!==e.pointerId)return;
   if(!seret.img)return;
@@ -90,9 +92,10 @@ function seretPapan(wadah,opsi){
   const el=t?wadah.querySelector('[data-square="'+t+'"]'):null;
   if(hover&&hover!==el){hover.classList.remove('dragOver');hover=null}
   if(el&&!hover){el.classList.add('dragOver');hover=el}
- });
+ };
  const lepas=e=>{
   if(!seret)return;
+  if(seret.id!==undefined&&e.pointerId!==undefined&&seret.id!==e.pointerId)return;
   const dari=seret.key,jalan=seret.jalan;
   const ke=jalan?petakDi(e.clientX,e.clientY):null;
   bersih();
@@ -101,11 +104,10 @@ function seretPapan(wadah,opsi){
   setTimeout(()=>{abaikanKlik=false},350);
   if(ke&&ke!==dari&&opsi.jatuh)opsi.jatuh(dari,ke);
  };
- wadah.addEventListener('pointerup',lepas);
- wadah.addEventListener('pointercancel',bersih);
- /* kehilangan tangkapan pointer (elemen digambar ulang di tengah seret) tidak boleh
-    dianggap sebagai "lepas": bisa menjatuhkan bidak ke petak yang salah. */
- wadah.addEventListener('lostpointercapture',bersih);
+ window.addEventListener('pointermove',gerak);
+ window.addEventListener('pointerup',lepas);
+ window.addEventListener('pointercancel',bersih);
+ window.addEventListener('blur',bersih);
  wadah.addEventListener('click',e=>{
   if(abaikanKlik){abaikanKlik=false;return}
   const sq=e.target.closest('[data-square]');
@@ -115,6 +117,7 @@ function seretPapan(wadah,opsi){
     ulang atau diputar) tanpa harus menjatuhkan bidak ke petak mana pun. */
  return {batal:bersih};
 }
+
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
 function theme(d){document.documentElement.classList.toggle('dark',d);$('theme').innerHTML=icon(d?'sun':'moon')}
 theme(media.matches);media.onchange=e=>theme(e.matches);$('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));

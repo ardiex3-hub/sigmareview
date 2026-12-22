@@ -129,7 +129,9 @@ const ev = (w, el, type, pt) => el.dispatchEvent(new w.MouseEvent(type, { bubble
   ok(!!board.querySelector('.sq.dragOver'), 'petak yang dilewati diberi cincin');
   ev(w, board, 'pointermove', TENGAH('d4'));
   ok(board.querySelector('.sq.dragOver').dataset.square === 'd4', 'cincin pindah ke petak di bawah jari', board.querySelector('.sq.dragOver').dataset.square);
-  ev(w, board, 'pointerup', TENGAH('d4'));
+  /* papan digambar ulang oleh pilih(); lepas di luar papan tetap memakai
+     koordinat, jadi langkahnya tidak hilang. */
+  ev(w, w.document.body, 'pointerup', TENGAH('d4'));
   ok(w.document.querySelector('.dragPiece') === null, 'bayangan dibersihkan setelah dilepas');
   ok(board.querySelector('.sq.dragOver') === null, 'cincin dilepas ikut dibersihkan');
   ok(w.eval('br!==null'), 'seret-lepas menjalankan langkah (cabang percobaan dibuat)', w.eval('br'));
@@ -194,7 +196,9 @@ const ev = (w, el, type, pt) => el.dispatchEvent(new w.MouseEvent(type, { bubble
   ok(pzBoard.querySelector('.sq.selected'), 'petak asal menyala selama diseret');
   pzBoard.dispatchEvent(new pz.MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 150, clientY: 50 }));
   ok(pzBoard.querySelector('.sq.dragOver').dataset.square === 'b8', 'cincin tujuan mengikuti jari di papan puzzle', pzBoard.querySelector('.sq.dragOver').dataset.square);
-  pzBoard.dispatchEvent(new pz.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 150, clientY: 50 }));
+  /* papan sudah digambar ulang oleh pilih() di atas; lepas tetap dihitung
+     karena seret mengikuti koordinat, bukan elemen yang dipegang. */
+  pz.dispatchEvent(new pz.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 150, clientY: 50 }));
   await sleep(60);
   ok(pz.document.querySelector('.dragPiece') === null, 'bayangan dibersihkan di papan puzzle');
   ok(!pz.document.getElementById('pzDone').hidden, 'seret-lepas Rb8# menyelesaikan puzzle');
