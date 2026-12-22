@@ -358,13 +358,19 @@ async function ensureBank(){
  if(bank)return bank;
  if(pending)return pending;
  pending=(async()=>{
-  let text;
-  try{
-   const r=await fetch(BANK,{cache:'force-cache'});
-   if(!r.ok)throw Error('HTTP '+r.status);
-   text=await r.text();
-  }catch(e){
-   throw Error('Basis data puzzle gagal dimuat. Pastikan puzzles.csv ikut terunggah dan halaman dibuka lewat HTTP(S).');
+  let text=null,why='';
+  for(const opt of [{},{cache:'no-store'}]){
+   try{
+    const r=await fetch(BANK,opt);
+    if(!r.ok)throw Error('HTTP '+r.status);
+    text=await r.text();
+    break;
+   }catch(e){why=e&&e.message?e.message:'jaringan gagal'}
+  }
+  if(text===null){
+   const bankEl=$('pzBank');
+   if(bankEl)bankEl.textContent='basis data gagal dimuat';
+   throw Error('Basis data puzzle gagal dimuat ('+why+'). Pastikan puzzles.csv ikut terunggah dan halaman dibuka lewat HTTP(S).');
   }
   const rows=parseCsv(text);
   if(!rows.length)throw Error('puzzles.csv kosong atau rusak.');

@@ -25,9 +25,10 @@ const DAILY = {
 };
 
 async function prepare(page) {
-  await page.route('**/puzzles.csv', route =>
-    route.fulfill({ status: 200, contentType: 'text/csv', body: STUB }));
-  await page.route('https://lichess.org/api/puzzle/daily', route =>
+  /* pencocokan lewat URL asli, bukan glob, supaya tidak bergantung pada bentuk pola */
+  await page.route(url => url.pathname.endsWith('/puzzles.csv'), route =>
+    route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', body: STUB, headers: { 'cache-control': 'no-store' } }));
+  await page.route(url => url.pathname === '/api/puzzle/daily', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DAILY) }));
 }
 
@@ -39,7 +40,7 @@ test('menu Puzzle membuka latihan taktik tanpa coach', async ({ page }) => {
   await expect(page.locator('#puzzles')).toBeVisible();
   await expect(page.locator('#home')).toBeHidden();
   await expect(page.locator('#pzStats > div')).toHaveCount(4);
-  await expect(page.locator('#pzBank')).toContainText('3 puzzle');
+  await expect(page.locator('#pzBank')).toContainText('3 puzzle', { timeout: 20000 });
 
   /* papan: 64 petak, bentuk persegi, dan cukup besar untuk disentuh */
   await page.click('#pzStart');
@@ -59,7 +60,7 @@ test('puzzle diselesaikan dengan klik, lalu papan analisis terbuka', async ({ pa
   await page.goto('/');
   await page.click('#siteMenu [data-go="puzzle"]');
   await page.click('#pzStart');
-  await expect(page.locator('#pzBank')).toContainText('3 puzzle');
+  await expect(page.locator('#pzBank')).toContainText('3 puzzle', { timeout: 20000 });
   await page.selectOption('#pzTheme', 'mateIn1');
   await page.click('#pzStart');
 

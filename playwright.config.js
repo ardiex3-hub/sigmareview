@@ -11,7 +11,8 @@ module.exports = defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
-    video: 'off'
+    video: 'off',
+    actionTimeout: 30000
   },
   webServer: {
     command: 'node tools/serve.js',

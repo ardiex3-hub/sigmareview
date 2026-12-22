@@ -15,8 +15,8 @@ test('laptop: menu tampil mendatar, tombol burger disembunyikan', async ({ page 
   await expect(page.locator(PANEL)).toBeVisible();
   await expect(page.locator(TRIGGER)).toBeHidden();
   const items = page.locator(`${PANEL} button[data-go]`);
-  await expect(items).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
+  await expect(items).toHaveCount(6);
+  for (let i = 0; i < 6; i++) {
     const box = await items.nth(i).boundingBox();
     expect(box, `butir menu ${i} tidak terlihat`).toBeTruthy();
     expect(box.height, `butir menu ${i} hanya ${Math.round(box.height)}px tinggi`).toBeGreaterThanOrEqual(30);
@@ -45,8 +45,8 @@ test('ponsel: burger membuka panel lipat, Esc menutupnya', async ({ page }) => {
 
   /* target sentuh butir menu nyaman untuk jari */
   const items = page.locator(`${PANEL} button[data-go]`);
-  await expect(items).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
+  await expect(items).toHaveCount(6);
+  for (let i = 0; i < 6; i++) {
     const box = await items.nth(i).boundingBox();
     expect(box.height, `butir ${i} hanya ${Math.round(box.height)}px`).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -83,10 +83,10 @@ test('tab dari awal halaman bisa mencapai seluruh butir menu', async ({ page }) 
   await page.goto('/');
   /* urutan fokus nyata diperiksa dengan Tab sungguhan */
   const found = new Set();
-  for (let i = 0; i < 20 && found.size < 5; i++) {
+  for (let i = 0; i < 20 && found.size < 6; i++) {
     await page.keyboard.press('Tab');
     const go = await page.evaluate(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.go);
     if (go) found.add(go);
   }
-  expect([...found].sort()).toEqual(['guide', 'import', 'report', 'review', 'train']);
+  expect([...found].sort()).toEqual(['guide', 'import', 'puzzle', 'report', 'review', 'train']);
 });
