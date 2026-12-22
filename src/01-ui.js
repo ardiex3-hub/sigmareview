@@ -8,8 +8,36 @@ document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
 function theme(d){document.documentElement.classList.toggle('dark',d);$('theme').innerHTML=icon(d?'sun':'moon')}
 theme(media.matches);media.onchange=e=>theme(e.matches);$('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
 const Sound=(()=>{
- let ac=null,last=0,on=true;try{on=localStorage.getItem('caturlab.sound')!=='off'}catch(e){}
+ let ac=null,last=0,on=true,buffers={},loading=null;
+ try{on=localStorage.getItem('caturlab.sound')!=='off'}catch(e){}
  const ctx=()=>{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ac=new C()}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac};
+ /* Rekaman asli bidak (lihat assets/sfx/CREDITS.md): dimuat sekali, lalu
+    diputar dari memori. Bunyi sintetis di bawah hanya jaring pengaman. */
+ const SFX=['move','capture','castle','check','promote','mate','correct','wrong'];
+ function load(){
+  if(loading)return loading;
+  const c=ctx();
+  if(!c||typeof c.decodeAudioData!=='function'||typeof fetch!=='function'){loading=Promise.resolve(0);return loading}
+  loading=Promise.all(SFX.map(k=>fetch('./assets/sfx/'+k+'.wav')
+   .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()})
+   .then(b=>new Promise((res,rej)=>c.decodeAudioData(b,res,rej)))
+   .then(buf=>{buffers[k]=buf})
+   .catch(()=>{})))
+   .then(()=>Object.keys(buffers).length);
+  return loading;
+ }
+ function sample(k){
+  const c=ctx(),buf=buffers[k];
+  if(!c||!buf||typeof c.createBufferSource!=='function')return false;
+  const t=c.currentTime,src=c.createBufferSource(),g=c.createGain();
+  src.buffer=buf;
+  /* variasi kecil supaya langkah berulang tidak terdengar seperti mesin */
+  src.playbackRate.value=k==='move'||k==='capture'?0.96+Math.random()*0.08:1;
+  g.gain.value=k==='move'?0.86+Math.random()*0.12:1;
+  src.connect(g).connect(c.destination);
+  src.start(t);
+  return true;
+ }
  function tone(f0,f1,dur,type,vol,delay){const c=ctx();if(!c)return;const t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.02)}
  function knock(freq,vol,dur,delay){const c=ctx();if(!c)return;const t=c.currentTime+(delay||0),n=Math.max(1,Math.floor(c.sampleRate*dur)),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.4);const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=1.1;const g=c.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start(t)}
  const kinds={
@@ -24,11 +52,22 @@ const Sound=(()=>{
  };
  return{
   get on(){return on},
-  warm(){ctx()},
-  toggle(){on=!on;try{localStorage.setItem('caturlab.sound',on?'on':'off')}catch(e){}if(on)ctx();return on},
-  play(k){if(!on||!kinds[k])return;const now=performance.now();if(now-last<60)return;last=now;try{kinds[k]()}catch(e){}}
+  get ready(){return Object.keys(buffers).length},
+  warm(){if(ctx())load()},
+  toggle(){on=!on;try{localStorage.setItem('caturlab.sound',on?'on':'off')}catch(e){}if(on&&ctx())load();return on},
+  play(k){
+   if(!on||!kinds[k])return;
+   const now=performance.now();
+   if(now-last<60)return;
+   last=now;
+   try{if(sample(k))return}catch(e){}
+   try{kinds[k]()}catch(e){}
+  },
+  __test:{load,buffers}
  };
 })();
+/* dipasang di window untuk konsol/uji browser; nama lexically scoped tetap sama */
+if(typeof window!=='undefined')window.Sound=Sound;
 function soundBtn(){const b=$('sound');if(!b)return;b.innerHTML=icon(Sound.on?'sound':'mute');b.setAttribute('aria-pressed',String(Sound.on));b.title=(Sound.on?'Matikan':'Nyalakan')+' suara (M)'}
 $('sound').onclick=()=>{const on=Sound.toggle();soundBtn();if(on)Sound.play('move')};
 soundBtn();
@@ -117,7 +156,7 @@ function wireTts(){
 
 function modal(title,body){stop();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modal').showModal()}
 $('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Setelah selesai, Maou — kucing putih pelatih di panel kanan — menjelaskan tiap langkah dengan bahasa manusia. Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant mengikuti gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak — dihitung setelah balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung), asalkan nilainya tidak turun sampai \"kurang akurat\" — boleh hanya \"Bagus\", tidak harus puncak mesin. Korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal atau posisinya sudah menang. Di luar itu, posisi harus belum diputuskan. Tetap perkiraan mesin, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
-$('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Puzzle taktik dari <a href="https://database.lichess.org/#puzzles">basis data Lichess</a> — CC0-1.0, diolah menjadi <code>puzzles.csv</code> (9.000 puzzle, 72 tema).</p><p>Suara natural <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a> oleh OHF-Voice; model <code>id_ID-news_tts-medium</code> dari <a href="https://huggingface.co/rhasspy/piper-voices">rhasspy/piper-voices</a> (MIT). Pustaka peramban <a href="https://github.com/therealtimex/piper-tts-web">piper-tts-web</a>, <a href="https://github.com/microsoft/onnxruntime">onnxruntime-web</a>, dan <a href="https://github.com/diffusionstudio/piper-wasm">piper-wasm</a> (MIT). Model diunduh sekali ke perangkat Anda, tidak ke server mana pun.</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
+$('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Puzzle taktik dari <a href="https://database.lichess.org/#puzzles">basis data Lichess</a> — CC0-1.0, diolah menjadi <code>puzzles.csv</code> (9.000 puzzle, 72 tema).</p><p>Suara bidak dari rekaman asli: <a href="https://github.com/paldegoldo/chessing">paldegoldo/chessing</a> (MIT) dan set CC0 di <a href="https://github.com/flawchess/flawchess">flawchess/flawchess</a>, diolah ulang menjadi delapan berkas WAV kecil (rincian di <code>assets/sfx/CREDITS.md</code>). Kalau gagal dimuat, aplikasi kembali ke bunyi sintetis lama.</p><p>Suara natural <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a> oleh OHF-Voice; model <code>id_ID-news_tts-medium</code> dari <a href="https://huggingface.co/rhasspy/piper-voices">rhasspy/piper-voices</a> (MIT). Pustaka peramban <a href="https://github.com/therealtimex/piper-tts-web">piper-tts-web</a>, <a href="https://github.com/microsoft/onnxruntime">onnxruntime-web</a>, dan <a href="https://github.com/diffusionstudio/piper-wasm">piper-wasm</a> (MIT). Model diunduh sekali ke perangkat Anda, tidak ke server mana pun.</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
 const pgn=$('pgn'),err=$('error');let depth=12;
 function show(id){if(id!=='result'){Tts.stop();Live.stop();liveLastFen=null}for(const x of ['home','progress','result'])$(x).hidden=x!==id;window.scrollTo(0,0)}
 function changed(){if(http)err.textContent='';$('clear').hidden=!pgn.value}

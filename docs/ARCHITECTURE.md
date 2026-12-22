@@ -16,7 +16,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `index.html` | kerangka DOM, meta, JSON-LD, skrip tema | hanya markup/meta baru |
 | `assets/app.css` | seluruh gaya | gaya baru |
 | `assets/maou.svg` | maskot Maou: kucing putih, SVG 96x96, tanpa rujukan jaringan | bentuk/ekspresi maskot berubah |
-| `src/01-ui.js` | helper DOM (`$`, `icon`), tema, suara, modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
+| `src/01-ui.js` | helper DOM (`$`, `icon`), tema, `Sound` (sampel `assets/sfx/*.wav` lewat Web Audio dengan fallback sintetis), modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
 | `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
 | `src/03-board.js` | `drawBoard`, `describe`, `variation`, `coach`, `gameStats`, `gameReport`, `graph` | tampilan papan, narasi coach, isi laporan |
 | `src/04-live.js` | `Live`, `paintLiveStrip`, `liveTick`, `applyLiveEval` | fitur analisis live |
