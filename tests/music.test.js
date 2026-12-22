@@ -74,6 +74,18 @@ ok(M.audioKind(path.join(dir, 'bukan-audio.mp3'), '.mp3') !== 'ok', 'pemeriksa m
 ok(M.audioKind(path.join(dir, '10 - Penutup.mp3'), '.mp3') === 'ok', 'header ID3 diterima');
 ok(M.same({ tracks: [1] }, { tracks: [1] }) && !M.same({ tracks: [1] }, { tracks: [] }), 'pembanding manifest mengabaikan cap waktu');
 
+/* ---------- 2b. alur GitHub: unggah MP3 -> manifest -> tombol muncul ---------- */
+const wfPath = path.join(ROOT, '.github', 'workflows', 'music.yml');
+ok(fs.existsSync(wfPath), 'ada alur GitHub untuk membangun manifest otomatis');
+const wf = fs.existsSync(wfPath) ? fs.readFileSync(wfPath, 'utf8') : '';
+ok(/on:\s*\n\s*push:/.test(wf) && /'assets\/music\/\*\.mp3'/.test(wf), 'alur dipicu saat MP3 masuk ke assets/music', (wf.match(/paths:[\s\S]{0,220}/) || [''])[0].slice(0, 80));
+ok(!/assets\/music\/\*\*/.test(wf), 'pemicu dibatasi ke berkas audio, bukan seluruh folder (mencegah berulang)');
+ok(/node tools\/build-music\.js/.test(wf), 'alur menjalankan pemindai yang sama dengan npm run musik');
+ok(/contents: write/.test(wf), 'alur diberi izin menulis hanya untuk menyimpan manifest');
+ok(/git diff --quiet -- assets\/music\/manifest\.json/.test(wf), 'alur berhenti bila manifest tidak berubah');
+ok(/git add assets\/music\/manifest\.json/.test(wf), 'yang di-commit hanya manifest, bukan berkas audio lain');
+ok(/workflow_dispatch/.test(wf), 'alur bisa dijalankan manual dari tab Actions');
+
 /* ---------- 3. pemutar: dorman tanpa trek ---------- */
 (async () => {
 const kosong = H.makeDom({

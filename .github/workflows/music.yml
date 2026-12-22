@@ -1,0 +1,62 @@
+name: Manifest musik
+
+# Tujuan: pemilik repo bisa menambah lagu hanya dengan mengunggah MP3 lewat
+# halaman GitHub. Alur ini memindai folder, menulis ulang
+# assets/music/manifest.json, dan menyimpannya kembali — sehingga situs langsung
+# menampilkan tombol ♪ tanpa perlu menjalankan perintah apa pun di komputer.
+#
+# Tidak ada risiko berulang: pemicunya hanya berkas audio/kredit, sedangkan yang
+# di-commit hanyalah manifest.json (bukan pemicu).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/music/*.mp3'
+      - 'assets/music/*.m4a'
+      - 'assets/music/*.ogg'
+      - 'assets/music/kredit.json'
+      - 'assets/music/credits.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: musik-manifest
+  cancel-in-progress: true
+
+jobs:
+  manifest:
+    name: Pindai musik & tulis manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Pindai assets/music
+        id: pindai
+        run: |
+          node tools/build-music.js | tee hasil.txt
+          {
+            echo '### Soundtrack'
+            echo '```'
+            cat hasil.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan manifest bila berubah
+        run: |
+          if git diff --quiet -- assets/music/manifest.json; then
+            echo "Manifest sudah sinkron — tidak ada yang perlu di-commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/music/manifest.json
+          git commit -m "musik: perbarui manifest soundtrack"
+          git push
+          echo "Manifest diperbarui dan disimpan."
