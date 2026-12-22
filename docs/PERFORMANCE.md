@@ -78,7 +78,7 @@ dan dua belas bidak yang diambil dari **jsDelivr** dengan pin `lila@master`.
 | --- | --- | --- |
 | navigasi (`mode: 'navigate'`) | network-first, cache → `index.html` | versi baru selalu menang saat daring; halaman tetap terbuka saat luring |
 | kerangka (`*.js`, `*.css`, `*.svg`) | network-first, cadangan cache | tidak ada versi silang: html dan skrip selalu dari generasi yang sama |
-| aset berat (`*.wasm`, `*.wav`, `*.csv`, `*.txt`, `vendor/piper/`) | cache-first + revalidasi di latar | 1,8 MB wasm dan 1,2 MB puzzle tidak diunduh ulang tiap kunjungan |
+| aset berat (`*.wasm`, `*.wav`, `*.mp3`, `*.csv`, `*.txt`, `vendor/piper/`) | cache-first + revalidasi di latar | 1,8 MB wasm dan 1,2 MB puzzle tidak diunduh ulang tiap kunjungan; MP3 soundtrack juga hanya disimpan saat diputar |
 | lintas origin | dilewatkan | model suara disimpan sendiri di OPFS; API selalu segar |
 | non-GET & `Range` | dilewatkan | `HEAD` dipakai pemeriksaan berkas mesin |
 
@@ -117,6 +117,8 @@ Playwright di `http://localhost` **tidak** menyentuh service worker, dan
   permintaan pihak ketiga.
 - **Precache wasm.** 1,8 MB terlalu besar untuk dipaksa; ia di-cache saat
   analisis pertama berjalan.
+- **Autoplay musik.** `preload="none"` dan pemutaran hanya lewat ketukan pada
+  tombol ♪; berkas baru diunduh saat pengguna memintanya.
 - **Lighthouse di CI.** Butuh Chromium tambahan dan hasilnya bising; angka yang
   deterministik (byte, jumlah origin, kebijakan) lebih berguna sebagai gerbang.
 

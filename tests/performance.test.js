@@ -103,6 +103,8 @@ const precacheBytes = precache.filter((p) => p !== './').reduce((n, p) => n + si
 ok(precacheBytes < 600 * 1024, 'precache tetap ringan (wasm & suara tidak dipaksa unduh)',
   Math.round(precacheBytes / 1024) + ' KB');
 ok(precache.every((p) => !/^https?:/.test(p)), 'precache tidak menunjuk origin luar');
+ok(precache.includes('./assets/music/manifest.json'), 'manifest soundtrack ikut precache (daftar trek terbaca saat luring)');
+ok(/mp3/.test((sw.match(/const BERAT = ([^;]+);/) || [])[1] || ''), 'MP3 soundtrack tidak ikut precache (hanya saat diputar)');
 ok(/req\.method !== 'GET'/.test(sw) && /range/.test(sw), 'permintaan non-GET dan Range dilewatkan');
 ok(/mode === 'navigate'/.test(sw), 'navigasi ditangani terpisah (bisa luring)');
 ok(/caches\.keys\(\)[\s\S]*caches\.delete/.test(sw), 'cache versi lama dibersihkan saat aktivasi');
