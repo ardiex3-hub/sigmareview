@@ -48,11 +48,21 @@ function audioKind(file, ext) {
   return 'format tidak dikenal';
 }
 
+/* Nama berkas -> judul yang enak dibaca: garis bawah jadi spasi, lalu huruf
+   kapital di awal kata. Kata sambung pendek dibiarkan kecil ("Between the Wood
+   and Board", bukan "Between The Wood And Board"). */
+const KECIL = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+const kapital = (kata, i) => (!kata || (/^[0-9\-–—]+$/.test(kata)) ? kata
+  : i > 0 && KECIL.has(kata.toLowerCase()) ? kata.toLowerCase()
+    : kata[0].toUpperCase() + kata.slice(1));
 const pretty = (name) => name
   .replace(/\.[^.]+$/, '')
   .replace(/[_]+/g, ' ')
   .replace(/\s+/g, ' ')
-  .trim();
+  .trim()
+  .split(' ')
+  .map(kapital)
+  .join(' ');
 
 function readKredit() {
   for (const f of ['kredit.json', 'credits.json']) {
@@ -89,8 +99,16 @@ function scan() {
   return hasil;
 }
 
-function manifestFor(tracks) {
-  return { generated: tracks.length ? new Date().toISOString() : null, tracks };
+/* Cap waktu hanya diperbarui bila isi daftar trek berubah. Dengan begitu
+   menjalankan skrip ini berulang kali (atau alur GitHub Actions yang dipicu
+   commit kredit) tidak menghasilkan commit kosong hanya karena waktu. */
+function manifestFor(tracks, sebelumnya) {
+  if (!tracks.length) return { generated: null, tracks };
+  const lama = sebelumnya && Array.isArray(sebelumnya.tracks) ? sebelumnya : null;
+  const generated = lama && same(lama, { tracks }) && typeof lama.generated === 'string'
+    ? lama.generated
+    : new Date().toISOString();
+  return { generated, tracks };
 }
 
 /* Perbandingan untuk --check: cap waktu tidak ikut dibandingkan. */
@@ -101,7 +119,7 @@ function main() {
 
   if (process.argv.includes('--check')) {
     const now = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { tracks: [] };
-    const want = manifestFor(tracks);
+    const want = manifestFor(tracks, now);
     if (!same(now, want)) {
       console.error('assets/music/manifest.json tidak sinkron dengan isi folder.');
       console.error('  di manifest: ' + (now.tracks || []).length + ' trek, seharusnya ' + tracks.length);
@@ -112,8 +130,9 @@ function main() {
     return 0;
   }
 
+  const sebelumnya = fs.existsSync(OUT) ? (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) { return null; } })() : null;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, JSON.stringify(manifestFor(tracks), null, 2) + '\n');
+  fs.writeFileSync(OUT, JSON.stringify(manifestFor(tracks, sebelumnya), null, 2) + '\n');
 
   const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
   if (!tracks.length) {
@@ -134,4 +153,4 @@ function main() {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { scan, manifestFor, same, audioKind, DIR, OUT };
+module.exports = { scan, manifestFor, same, audioKind, pretty, DIR, OUT };
