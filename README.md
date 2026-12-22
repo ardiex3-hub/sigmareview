@@ -91,10 +91,13 @@ menaruh berkas, format, ukuran, dan syarat lisensinya ada di
 
 Alurnya:
 
-1. Taruh berkas `.mp3` (atau `.m4a`/`.ogg`) di `assets/music/`, diawali nomor
-   supaya urutan putarnya jelas.
-2. Jalankan `npm run musik` — perintah itu memeriksa setiap berkas benar-benar
-   audio (header, ukuran), lalu menulis `assets/music/manifest.json`.
+1. Unggah berkas `.mp3` (atau `.m4a`/`.ogg`) ke `assets/music/` lewat halaman
+   GitHub (*Add file → Upload files → Commit*), diawali nomor supaya urutan
+   putarnya jelas.
+2. Alur **Manifest musik** di GitHub Actions memindai folder itu, memeriksa
+   setiap berkas benar-benar audio (header, ukuran), lalu menyimpan
+   `assets/music/manifest.json` kembali ke repo. Bisa juga manual:
+   `npm run musik`.
 3. Tombol **♪** muncul sendiri di kepala halaman, di samping tombol suara bidak:
    on/off satu ketukan, trek bergiliran, pilihan diingat peramban, volume pelan
    (~30%) dengan naik-turun halus. Musik **tidak pernah** berbunyi otomatis —
