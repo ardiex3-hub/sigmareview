@@ -29,19 +29,18 @@
 <meta name="twitter:description" content="Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 menilai tiap langkah: akurasi, blunder, momen kritis, dan latihan.">
 <meta name="twitter:image" content="https://ardiex3-hub.github.io/sigmareview/og-image.png">
 <meta name="twitter:image:alt" content="CaturLab — review game catur di browser dengan Stockfish">
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"CaturLab","alternateName":"SigmaReview","url":"https://ardiex3-hub.github.io/sigmareview/","description":"Review game catur gratis di browser. Tempel PGN dari Chess.com atau Lichess, lalu Stockfish 19 menilai tiap langkah: akurasi, blunder, dan latihan.","inLanguage":"id","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Memerlukan JavaScript dan WebAssembly (Stockfish WASM).","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"featureList":["Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder","Akurasi per pemain dan grafik evaluasi","Komentar coach berbahasa Indonesia","Latihan menemukan langkah yang lebih baik","PGN dianalisis lokal di browser, tidak diunggah"],"author":{"@type":"Person","name":"Ardi","url":"https://github.com/ardiex3-hub"},"isBasedOn":"https://github.com/nmrugg/stockfish.js"}
 </script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob: data: https://lichess.org https://api.chess.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="stylesheet" href="./assets/app.css">
 <script>const media=matchMedia('(prefers-color-scheme:dark)');document.documentElement.classList.toggle('dark',media.matches)</script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs"}}</script>
 </head>
 <body>
 <noscript><div style="width:min(1080px,91%);margin:16px auto 0;padding:14px 18px;border:1px solid #dce6e3;border-radius:12px;background:#e7f8f1;color:#142c2b;font:14px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Arial,sans-serif"><strong>CaturLab memerlukan JavaScript.</strong> Aktifkan JavaScript untuk menganalisis PGN dengan Stockfish langsung di browser Anda.</div></noscript>
-<header><div class="brand"><span class="logo"><img src="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/bN.svg" alt=""></span><span>Catur<b>Lab</b></span></div><nav id="siteMenu" class="siteMenu" aria-label="Menu utama"><button type="button" data-go="review"><i data-i="cpu"></i>Review</button><button type="button" data-go="puzzle"><i data-i="grid"></i>Puzzle</button><button type="button" data-go="train"><i data-i="target"></i>Latihan</button><button type="button" data-go="report"><i data-i="file"></i>Laporan</button><button type="button" data-go="import"><i data-i="cloud"></i>Impor</button><button type="button" data-go="guide"><i data-i="book"></i>Panduan</button></nav><div class="tools"><button id="menuBtn" type="button" aria-expanded="false" aria-controls="siteMenu" aria-label="Menu" title="Menu"><i data-i="menu"></i></button><button id="help"><i data-i="book"></i>Panduan</button><span class="divider"></span><button id="sound" aria-label="Suara" aria-pressed="true"></button><button id="theme" aria-label="Ganti tema"></button></div></header>
+<header><div class="brand"><span class="logo"><img src="./assets/pieces/bN.svg" alt="" width="45" height="45" decoding="async" fetchpriority="high"></span><span>Catur<b>Lab</b></span></div><nav id="siteMenu" class="siteMenu" aria-label="Menu utama"><button type="button" data-go="review"><i data-i="cpu"></i>Review</button><button type="button" data-go="puzzle"><i data-i="grid"></i>Puzzle</button><button type="button" data-go="train"><i data-i="target"></i>Latihan</button><button type="button" data-go="report"><i data-i="file"></i>Laporan</button><button type="button" data-go="import"><i data-i="cloud"></i>Impor</button><button type="button" data-go="guide"><i data-i="book"></i>Panduan</button></nav><div class="tools"><button id="menuBtn" type="button" aria-expanded="false" aria-controls="siteMenu" aria-label="Menu" title="Menu"><i data-i="menu"></i></button><button id="help"><i data-i="book"></i>Panduan</button><span class="divider"></span><button id="sound" aria-label="Suara" aria-pressed="true"></button><button id="theme" aria-label="Ganti tema"></button></div></header>
 <main>
 <section id="home">
 <div class="intro">
@@ -69,9 +68,9 @@
 <g transform="matrix(27 13 -26 13 237 76)"><rect x="-.2" y="-.2" width="8.4" height="8.4" rx=".31" fill="#d5f2e4"/><rect width="8" height="8" fill="url(#checks)" rx=".13"/></g>
 <g fill="#003326" opacity=".35" filter="url(#blur)"><ellipse cx="184" cy="176" rx="58" ry="11"/><ellipse cx="319" cy="151" rx="39" ry="10"/><ellipse cx="282" cy="224" rx="32" ry="7"/></g>
 <g filter="url(#drop)">
-<image href="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/bP.svg" x="264" y="43" width="114" height="122"/>
-<image href="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/wN.svg" x="92" y="8" width="181" height="183"/>
-<image href="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/wP.svg" x="239" y="139" width="94" height="96"/>
+<image href="./assets/pieces/bP.svg" x="264" y="43" width="114" height="122"/>
+<image href="./assets/pieces/wN.svg" x="92" y="8" width="181" height="183"/>
+<image href="./assets/pieces/wP.svg" x="239" y="139" width="94" height="96"/>
 </g>
 <path d="M219 216C139 256 79 211 112 193S179 252 345 177" fill="none" stroke="#009578" stroke-width="3.4" stroke-dasharray="6 8" stroke-linecap="round"/>
 <path d="m330 173 23-1-13 20" fill="#009578"/>
@@ -178,6 +177,7 @@
 
 <footer><span>© 2026 CaturLab · Dibuat oleh <b>Ardi</b></span><div class="row"><span>Stockfish 19 Lite</span> · <button id="credits">Kredit & lisensi <i data-i="external"></i></button></div></footer>
 <dialog id="modal"><div class="between"><h2 id="modalTitle"></h2><button id="close" aria-label="Tutup"><i data-i="x"></i></button></div><div id="modalBody"></div></dialog>
+<script src="./vendor/chess-0.10.3.js"></script>
 <script src="./src/01-ui.js"></script>
 <script src="./src/02-analysis.js"></script>
 <script src="./src/03-board.js"></script>

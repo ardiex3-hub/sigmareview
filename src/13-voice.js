@@ -79,8 +79,20 @@ const NaturalVoice=(()=>{
   }).catch(e=>{fail(e);return false}).finally(()=>{warming=null});
   return warming;
  }
+ /* Sambungkan lebih dulu ke CDN mesin suara, baru minta model. Preconnect
+    ditambahkan di sini — bukan di <head> — supaya pengguna yang tidak pernah
+    memakai suara natural tidak membayar DNS/TLS ke origin itu. */
+ function sambungCdn(){
+  try{
+   if(document.querySelector('link[data-preconnect="voice"]'))return;
+   for(const [href,ro] of [['https://cdn.jsdelivr.net','anonymous'],['https://huggingface.co','anonymous']]){
+    const l=document.createElement('link');l.rel='preconnect';l.href=href;l.crossOrigin=ro;l.dataset.preconnect='voice';document.head.append(l);
+   }
+  }catch(e){}
+ }
  async function install(){
   if(!engine||phase==='downloading'||phase==='loading')return false;
+  sambungCdn();
   phase='downloading';progress=0;error='';emit();
   try{await engine.download(step);installed=true}
   catch(e){fail(e);return false}

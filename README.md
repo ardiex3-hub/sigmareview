@@ -48,6 +48,16 @@ Token desain (warna, radius, jarak, ukuran teks, bayangan) tersedia untuk Figma:
 `node tools/build-tokens.js` dan bisa diimpor lewat plugin Tokens Studio. Uraian
 lengkap ada di [`docs/DESIGN.md`](docs/DESIGN.md).
 
+## Protokol & kinerja
+
+Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban, kapan, dan dari mana. Rincian lengkap ada di **[docs/PERFORMANCE.md](docs/PERFORMANCE.md)**; ringkasnya:
+
+- **Nol CDN di jalur kritis.** `chess.js` dan dua belas bidak ikut di repo (`vendor/`, `assets/pieces/`). Sebelumnya halaman harus menghubungi cdnjs (DNS + TLS) sebelum skrip aplikasi bisa jalan, dan bidak dipatok ke cabang `@master` yang isinya bisa berubah sewaktu-waktu. Sekarang semua dari origin yang sama — dan tetap utuh saat luring.
+- **Service worker (`sw.js`).** Navigasi dan berkas kerangka memakai *network-first* (versi baru selalu menang saat daring), aset berat (wasm mesin, rekaman suara, puzzle, buku pembukaan) memakai *cache-first* + pembaruan di latar. Wasm 1,8 MB dan 9000 puzzle tidak diunduh lebih awal — hanya saat dipakai. Hanya didaftarkan di HTTPS, jadi tes browser di `localhost` tidak tercampur cache.
+- **Preconnect sesuai kebutuhan.** Dua `preconnect` ke CDN di `<head>` dihapus; sambungan ke jsDelivr/Hugging Face baru dibuka saat tombol **Suara natural** ditekan.
+- **CSP + Referrer-Policy lewat `<meta>`.** Kebijakan mengizinkan persis yang dipakai: WebAssembly (`'wasm-unsafe-eval'`), worker, blob audio, API Lichess/Chess.com, dan unduhan model suara — sisanya ditolak. `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
+- **Anggaran byte yang dijaga tes.** Jalur kritis (html + css + skrip + bidak yang tampil) **296 KB mentah / 100 KB terkompresi**; `tests/performance.test.js` gagal kalau melewati 330 KB / 120 KB, atau kalau ada skrip pihak ketiga, preconnect, atau berkas precache baru yang menyelinap masuk.
+
 ## Fitur
 
 - **Coach bernama Maou**: kucing putih kartun yang menemani panel analisis dan menjelaskan tiap langkah dengan bahasa manusia.
@@ -121,6 +131,9 @@ src/12-puzzle.js    mode puzzle Lichess (tanpa coach, jembatan ke analisis)
 src/13-voice.js     suara natural: status, antrean teks, pemutaran, fallback
 src/14-voice-piper.mjs  jembatan modul ES ke mesin Piper (dimuat runtime)
 vendor/piper/       pustaka piper-tts-web (MIT) + catatan patch di NOTICE.md
+vendor/chess-0.10.3.js  chess.js dari repo sendiri (BSD-2), bukan CDN
+assets/pieces/      dua belas bidak Cburnett (GPLv2+, ±12 KB) — tanpa CDN
+sw.js               service worker: kunjungan kedua instan, tetap terbuka saat luring
 puzzles.csv         9.000 puzzle taktik Lichess (CC0) — PuzzleId,FEN,Moves,Rating,Themes
 tests/              tes jsdom + uji browser Playwright
 tools/              build-openings.js, serve.js
