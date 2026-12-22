@@ -38,23 +38,86 @@ function sfxAt(ply){const m=moves[ply-1];if(!m)return;Sound.play(m.san.includes(
 const Tts=(()=>{
  const supported=typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
  let on=false;try{on=localStorage.getItem('caturlab.tts')==='on'}catch(e){}
- function stop(){if(!supported)return;try{speechSynthesis.cancel()}catch(e){}}
- function pick(){try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^id([-_]|$)/i.test(v.lang||''))||vs.find(v=>/indones/i.test(v.name||''))||null}catch(e){return null}}
+ function stop(){NaturalVoice.stop();if(!supported)return;try{speechSynthesis.cancel()}catch(e){}}
+ /* Pilih suara bawaan terbaik: utamakan suara neural/online (jauh lebih halus
+  daripada eSpeak/Pico yang sering menjadi bawaan di Linux). */
+ function voiceScore(v){const n=(v.name||'')+' '+(v.voiceURI||'');let s=0;
+  if(/^(id|in)([-_]|$)/i.test(v.lang||''))s+=10;else if(/indones/i.test(n))s+=8;else return -1;
+  if(/natural|neural|wavenet|studio|online|premium/i.test(n))s+=6;
+  if(/google/i.test(n))s+=3;
+  if(/espeak|compact|pico|festival|flite/i.test(n))s-=6;
+  if(v.localService===false)s+=1;
+  return s}
+ function pick(){try{let best=null,bs=0;for(const v of speechSynthesis.getVoices()||[]){const sc=voiceScore(v);if(sc>bs){bs=sc;best=v}}return best}catch(e){return null}}
  return{
   supported,
   get on(){return on},
   toggle(){on=!on;try{localStorage.setItem('caturlab.tts',on?'on':'off')}catch(e){}if(!on)stop();return on},
-  say(text){if(!supported||!on||!text)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=pick();if(v)u.voice=v;u.lang=(v&&v.lang)||'id-ID';u.rate=1;u.pitch=1;speechSynthesis.speak(u)}catch(e){}},
-  stop
+  say(text){if(!on||!text)return;if(NaturalVoice.speak(text))return;if(!supported)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=pick();if(v)u.voice=v;u.lang=(v&&v.lang)||'id-ID';u.rate=1;u.pitch=1;speechSynthesis.speak(u)}catch(e){}},
+  stop(){NaturalVoice.stop();if(!supported)return;try{speechSynthesis.cancel()}catch(e){}}
  };
 })();
 function maouHead(){return `<div class="maouHead"><img class="maouAvatar" src="./assets/maou.svg" alt="" width="46" height="46" decoding="async"><span class="maouName"><b>Maou</b><small>pelatih</small></span></div>`}
-function ttsBtn(){if(!Tts.supported)return '';const on=Tts.on;return `<button id="ttsBtn" class="ttsToggle" type="button" aria-pressed="${on}" title="${on?'Matikan':'Nyalakan'} suara coach (TTS)">${icon(on?'sound':'mute')}<span>Suara coach: ${on?'On':'Off'}</span></button>`}
-function wireTts(){const b=$('ttsBtn');if(b)b.onclick=()=>{Tts.toggle();coach()}}
+/* Baris suara: sakelar TTS + tombol suara natural (Piper) yang baru muncul
+   setelah modul mesin selesai dimuat. `paintVoice()` memperbarui keduanya di
+   tempat, karena panel coach digambar ulang setiap langkah. */
+function nvLabel(nv){
+ if(nv.phase==='downloading')return 'Unduh suara natural '+Math.round(nv.progress*100)+'%';
+ if(nv.phase==='loading')return 'Menyiapkan suara natural…';
+ if(nv.phase==='error')return 'Suara natural gagal — coba lagi';
+ if(nv.phase==='ready')return 'Suara natural: '+(nv.enabled?'aktif':'nonaktif');
+ return nv.installed?'Suara natural: siap':'Suara natural · unduh 63 MB';
+}
+function voiceTip(nv){
+ if(nv.phase==='error')return 'Gagal menyiapkan suara natural: '+nv.error+'. Suara bawaan peramban tetap dipakai.';
+ if(nv.phase==='ready')return nv.enabled?'Suara natural aktif. Klik untuk kembali ke suara bawaan peramban.':'Pakai suara natural (Piper, tanpa server).';
+ if(nv.installed)return 'Suara natural sudah tersimpan di perangkat. Klik untuk menyalakan.';
+ return 'Suara neural Piper (id_ID, MIT). Diunduh sekali ±63 MB, disimpan di perangkat, lalu jalan tanpa internet.';
+}
+function paintVoice(){
+ const b=$('nvBtn'),p=$('nvProg');
+ if(!b||!p)return;
+ const nv=NaturalVoice.status(),cl=$('nvClear');
+ b.hidden=!nv.engine;
+ p.hidden=true;
+ if(cl)cl.hidden=!nv.engine||!nv.installed;
+ if(!nv.engine)return;
+ const busy=nv.phase==='downloading'||nv.phase==='loading';
+ b.disabled=busy;
+ b.dataset.nv=nv.phase;
+ b.setAttribute('aria-pressed',String(nv.phase==='ready'&&nv.enabled));
+ b.title=voiceTip(nv);
+ const label=b.querySelector('span');
+ if(label)label.textContent=nvLabel(nv);
+ if(!busy)return;
+ p.hidden=false;
+ const fill=p.querySelector('i'),txt=p.querySelector('span'),pct=Math.round(nv.progress*100);
+ if(fill)fill.style.width=(nv.phase==='downloading'?pct:100)+'%';
+ if(txt)txt.textContent=nv.phase==='downloading'?(pct+'% · ±63 MB, sekali saja, lalu tersimpan di perangkat'):'menyiapkan mesin suara (sekali per sesi)…';
+}
+function ttsBtn(){
+ const on=Tts.on;
+ return `<div class="voiceRow"><button id="ttsBtn" class="ttsToggle" type="button" aria-pressed="${on}" title="${on?'Matikan':'Nyalakan'} suara coach (TTS)">${icon(on?'sound':'mute')}<span>Suara coach: ${on?'On':'Off'}</span></button><button id="nvBtn" class="ttsToggle" type="button" data-nv="none" aria-pressed="false" hidden>${icon('wand')}<span>Suara natural</span></button><button id="nvClear" class="ttsToggle" type="button" title="Hapus model suara dari perangkat" hidden>${icon('trash')}<span>Hapus</span></button></div><div id="nvProg" class="nvProg" hidden role="status"><i></i><span></span></div>`;
+}
+let voiceWatched=false;
+function wireTts(){
+ const b=$('ttsBtn');
+ if(b)b.onclick=()=>{Tts.toggle();coach()};
+ const n=$('nvBtn');
+ if(n)n.onclick=()=>{
+  const nv=NaturalVoice.status();
+  if(nv.phase==='downloading'||nv.phase==='loading')return;
+  if(!nv.installed)NaturalVoice.install();else NaturalVoice.setEnabled(!nv.enabled);
+ };
+ const c=$('nvClear');
+ if(c)c.onclick=()=>{if(!NaturalVoice.status().installed)return;NaturalVoice.forget()};
+ paintVoice();
+ if(!voiceWatched){voiceWatched=true;NaturalVoice.on(paintVoice)}
+}
 
 function modal(title,body){stop();$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modal').showModal()}
 $('close').onclick=()=>$('modal').close();$('help').onclick=()=>modal('Panduan review',`<p><b>1. Salin PGN.</b> Buka permainan yang sudah selesai. Di Chess.com, cari Bagikan → PGN. Di Lichess, buka Analisis → FEN & PGN. Salin notasinya, bukan tautan game.</p><p><b>2. Tempel dan pilih kedalaman.</b> Coba “Pakai contoh” untuk Opera Game (Paris, 1858). Depth 10 paling cepat; depth 16 memerlukan waktu lebih lama.</p><p><b>3. Review game.</b> Setelah selesai, Maou — kucing putih pelatih di panel kanan — menjelaskan tiap langkah dengan bahasa manusia. Pilih langkah atau klik grafik. Nilai positif berarti Putih unggul. Panah hijau menunjukkan saran Stockfish. Label Brilliant mengikuti gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak — dihitung setelah balasan terbaik lawan, jadi tukar-menukar setara tidak dihitung), asalkan nilainya tidak turun sampai \"kurang akurat\" — boleh hanya \"Bagus\", tidak harus puncak mesin. Korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal atau posisinya sudah menang. Di luar itu, posisi harus belum diputuskan. Tetap perkiraan mesin, bukan jaminan.</p><p>Keyboard: ← / → pindah langkah, Home / End ke awal / akhir, F putar papan, Spasi putar otomatis.</p>`);
-$('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Puzzle taktik dari <a href="https://database.lichess.org/#puzzles">basis data Lichess</a> — CC0-1.0, diolah menjadi <code>puzzles.csv</code> (9.000 puzzle, 72 tema).</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
+$('credits').onclick=()=>modal('Kredit & lisensi',`<p><a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.1">Stockfish.js 19 Lite Single</a> — tim Stockfish dan Nathan Rugg, <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>.</p><p><a href="https://github.com/jhlywa/chess.js/tree/v0.10.3">chess.js 0.10.3</a> — Jeff Hlywa, BSD-2-Clause.</p><p>Data pembukaan <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> — CC0-1.0, diolah menjadi <code>openings.txt</code>.</p><p>Puzzle taktik dari <a href="https://database.lichess.org/#puzzles">basis data Lichess</a> — CC0-1.0, diolah menjadi <code>puzzles.csv</code> (9.000 puzzle, 72 tema).</p><p>Suara natural <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a> oleh OHF-Voice; model <code>id_ID-news_tts-medium</code> dari <a href="https://huggingface.co/rhasspy/piper-voices">rhasspy/piper-voices</a> (MIT). Pustaka peramban <a href="https://github.com/therealtimex/piper-tts-web">piper-tts-web</a>, <a href="https://github.com/microsoft/onnxruntime">onnxruntime-web</a>, dan <a href="https://github.com/diffusionstudio/piper-wasm">piper-wasm</a> (MIT). Model diunduh sekali ke perangkat Anda, tidak ke server mana pun.</p><p>Bidak <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Cburnett</a> — Colin M. L. Burnett, <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md">GPLv2+</a> via Lichess. Warna logo diubah.</p><p>Pola papan dan koordinat diadaptasi dari <a href="https://github.com/oakmac/chessboardjs">chessboard.js</a> © Chris Oakman, <a href="https://github.com/oakmac/chessboardjs/blob/master/LICENSE.md">MIT</a>, warna disesuaikan.</p><p>Dibuat oleh <b>Ardi</b>.</p>`);
 const pgn=$('pgn'),err=$('error');let depth=12;
 function show(id){if(id!=='result'){Tts.stop();Live.stop();liveLastFen=null}for(const x of ['home','progress','result'])$(x).hidden=x!==id;window.scrollTo(0,0)}
 function changed(){if(http)err.textContent='';$('clear').hidden=!pgn.value}

@@ -29,5 +29,21 @@ run('Tts.toggle()');
 ok(run('Tts.on') === false, 'toggle mematikan');
 ok(spoke.cancelled.length >= 1, 'mematikan menghentikan ucapan');
 ok(run('ttsBtn()').includes('Off'), 'tombol mencerminkan Off');
+/* suara neural/online harus menang atas suara lokal yang kaku */
+const w2 = H.makeDom({ speech: {
+  getVoices: () => [
+    { lang: 'id-ID', name: 'eSpeak Indonesia', localService: true },
+    { lang: 'id-ID', name: 'Damayanti', localService: true },
+    { lang: 'id-ID', name: 'Microsoft Gadis Online (Natural)', localService: false },
+    { lang: 'en-US', name: 'Google US English', localService: false }
+  ],
+  speak: u => spoke.spoken.push({ text: u.text, voice: u.voice && u.voice.name }),
+  cancel() {}, addEventListener() {}, removeEventListener() {}
+} });
+w2.eval('Tts.toggle()');
+w2.eval("Tts.say('Halo')");
+const last = spoke.spoken[spoke.spoken.length - 1];
+ok(last && last.voice === 'Microsoft Gadis Online (Natural)', 'memilih suara neural Indonesia, bukan eSpeak', last);
+
 if (w.__errors.length) console.log('  (galat halaman)', w.__errors);
 done('all TTS checks passed');
