@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="./assets/app.css">
 <script>const media=matchMedia('(prefers-color-scheme:dark)');document.documentElement.classList.toggle('dark',media.matches)</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs"}}</script>
 </head>
 <body>
 <noscript><div style="width:min(1080px,91%);margin:16px auto 0;padding:14px 18px;border:1px solid #dce6e3;border-radius:12px;background:#e7f8f1;color:#142c2b;font:14px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Arial,sans-serif"><strong>CaturLab memerlukan JavaScript.</strong> Aktifkan JavaScript untuk menganalisis PGN dengan Stockfish langsung di browser Anda.</div></noscript>
@@ -184,4 +185,5 @@
 <script src="./src/10-coach.js"></script>
 <script src="./src/11-menu.js"></script>
 <script src="./src/12-puzzle.js"></script>
+<script src="./src/13-voice.js"></script>
 </body></html>

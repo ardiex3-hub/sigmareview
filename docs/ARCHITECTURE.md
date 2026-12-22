@@ -28,8 +28,18 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (118 aturan), `choose` (pemilihan), `summarize` (kalimat penutup), `splitNote` (judul pendek + satu baris penjelas), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
 | `src/11-menu.js` | menu utama: buka/tutup panel di layar sempit, `aria-current` mengikuti bagian yang terlihat, tujuan tiap butir | menambah butir menu atau mengubah tujuannya |
 | `src/12-puzzle.js` | mode puzzle: `parseCsv` (membaca `puzzles.csv`), `prepare` (menormalkan baris: FEN sebelum langkah lawan → posisi giliran penyelesai), `fromApi` (bentuk `/api/puzzle/daily`), `buildPgn` (PGN ber-header `SetUp`/`FEN` untuk papan analisis), state papan, petunjuk, dan statistik lokal | menambah tema/petunjuk puzzle atau mengubah jembatan ke papan analisis |
+| `src/13-voice.js` | suara natural: `NaturalVoice` (status `none`/`idle`/`downloading`/`loading`/`ready`/`error`), `install`/`warm`/`speak`/`stop`/`forget`, pemecahan teks per kalimat, pemutaran audio, dan `boot()` yang menyuntik modul mesin hanya bila peramban punya OPFS | mengubah UX unduhan, antrean ucapan, atau fallback |
+| `src/14-voice-piper.mjs` | modul ES (bukan skrip klasik, jadi tidak ada di daftar `<script src>`): `TtsSession` dari `vendor/piper/`, `download`/`stored`/`remove` model `id_ID-news_tts-medium` | mengganti model suara atau menyetel path WASM |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
+
+Catatan suara natural: `index.html` memuat `<script type="importmap">` yang memetakan
+`onnxruntime-web` ke CDN jsDelivr, karena `vendor/piper/piper-tts-web.js` mengimpornya
+sebagai nama paket. `src/14-voice-piper.mjs` **tidak** ditautkan di `index.html`
+(harness jsdom akan menjalankannya sebagai skrip klasik dan gagal), jadi berkas itu
+disuntik oleh `NaturalVoice.boot()` hanya bila `navigator.storage.getDirectory` ada.
+Model suara 63 MB tidak pernah masuk repo — hanya diunduh lewat `download()` saat
+pengguna menekan tombol, lalu disimpan di OPFS.
 
 ## Kontrak data
 
