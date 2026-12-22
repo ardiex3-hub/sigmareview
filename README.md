@@ -39,7 +39,7 @@ Catatan:
 
 - **Coach bernama Maou**: kucing putih kartun yang menemani panel analisis dan menjelaskan tiap langkah dengan bahasa manusia.
 - **Menu navigasi**: Review, Latihan, Laporan, Impor, dan Panduan di kepala halaman — mendatar di layar lebar, panel lipat di ponsel.
-- **Catatan posisi yang banyak**: di bawah setiap langkah, Maou menulis sampai belasan catatan dari 86 aturan — materi, struktur pion, bidak ringan, benteng, raja, motif taktik, fase permainan, rencana, dan pelajaran dari langkah itu. Tidak ada angka atau notasi papan, jadi nyaman dibacakan suara.
+- **Catatan posisi yang banyak**: di bawah setiap langkah, Maou menulis sampai belasan catatan dari 118 aturan — materi, struktur pion, bidak ringan, benteng, raja, motif taktik, **apa yang berubah karena langkah itu**, **ancaman lawan yang sedang mengintai**, **perbandingan dengan langkah pilihan mesin**, peta petak lemah, dan satu kalimat ringkasan penutup. Tidak ada angka atau notasi papan, jadi nyaman dibacakan suara.
 - **Impor dari akun**: tulis username Lichess atau Chess.com, pilih satu dari 10 permainan terbaru, review langsung berjalan. Diambil langsung dari API publik sumbernya — tanpa akun, tanpa server perantara.
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
 - **Brilliant** memakai gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak) — dihitung dari selisih materi setelah langkah itu **dan** balasan terbaik lawan, sehingga tukar-menukar setara bukan korban. Asalkan nilainya tidak turun sampai "kurang akurat", langkah itu Brilliant meski bukan puncak mesin; korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal. Langkah buku tidak pernah diberi label ini.
@@ -98,7 +98,7 @@ src/06-branch.js    cabang percobaan sendiri
 src/07-view.js      navigasi langkah & tampilan
 src/08-training.js  mode latihan & motif taktik
 src/09-import.js    impor game dari Lichess / Chess.com
-src/10-coach.js     mesin catatan coach (86 aturan)
+src/10-coach.js     mesin catatan coach (118 aturan)
 src/11-menu.js      menu navigasi kepala halaman
 tests/              tes jsdom + uji browser Playwright
 tools/              build-openings.js, serve.js

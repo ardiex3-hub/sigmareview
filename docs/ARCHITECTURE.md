@@ -25,7 +25,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |
 | `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
 | `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
-| `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (86 aturan), `choose` (pemilihan), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
+| `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (118 aturan), `choose` (pemilihan), `summarize` (kalimat penutup), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
 | `src/11-menu.js` | menu utama: buka/tutup panel di layar sempit, `aria-current` mengikuti bagian yang terlihat, tujuan tiap butir | menambah butir menu atau mengubah tujuannya |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
@@ -138,7 +138,19 @@ dipegang:
 ## Catatan coach (mesin komentar)
 
 Panel coach bukan cuma satu kalimat nilai. `src/10-coach.js` menambahkan
-**86 aturan komentar** yang dibaca dari posisi, bukan dari templat acak.
+**118 aturan komentar** dalam **15 kategori** yang dibaca dari posisi dan dari
+langkah yang baru terjadi—bukan templat acak.
+
+Empat lapisan yang saling melengkapi:
+
+| Lapisan | Kategori | Isi |
+|---|---|---|
+| keadaan papan | materi, bidak, ringan, benteng, raja, taktik, fase, rencana, teknik, nilai, pelajaran | keunggulan materi, struktur pion, bidak buruk, keselamatan raja, motif taktik |
+| **apa yang berubah** | `sekarang` | garis yang baru terbuka, pion bebas yang lahir, penyerang raja yang bertambah, materi yang berpindah, tempo yang terbuang karena bidak sama melangkah dua kali — semuanya dibandingkan dengan posisi sebelum langkah |
+| **ancaman lawan** | `ancaman` | pemindai lokal: langkah skakmat, skak, atau tangkapan gratis yang bisa dilakukan lawan sekarang, beserta bidak dan zonanya |
+| **banding langkah** | `banding` | untuk langkah kurang akurat dan lebih buruk: apa yang mesin pilih (tangkapan, skak, pengembangan) dan mengapa urutannya lebih baik |
+| **peta petak** | `peta` | lubang pion yang tak bisa dijaga lagi, jumlah penyerang di sekitar raja, bidak yang belum aktif |
+| penutup | `nilai` | `ringkas`: satu kalimat keadaan papan di akhir daftar |
 
 **Aliran data**
 
@@ -161,6 +173,12 @@ Panel coach bukan cuma satu kalimat nilai. `src/10-coach.js` menambahkan
 
 - Fakta statis (rokade, sepasang gajah, jumlah bidak belum keluar) hanya
   dilaporkan **saat berubah** — dibandingkan dengan `facts` posisi sebelumnya.
+- Aturan yang **hanya** membaca keadaan (tidak menyentuh `ctx`) dideteksi
+  otomatis lewat `String(fn)`. Kalau aturan itu sudah berlaku juga di posisi
+  sebelum langkah, bobotnya diturunkan — jadi catatan yang muncul cenderung
+  yang **baru** berubah. Deteksi ini deterministik, tanpa riwayat global.
+- `ctx.pm` (langkah sebelumnya dari pihak yang sama) dipakai untuk mendeteksi
+  tempo yang terbuang.
 - Nasihat umum (angka mesin, tempo, bidak terburuk) muncul **berkala** (`rare`),
   bukan di setiap langkah.
 - Langkah buku pembukaan dibatasi 4 catatan; langkah yang mengakhiri permainan
@@ -174,9 +192,11 @@ melengkapi objek langkah yang kurang (`piece`/`color`) sebelum memanggil
 `motifs()` dari `src/08-training.js`. Kalau sesuatu gagal, panel tetap tampil
 tanpa blok catatan — tidak pernah melempar error ke UI.
 
-`tests/coach.test.js` (42 pemeriksaan) menguji isi katalog, kebenaran `facts`
+`tests/coach.test.js` (55 pemeriksaan) menguji isi katalog, kebenaran `facts`
 pada FEN buatan, kebersihan bahasa, keragaman aturan yang terpakai dalam satu
-permainan, larangan topik ganda, mode akhir permainan, dan integrasi tombol.
+permainan, larangan topik ganda, mode akhir permainan, integrasi tombol, serta
+tiap lapisan baru: perubahan garis/pion bebas, deteksi ancaman tangkapan dan
+skakmat, banding dengan langkah mesin, peta lubang, dan pendeteksi tempo.
 
 ## Menu utama
 
