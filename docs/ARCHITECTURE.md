@@ -16,6 +16,9 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `index.html` | kerangka DOM, meta, JSON-LD, skrip tema | hanya markup/meta baru |
 | `assets/app.css` | seluruh gaya | gaya baru |
 | `assets/maou.svg` | maskot Maou: kucing putih, SVG 96x96, tanpa rujukan jaringan | bentuk/ekspresi maskot berubah |
+| `assets/pieces/` | dua belas bidak Cburnett (GPLv2+), dipakai papan, latihan, dan ilustrasi hero | mengganti set bidak |
+| `vendor/chess-0.10.3.js` | chess.js 0.10.3 dari repo sendiri (BSD-2) — bukan CDN | memperbarui chess.js (uji ulang seluruh `src/`) |
+| `sw.js` | service worker: precache kerangka ±200 KB, network-first untuk navigasi/kerangka, cache-first untuk aset berat; hanya didaftarkan di HTTPS | mengubah strategi cache atau menaikkan `VERSI` setelah mengubah kerangka |
 | `src/01-ui.js` | helper DOM (`$`, `icon`), tema, `Sound` (sampel `assets/sfx/*.wav` lewat Web Audio dengan fallback sintetis), modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
 | `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
 | `src/03-board.js` | `drawBoard`, `describe`, `variation`, `coach`, `gameStats`, `gameReport`, `graph` | tampilan papan, narasi coach, isi laporan |
@@ -141,6 +144,29 @@ ketiga warna kotak), tangga ukuran teks dan radius naik berurutan, serta ada
 `:focus-visible`, `prefers-reduced-motion`, dan target sentuh. `tests/e2e/layout.spec.js`
 memeriksa luapan horizontal di 360/414/768/1280 px, ukuran target sentuh,
 cincin fokus, dan kepala halaman yang menempel.
+
+## Kinerja, protokol, dan service worker
+
+Rincian lengkap ada di [`docs/PERFORMANCE.md`](PERFORMANCE.md). Yang perlu
+diingat saat menambah fitur:
+
+- **Jangan menambah origin baru di jalur kritis.** `chess.js` dan bidak sengaja
+  disalin ke repo. Skrip pihak ketiga di `<head>` akan langsung menggagalkan
+  `tests/performance.test.js`.
+- **Anggaran byte dijaga tes:** jalur kritis ≤330 KB mentah / ≤120 KB gzip.
+  Berkas baru yang besar harus dimuat belakangan (seperti wasm mesin, puzzle,
+  buku pembukaan) atau tidak usah dibawa.
+- **Service worker** menyimpan kerangka di `KERANGKA`; kalau menambah berkas
+  kerangka, tambahkan juga ke daftar itu dan naikkan `VERSI`. Aset berat
+  (`*.wasm`, `*.wav`, `*.csv`, `*.txt`, `vendor/piper/`) tidak perlu didaftarkan
+  — polanya sudah menangkapnya.
+- **CSP** ada di `<meta>` `index.html`. Kalau butuh host baru (API, CDN model),
+  tambahkan ke direktif yang tepat (`connect-src` / `script-src` /
+  `img-src`) **dan** ke daftar wajib di tes, supaya kebijakannya tidak melebar
+  diam-diam.
+- **`preconnect`** hanya untuk origin yang benar-benar dipakai di jalur kritis.
+  Untuk yang situasional, tambahkan lewat JS saat dibutuhkan (contoh:
+  `sambungCdn()` di `src/13-voice.js`).
 
 ## Impor dari akun (Lichess / Chess.com)
 

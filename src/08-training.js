@@ -3,7 +3,7 @@ umpan balik, dan narasi coach bertahap. */
 
 'use strict';
 // Alur latihan memakai posisi dan evaluasi review, tanpa mengubah permainan asli.
-const pieceUrl=(c,t)=>`https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/${c+t.toUpperCase()}.svg`;
+const pieceUrl=(c,t)=>`./assets/pieces/${c+t.toUpperCase()}.svg`;
 const sideName=c=>c==='w'?'Putih':'Hitam';
 const prefix=p=>p.num+(p.turn==='w'?'. ':'... ');
 const modeBar=document.createElement('div');modeBar.className='switcher';modeBar.innerHTML=`<button type="button" id="reviewMode" aria-pressed="true">${icon('file')}Review game</button><button type="button" id="trainMode" aria-pressed="false">${icon('target')}Latih kesalahan</button>`;
