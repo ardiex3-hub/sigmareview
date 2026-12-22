@@ -38,8 +38,9 @@ Catatan:
 ## Fitur
 
 - **Coach bernama Maou**: kucing putih kartun yang menemani panel analisis dan menjelaskan tiap langkah dengan bahasa manusia.
-- **Menu navigasi**: Review, Latihan, Laporan, Impor, dan Panduan di kepala halaman — mendatar di layar lebar, panel lipat di ponsel.
+- **Menu navigasi**: Review, Puzzle, Latihan, Laporan, Impor, dan Panduan di kepala halaman — mendatar di layar lebar, panel lipat di ponsel.
 - **Catatan posisi yang ringkas**: di bawah setiap langkah, Maou menampilkan empat catatan pendek dari 118 aturan — masing-masing satu judul tebal yang bisa berdiri sendiri plus satu baris penjelas kecil — lalu satu baris ringkasan penutup. Sisanya (maksimal sepuluh) bisa dibuka dengan satu klik. Bahannya: materi, struktur pion, bidak ringan, benteng, raja, motif taktik, **apa yang berubah karena langkah itu**, **ancaman lawan yang sedang mengintai**, **perbandingan dengan langkah pilihan mesin**, dan peta petak lemah. Tidak ada angka atau notasi papan, jadi nyaman dibacakan suara.
+- **Mode puzzle taktik**: 9.000 puzzle dari basis data Lichess (CC0) disimpan lokal di `puzzles.csv`, bisa disaring per tema (72 tema) dan tingkat kesulitan (400–3300). Anda memainkan sisi penyerang, lawan menjawab sendiri, ada petunjuk dua tingkat, pengulangan, dan lihat jawaban. **Tidak ada coach di mode ini** — begitu puzzle selesai (atau jawabannya ditampilkan), tombol **Buka papan analisis** memuat seluruh langkahnya sebagai PGN ber-header FEN, jadi Stockfish, label langkah, dan Maou bekerja seperti review biasa. Tombol **Puzzle harian Lichess** mengambil puzzle hari ini langsung dari API publik lichess.org (butuh koneksi).
 - **Impor dari akun**: tulis username Lichess atau Chess.com, pilih satu dari 10 permainan terbaru, review langsung berjalan. Diambil langsung dari API publik sumbernya — tanpa akun, tanpa server perantara.
 - Label tiap langkah: Brilliant, Terbaik, Bagus, Kurang akurat, Kesalahan, Blunder
 - **Brilliant** memakai gagasan chess.com: langkah yang benar-benar menyerahkan materi (menteri, benteng, atau bidak) — dihitung dari selisih materi setelah langkah itu **dan** balasan terbaik lawan, sehingga tukar-menukar setara bukan korban. Asalkan nilainya tidak turun sampai "kurang akurat", langkah itu Brilliant meski bukan puncak mesin; korban yang memaksa skakmat selalu dihitung, termasuk bila itu satu-satunya langkah legal. Langkah buku tidak pernah diberi label ini.
@@ -100,6 +101,8 @@ src/08-training.js  mode latihan & motif taktik
 src/09-import.js    impor game dari Lichess / Chess.com
 src/10-coach.js     mesin catatan coach (118 aturan)
 src/11-menu.js      menu navigasi kepala halaman
+src/12-puzzle.js    mode puzzle Lichess (tanpa coach, jembatan ke analisis)
+puzzles.csv         9.000 puzzle taktik Lichess (CC0) — PuzzleId,FEN,Moves,Rating,Themes
 tests/              tes jsdom + uji browser Playwright
 tools/              build-openings.js, serve.js
 ```

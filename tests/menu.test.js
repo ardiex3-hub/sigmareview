@@ -21,11 +21,11 @@ const w = H.makeDom({});
   ok(!!trigger, 'ada tombol burger #menuBtn');
   ok(trigger && trigger.getAttribute('aria-controls') === 'siteMenu', 'tombol menunjuk ke nav (aria-controls)');
   ok(trigger && trigger.getAttribute('aria-expanded') === 'false', 'tombol mulai dalam keadaan tertutup');
-  ok(items.length === 5, 'lima butir menu', items.map(b => b.dataset.go).join(','));
+  ok(items.length === 6, 'enam butir menu', items.map(b => b.dataset.go).join(','));
   const labels = items.map(b => b.textContent.trim());
-  ok(JSON.stringify(labels) === JSON.stringify(['Review', 'Latihan', 'Laporan', 'Impor', 'Panduan']), 'label butir sesuai', labels.join(' | '));
+  ok(JSON.stringify(labels) === JSON.stringify(['Review', 'Puzzle', 'Latihan', 'Laporan', 'Impor', 'Panduan']), 'label butir sesuai', labels.join(' | '));
   ok(items.every(b => b.querySelector('svg.icon')), 'setiap butir punya ikon inline (bukan emoji/gambar jaringan)');
-  ok(names(items) === 5, 'tidak ada id ganda di dalam menu');
+  ok(names(items) === 6, 'tidak ada id ganda di dalam menu');
 
   function names(list) { return new Set(list.map(b => b.dataset.go)).size; }
 
@@ -61,6 +61,17 @@ const w = H.makeDom({});
   /* ---------- keadaan aktif ---------- */
   const active = () => items.filter(b => b.getAttribute('aria-current') === 'page').map(b => b.dataset.go);
   ok(JSON.stringify(active()) === JSON.stringify(['import']), 'butir Impor ditandai aktif di beranda', active().join(','));
+
+  /* ---------- puzzle: halaman sendiri, tanpa game ---------- */
+  items.find(b => b.dataset.go === 'puzzle').click();
+  await sleep(20);
+  ok(!$('puzzles').hidden, 'butir Puzzle membuka halaman puzzle');
+  ok($('home').hidden, 'beranda ditutup saat puzzle dibuka');
+  ok(JSON.stringify(active()) === JSON.stringify(['puzzle']), 'penanda aktif pindah ke Puzzle', active().join(','));
+  items.find(b => b.dataset.go === 'import').click();
+  await sleep(20);
+  ok($('puzzles').hidden && !$('home').hidden, 'butir Impor menutup halaman puzzle');
+
   w.eval(`show('result')`);
   await sleep(20);
   ok(JSON.stringify(active()) === JSON.stringify(['review']), 'penanda pindah ke Review saat halaman hasil tampil', active().join(','));

@@ -68,7 +68,8 @@ const SiteMenu=(()=>{
 
   /* --- keadaan halaman --- */
   function state(){
-    const box=$('training'),result=$('result');
+    const box=$('training'),result=$('result'),puzzle=$('puzzles');
+    if(puzzle&&!puzzle.hidden)return 'puzzle';
     if(box&&!box.hidden)return 'train';
     if(result&&!result.hidden)return 'review';
     return 'import';
@@ -85,6 +86,10 @@ const SiteMenu=(()=>{
     const box=$('training');
     if(box)box.hidden=true;
   }
+  function leavePuzzle(){
+    const box=$('puzzles');
+    if(box)box.hidden=true;
+  }
 
   /* --- tujuan tiap butir --- */
   function go(target){
@@ -95,7 +100,15 @@ const SiteMenu=(()=>{
       sync();
       return;
     }
+    if(target==='puzzle'){
+      leaveTraining();
+      if(window.Puzzle&&typeof window.Puzzle.open==='function')window.Puzzle.open();
+      else hint('Mode puzzle tidak tersedia di halaman ini.');
+      sync();
+      return;
+    }
     if(target==='train'){
+      leavePuzzle();
       if(!hasGame()){
         hint('Analisis satu game dulu — setelah itu menu Latihan bisa dibuka.');
         leaveTraining();show('home');
@@ -108,6 +121,7 @@ const SiteMenu=(()=>{
       return;
     }
     if(target==='report'||target==='review'){
+      leavePuzzle();
       if(!hasGame()){
         hint('Belum ada game yang direview. Tempel PGN, lalu tekan Review game.');
         leaveTraining();show('home');
@@ -120,7 +134,7 @@ const SiteMenu=(()=>{
       return;
     }
     /* impor: kembali ke beranda dan siapkan kolom PGN */
-    leaveTraining();show('home');
+    leaveTraining();leavePuzzle();show('home');
     const field=$('pgn');
     if(field)setTimeout(()=>{
       if(field.focus)field.focus({preventScroll:true});
@@ -138,7 +152,7 @@ const SiteMenu=(()=>{
   /* keadaan aktif mengikuti bagian yang benar-benar terlihat */
   if(typeof MutationObserver==='function'){
     const mo=new MutationObserver(sync);
-    for(const id of ['home','result','training']){
+    for(const id of ['home','result','training','puzzles']){
       const el=$(id);
       if(el)mo.observe(el,{attributes:true,attributeFilter:['hidden']});
     }

@@ -40,7 +40,7 @@
 </head>
 <body>
 <noscript><div style="width:min(1080px,91%);margin:16px auto 0;padding:14px 18px;border:1px solid #dce6e3;border-radius:12px;background:#e7f8f1;color:#142c2b;font:14px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Arial,sans-serif"><strong>CaturLab memerlukan JavaScript.</strong> Aktifkan JavaScript untuk menganalisis PGN dengan Stockfish langsung di browser Anda.</div></noscript>
-<header><div class="brand"><span class="logo"><img src="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/bN.svg" alt=""></span><span>Catur<b>Lab</b></span></div><nav id="siteMenu" class="siteMenu" aria-label="Menu utama"><button type="button" data-go="review"><i data-i="cpu"></i>Review</button><button type="button" data-go="train"><i data-i="target"></i>Latihan</button><button type="button" data-go="report"><i data-i="file"></i>Laporan</button><button type="button" data-go="import"><i data-i="cloud"></i>Impor</button><button type="button" data-go="guide"><i data-i="book"></i>Panduan</button></nav><div class="tools"><button id="menuBtn" type="button" aria-expanded="false" aria-controls="siteMenu" aria-label="Menu" title="Menu"><i data-i="menu"></i></button><button id="help"><i data-i="book"></i>Panduan</button><span class="divider"></span><button id="sound" aria-label="Suara" aria-pressed="true"></button><button id="theme" aria-label="Ganti tema"></button></div></header>
+<header><div class="brand"><span class="logo"><img src="https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/cburnett/bN.svg" alt=""></span><span>Catur<b>Lab</b></span></div><nav id="siteMenu" class="siteMenu" aria-label="Menu utama"><button type="button" data-go="review"><i data-i="cpu"></i>Review</button><button type="button" data-go="puzzle"><i data-i="grid"></i>Puzzle</button><button type="button" data-go="train"><i data-i="target"></i>Latihan</button><button type="button" data-go="report"><i data-i="file"></i>Laporan</button><button type="button" data-go="import"><i data-i="cloud"></i>Impor</button><button type="button" data-go="guide"><i data-i="book"></i>Panduan</button></nav><div class="tools"><button id="menuBtn" type="button" aria-expanded="false" aria-controls="siteMenu" aria-label="Menu" title="Menu"><i data-i="menu"></i></button><button id="help"><i data-i="book"></i>Panduan</button><span class="divider"></span><button id="sound" aria-label="Suara" aria-pressed="true"></button><button id="theme" aria-label="Ganti tema"></button></div></header>
 <main>
 <section id="home">
 <div class="intro">
@@ -130,6 +130,43 @@
 </div></div></div>
 <div id="report" class="panel stage" hidden><div class="titleicon"><i data-i="target"></i></div><h2>Latihan selesai</h2><p id="reportText"></p><div id="metrics"></div><div id="attemptList"></div><button id="redo" class="primary">Latih yang belum dikuasai</button><button id="again" class="secondary">Ulangi semua</button><button id="newSession" class="link">Pilih sisi lagi</button></div>
 </section>
+<section id="puzzles" hidden>
+<div class="between sessionHead"><span class="engine"><i data-i="grid"></i>Puzzle Lichess</span><span class="muted" id="pzBank">memuat basis data…</span></div>
+<div class="panel pzSetup">
+<div class="between"><h2>Latihan taktik</h2><span class="muted">tanpa coach · bisa dibuka di papan analisis</span></div>
+<p class="pzLead">Puzzle dari basis data lichess.org (CC0). Anda memainkan sisi penyerang, lawan menjawab sendiri. Selesai atau menyerah, seluruh langkahnya bisa dibuka di papan analisis lengkap dengan Stockfish.</p>
+<div class="pzFilters">
+<label class="pzField"><span>Tema</span><select id="pzTheme"><option value="all">Semua tema</option></select></label>
+<label class="pzField"><span>Kesulitan</span><select id="pzBand"></select></label>
+</div>
+<div class="pzActions"><button class="primary" id="pzStart">Mulai puzzle <i data-i="right"></i></button><button class="secondary" id="pzDaily"><i data-i="cloud"></i>Puzzle harian Lichess</button></div>
+<div class="pzStats" id="pzStats"></div>
+</div>
+<div class="reviewGrid pzGrid">
+<div class="panel arena">
+<div class="between"><strong id="pzTurn">Pilih tema lalu mulai</strong><button id="pzFlip" title="Putar papan" aria-label="Putar papan"><i data-i="flip"></i></button></div>
+<div id="pzBoard" class="board" role="group" aria-label="Papan puzzle: pilih bidak lalu petak tujuan."></div>
+<div class="between boardFoot"><span id="pzWho"></span><span id="pzStep"></span></div>
+<div id="pzPromo" class="pzPromo" hidden></div>
+</div>
+<div class="panel lesson">
+<div class="between"><strong id="pzTitle">Belum ada puzzle</strong><span class="muted" id="pzRating"></span></div>
+<div class="track"><div id="pzTrack"></div></div>
+<p class="pzNote">Tidak ada komentar Maou di mode puzzle. Kalau sudah selesai, buka papan analisis untuk melihat penilaian Stockfish dan catatannya.</p>
+<div id="pzMsg" aria-live="polite"></div>
+<div class="exerciseActions"><button id="pzHintBtn" class="secondary">Petunjuk</button><button id="pzAnswer" class="secondary">Lihat jawaban</button></div>
+<button id="pzRetry" class="link"><i data-i="flip"></i>Ulangi dari awal</button>
+<button id="pzSkip" class="link">Lewati puzzle <i data-i="next"></i></button>
+<div id="pzDone" hidden>
+<h2 id="pzDoneTitle"></h2>
+<p id="pzDoneMeta"></p>
+<button id="pzAnalyse" class="primary">Buka papan analisis <i data-i="right"></i></button>
+<button id="pzNext" class="secondary">Puzzle berikutnya <i data-i="next"></i></button>
+<button id="pzAgain" class="link">Ulangi puzzle ini</button>
+</div>
+</div>
+</div>
+</section>
 </main>
 <dialog id="promo"><div class="between"><h2>Promosikan pion</h2><button aria-label="Batal" id="cancelPromo"><i data-i="x"></i></button></div><div id="promoOptions"></div></dialog>
 
@@ -146,4 +183,5 @@
 <script src="./src/09-import.js"></script>
 <script src="./src/10-coach.js"></script>
 <script src="./src/11-menu.js"></script>
+<script src="./src/12-puzzle.js"></script>
 </body></html>
