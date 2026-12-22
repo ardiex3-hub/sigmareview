@@ -152,14 +152,34 @@ setTimeout(() => {
   const idsOf = html => [...html.matchAll(/data-note="([^"]+)"/g)].map(m => m[1]);
   const call = (a, b, m, extra) => lib.notes({ m, a, b, lb: 1, theory: false, ...(extra || {}) });
 
-  /* ringkasan selalu menutup daftar */
-  const ringkasLast = [];
+  /* ringkasan selalu menutup panel, terpisah dari daftar catatan */
+  const ringkasLast = [], ringkasLong = [];
   for (let i = 0; i < game.moves.length; i++) {
-    const ids = idsOf(lib.notes(ctxFor(i)).html);
-    if (ids[ids.length - 1] !== 'ringkas') ringkasLast.push(i);
+    const html = lib.notes(ctxFor(i)).html;
+    const sum = (html.match(/<p class="maouSum">([^<]*)<\/p>/) || [])[1] || '';
+    if (!/^Ringkasnya: .+/.test(sum)) ringkasLast.push(i);
+    if (sum.length > 80) ringkasLong.push(sum);
+    if (idsOf(html).includes('ringkas')) ringkasLast.push('li:' + i);
     if (ringkasLast.length > 3) break;
   }
   ok(ringkasLast.length === 0, 'setiap langkah ditutup satu kalimat ringkasan', ringkasLast);
+  ok(ringkasLong.length === 0, 'ringkasan tetap satu tarikan napas', ringkasLong.slice(0, 3));
+
+  /* catatan harus pendek: judul singkat, penjelas satu baris */
+  const noHead = [], longHead = [], longRest = [];
+  for (let i = 0; i < game.moves.length; i++) {
+    const html = lib.notes(ctxFor(i)).html;
+    const re = /<span class="maouNoteHead">([^<]*)<\/span>(?:<span class="maouNoteRest">([^<]*)<\/span>)?/g;
+    for (const m of html.matchAll(re)) {
+      const head = m[1] || '', rest = m[2] || '';
+      if (!head.trim()) noHead.push(i);
+      if (head.length > 70) longHead.push(head);
+      if (rest.length > 90) longRest.push(rest);
+    }
+  }
+  ok(noHead.length === 0, 'setiap catatan punya judul yang bisa berdiri sendiri', noHead.slice(0, 3));
+  ok(longHead.length === 0, 'judul catatan pendek', longHead.slice(0, 3));
+  ok(longRest.length === 0, 'penjelas catatan tidak lebih dari satu baris', longRest.slice(0, 3));
 
   /* apa yang berubah: membuka garis */
   /* pion menangkap ke samping: garis yang ditinggalkannya menjadi terbuka */
@@ -201,7 +221,7 @@ setTimeout(() => {
     { color: 'w', from: 'e4', to: 'f3', piece: 'b' },
     { lb: 3 });
   ok(idsOf(cmp.html).includes('band-miss-capture'), 'perbandingan menyebut tangkapan yang dilewatkan', idsOf(cmp.html));
-  ok(/menangkap bidak/.test(cmp.html), 'perbandingan menjelaskan isi langkah mesin');
+  ok(/Mesin menangkap lebih dulu/.test(cmp.html), 'perbandingan menjelaskan isi langkah mesin');
 
   /* peta: lubang pion di dekat raja */
   const holeFacts = lib.facts('6k1/8/8/8/8/5P2/6P1/6K1 w - - 0 30');
