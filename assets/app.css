@@ -624,6 +624,18 @@ footer{width:min(1120px,90%);border-top:1px solid var(--hairline);padding:24px 0
 footer button{font-size:12px;font-weight:500;color:var(--sub);padding:4px 2px;border-radius:8px}
 footer button:hover{color:var(--text);background:none}
 
+/* --- soundtrack: tombol ♪ (hanya muncul bila ada trek) ------------------- */
+#music{width:40px;height:40px;padding:0;border:1px solid var(--hairline);background:var(--paper);
+ border-radius:50%;color:var(--text);transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+#music:hover{background:var(--soft);border-color:var(--line)}
+#music[aria-pressed=true]{background:var(--text);color:var(--paper);border-color:var(--text)}
+#music[aria-pressed=true]:hover{background:var(--text);color:var(--paper)}
+/* denyut kecil sebagai penanda sedang berbunyi, tanpa ikon berkedip */
+@media (prefers-reduced-motion:no-preference){
+ #music[aria-pressed=true] .icon{animation:denyut 2.6s var(--ease) infinite}
+}
+@keyframes denyut{0%,100%{opacity:1}50%{opacity:.55}}
+
 /* --- galat mesin: pesan + jalan keluar ---------------------------------- */
 #error{color:var(--danger);font-size:13.5px;line-height:1.6}
 #error #retryEngine{margin-left:8px;padding:7px 14px;border:1px solid var(--line);border-radius:var(--r-pill);
@@ -635,7 +647,7 @@ html{scrollbar-color:var(--line) transparent}
 #moves::-webkit-scrollbar{width:8px}
 #moves::-webkit-scrollbar-thumb{background:var(--line);border:2px solid transparent;background-clip:content-box;border-radius:var(--r-pill)}
 @media (pointer:coarse){
- #theme,#sound{width:44px;height:44px}
+ #theme,#sound,#music{width:44px;height:44px}
  .controls button{width:42px;height:42px}
  .ttsToggle{min-height:36px}
 }

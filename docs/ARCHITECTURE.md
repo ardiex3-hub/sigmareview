@@ -18,6 +18,9 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `assets/maou.svg` | maskot Maou: kucing putih, SVG 96x96, tanpa rujukan jaringan | bentuk/ekspresi maskot berubah |
 | `assets/pieces/` | dua belas bidak Cburnett (GPLv2+), dipakai papan, latihan, dan ilustrasi hero | mengganti set bidak |
 | `vendor/chess-0.10.3.js` | chess.js 0.10.3 dari repo sendiri (BSD-2) — bukan CDN | memperbarui chess.js (uji ulang seluruh `src/`) |
+| `src/15-music.js` | soundtrack latar: membaca `assets/music/manifest.json`, menambah tombol ♪ on/off, memutar trek berurutan dengan pudar volume; **dorman** saat manifest kosong (tanpa tombol, tanpa `<audio>`) | mengubah UX pemutar musik |
+| `assets/music/` | tempat pemilik repo menaruh MP3 + `manifest.json` hasil `tools/build-music.js` | menambah/mengganti trek |
+| `tools/build-music.js` | pemindai folder musik: memeriksa header audio, mengurutkan nama secara alami, menggabungkan `kredit.json`, menulis manifest (`--check` untuk CI) | mengubah aturan validasi atau format manifest |
 | `sw.js` | service worker: precache kerangka ±200 KB, network-first untuk navigasi/kerangka, cache-first untuk aset berat; hanya didaftarkan di HTTPS | mengubah strategi cache atau menaikkan `VERSI` setelah mengubah kerangka |
 | `src/01-ui.js` | helper DOM (`$`, `icon`), tema, `Sound` (sampel `assets/sfx/*.wav` lewat Web Audio dengan fallback sintetis), modal, TTS wrapper, state awal | helper UI umum, modal, preferensi tersimpan |
 | `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
@@ -160,6 +163,9 @@ diingat saat menambah fitur:
   kerangka, tambahkan juga ke daftar itu dan naikkan `VERSI`. Aset berat
   (`*.wasm`, `*.wav`, `*.csv`, `*.txt`, `vendor/piper/`) tidak perlu didaftarkan
   — polanya sudah menangkapnya.
+- **MP3 soundtrack tidak ikut precache**: pola `BERAT` di `sw.js` sudah mencakup
+  `*.mp3`, jadi trek hanya disimpan saat benar-benar diputar. Manifest-nya kecil
+  dan ikut precache supaya daftar trek tetap terbaca saat luring.
 - **CSP** ada di `<meta>` `index.html`. Kalau butuh host baru (API, CDN model),
   tambahkan ke direktif yang tepat (`connect-src` / `script-src` /
   `img-src`) **dan** ke daftar wajib di tes, supaya kebijakannya tidak melebar

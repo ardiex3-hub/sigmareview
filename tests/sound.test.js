@@ -136,7 +136,7 @@ const tick = ms => new Promise(r => setTimeout(r, ms));
   const ctx = { created: 0, started: [], sources: [], decoded: 0, raw: 0, osc: 0 };
   const asked = [];
   const fetchStub = url => {
-    asked.push(url);
+    if (/assets\/sfx\//.test(url)) asked.push(url);
     if (/wrong\.wav$/.test(url)) return Promise.resolve({ ok: false, status: 404 });
     return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(2048)) });
   };
@@ -152,7 +152,7 @@ const tick = ms => new Promise(r => setTimeout(r, ms));
   w.eval('Sound.warm()');
   const ready = await w.eval('Sound.__test.load()');
   ok(ready === 7, 'tujuh dari delapan berkas berhasil dimuat', ready);
-  ok(asked.length === 8, 'kedelapan berkas diminta sekali', asked.length);
+  ok(asked.length === 8, 'kedelapan berkas bunyi diminta sekali', asked.length);
   ok(asked.every(u => /^\.\/assets\/sfx\/[a-z]+\.wav$/.test(u)), 'URL menunjuk ke assets/sfx', asked.slice(0, 2));
   ok(ctx.decoded === 7, 'setiap berkas di-decode sekali', ctx.decoded);
 

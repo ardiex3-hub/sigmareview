@@ -74,12 +74,36 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
 - Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
+- **Soundtrack latar opsional**: taruh MP3 di `assets/music/`, jalankan `npm run musik`, lalu tombol ♪ on/off muncul di kepala halaman (tidak pernah autoplay, tidak diunduh sebelum dinyalakan)
 - Analisis **live** dengan Stockfish pada posisi yang sedang dilihat: kedalaman dan NPS berjalan, satu panah rekomendasi engine, dan label langkah ikut diperbarui (ditandai `live`) bila evaluasinya berbeda dari analisa awal
 - **Cabang percobaan**: klik bidak lalu petak tujuan untuk mencoba langkah sendiri, terpisah dari game asli — laporan dan statistik tetap milik game asli
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis
 - Tema terang atau gelap
+
+## Soundtrack latar (opsional)
+
+Folder **`assets/music/`** sudah disiapkan untuk musik latar. Saat ini kosong, jadi
+situs belum menampilkan tombol musik dan tidak memuat audio apa pun. Cara
+menaruh berkas, format, ukuran, dan syarat lisensinya ada di
+[`assets/music/README.md`](assets/music/README.md).
+
+Alurnya:
+
+1. Taruh berkas `.mp3` (atau `.m4a`/`.ogg`) di `assets/music/`, diawali nomor
+   supaya urutan putarnya jelas.
+2. Jalankan `npm run musik` — perintah itu memeriksa setiap berkas benar-benar
+   audio (header, ukuran), lalu menulis `assets/music/manifest.json`.
+3. Tombol **♪** muncul sendiri di kepala halaman, di samping tombol suara bidak:
+   on/off satu ketukan, trek bergiliran, pilihan diingat peramban, volume pelan
+   (~30%) dengan naik-turun halus. Musik **tidak pernah** berbunyi otomatis —
+   peramban memblokirnya, dan tiba-tiba bersuara memang tidak sopan.
+
+Audio hanya diunduh saat tombol dinyalakan pertama kali (`preload="none"`), dan
+MP3 tidak pernah masuk precache service worker — pengunjung yang tidak memakai
+musik tidak membayar satu byte pun. Kredit trek (dari `kredit.json` di folder
+yang sama) otomatis muncul di modal **Kredit & lisensi**.
 
 ## Kapan sebuah langkah disebut Brilliant
 
@@ -133,6 +157,7 @@ src/14-voice-piper.mjs  jembatan modul ES ke mesin Piper (dimuat runtime)
 vendor/piper/       pustaka piper-tts-web (MIT) + catatan patch di NOTICE.md
 vendor/chess-0.10.3.js  chess.js dari repo sendiri (BSD-2), bukan CDN
 assets/pieces/      dua belas bidak Cburnett (GPLv2+, ±12 KB) — tanpa CDN
+assets/music/       soundtrack latar: taruh MP3 di sini + manifest.json (npm run musik)
 sw.js               service worker: kunjungan kedua instan, tetap terbuka saat luring
 puzzles.csv         9.000 puzzle taktik Lichess (CC0) — PuzzleId,FEN,Moves,Rating,Themes
 tests/              tes jsdom + uji browser Playwright
@@ -145,6 +170,7 @@ tools/              build-openings.js, serve.js
 npm install          # dependensi tes saja (jsdom, chess.js, Playwright)
 npm test             # 240+ pemeriksaan di jsdom, tanpa jaringan
 npm run serve        # http://127.0.0.1:4173 untuk mencoba di browser
+npm run musik        # pindai assets/music/*.mp3 -> manifest soundtrack
 npm run test:e2e     # Chromium sungguhan + Stockfish WASM (butuh `npx playwright install chromium`)
 ```
 

@@ -47,6 +47,7 @@ const KERANGKA = [
   './assets/pieces/bR.svg',
   './assets/pieces/bQ.svg',
   './assets/pieces/bK.svg',
+  './assets/music/manifest.json',
   './assets/maou.svg',
   './favicon.svg'
 ];
