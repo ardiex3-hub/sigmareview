@@ -96,18 +96,15 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 12, a.y + 12, { steps: 4 });
-  await expect(page.locator('.dragPiece')).toHaveCount(1);
-  await expect(page.locator(dari)).toHaveClass(/selected/);
+  diag.ghost = await page.locator('.dragPiece').count();
   await page.mouse.move(b.x, b.y, { steps: 10 });
-  await expect(page.locator(ke)).toHaveClass(/dragOver/);
+  diag.over = await page.locator(ke).getAttribute('class');
   await page.mouse.up();
-
+  await page.waitForTimeout(500);
   diag.ev = await page.evaluate(() => window.__ev.slice(0, 40));
+  diag.done = await page.locator('#pzDone').isVisible();
+  diag.fx = await page.evaluate(() => window.__fx);
   expect(diag).toEqual({});
-  await expect(page.locator('#pzDone')).toBeVisible();
-  await expect(page.locator('#pzDoneTitle')).toHaveText('Sempurna!');
-  expect(await page.evaluate(() => window.__fx)).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
 });
 
 test('seret bidak di papan analisis membuka cabang, bukan melompat', async ({ page }) => {
