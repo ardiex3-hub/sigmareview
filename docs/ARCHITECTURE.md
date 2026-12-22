@@ -27,6 +27,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
 | `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (118 aturan), `choose` (pemilihan), `summarize` (kalimat penutup), `splitNote` (judul pendek + satu baris penjelas), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
 | `src/11-menu.js` | menu utama: buka/tutup panel di layar sempit, `aria-current` mengikuti bagian yang terlihat, tujuan tiap butir | menambah butir menu atau mengubah tujuannya |
+| `src/12-puzzle.js` | mode puzzle: `parseCsv` (membaca `puzzles.csv`), `prepare` (menormalkan baris: FEN sebelum langkah lawan → posisi giliran penyelesai), `fromApi` (bentuk `/api/puzzle/daily`), `buildPgn` (PGN ber-header `SetUp`/`FEN` untuk papan analisis), state papan, petunjuk, dan statistik lokal | menambah tema/petunjuk puzzle atau mengubah jembatan ke papan analisis |
 
 Urutan itu **penting**: `01-ui.js` mendefinisikan `moves`, `positions`, `players`, `BOOK`; berkas lain memakainya saat runtime, jadi letaknya harus setelahnya.
 
