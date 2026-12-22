@@ -6,20 +6,94 @@ if(!c.load_pgn(text,{sloppy:true}))throw Error('PGN tidak valid. Salin satu perm
 function add(){let fen=c.fen();const layout=fen.split(' ')[0];if((layout.match(/k/g)||[]).length!==1||(layout.match(/K/g)||[]).length!==1)throw Error('Posisi tidak sah: kedua raja harus ada.');positions.push({fen,turn:c.turn(),num:+fen.split(' ')[5],mat:material(fen),draw:c.in_draw(),mate:c.in_checkmate()})}
 add();for(const m of moves){c.move(m);add()}}
 function endWorker(){clearTimeout(timeout);if(worker)worker.terminate();worker=null}
-function fail(message){endWorker();show('home');err.textContent=message;err.scrollIntoView({block:'nearest'})}
+function rerun(){err.textContent='';const f=$('form');
+ if(typeof f.requestSubmit==='function')f.requestSubmit();else f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}
+/* retry=true hanya untuk kegagalan mesin: pengguna tidak boleh tertinggal di
+   pesan galat tanpa jalan keluar. Galat PGN tidak diberi tombol itu. */
+function fail(message,retry){endWorker();show('home');err.textContent=message;
+ if(retry){const b=document.createElement('button');b.type='button';b.id='retryEngine';b.textContent='Coba lagi';
+  b.onclick=rerun;err.append(' ',b)}
+ err.scrollIntoView({block:'nearest'})}
 $('cancel').onclick=()=>{endWorker();show('home')};
 $('form').onsubmit=e=>{e.preventDefault();if(!http||worker)return;err.textContent='';try{parse()}catch(ex){fail(ex.message);return}show('progress');$('bar').max=positions.length;$('bar').value=0;$('status').textContent='Menyiapkan Stockfish…';$('detail').textContent='Stockfish 19 Lite · Depth '+depth;
-analyse(positions,index=>{$('bar').value=index;$('status').textContent='Menganalisis permainan…';$('detail').textContent=`Posisi ${index+1} dari ${positions.length} · Depth ${depth}`},()=>{$('bar').value=positions.length;finish();prepareTraining()},fail)};
+analyse(positions,index=>{$('bar').value=index;$('status').textContent='Menganalisis permainan…';$('detail').textContent=`Posisi ${index+1} dari ${positions.length} · Depth ${depth}`},()=>{$('bar').value=positions.length;finish();prepareTraining()},m=>fail(m,true))};
+/* Batas waktu mesin. Diekspos ke window supaya tes bisa memperpendeknya. */
+const ENGINE_LIMITS={retry:20000,idle:25000,total:90000,search:180000};
+window.ENGINE_LIMITS=window.ENGINE_LIMITS||ENGINE_LIMITS;
+/* Analisis berjalan di Web Worker. Tiga hal dijaga di sini:
+   (1) berkas mesin yang hilang atau terblokir dilaporkan dengan sebab yang
+       jelas — satu permintaan HEAD ke wasm memberi tahu kode HTTP-nya;
+   (2) worker yang sama sekali tidak bersuara dicoba ulang sekali sebelum
+       menyerah, jadi gangguan jaringan sesaat tidak memaksa pengguna memuat
+       ulang halaman;
+   (3) batas waktunya "idle", bukan satu angka mati: selama mesin masih
+       mengirim apa pun, hitungannya diperpanjang sampai batas total. */
 function analyse(batch,progress,complete,onError){
- const hint=' Pastikan stockfish-19-lite-single.js dan stockfish-19-lite-single.wasm versi 19.0.1 sejajar dengan index.html dan dapat dimuat melalui HTTP(S).';
- try{if(typeof WebAssembly==='undefined')throw Error('WebAssembly tidak didukung di browser ini.');worker=new Worker('stockfish-19-lite-single.js')}catch(ex){onError('Stockfish gagal dimuat: '+ex.message+hint);return}
- let index=-1,latest=null;const w=worker;
- function abort(reason){if(worker!==w)return;endWorker();onError('Stockfish gagal: '+reason+hint)}
- w.onerror=e=>abort(e.message||'Worker tidak dapat dimuat. Periksa jaringan, izin worker, dan jalur berkas.');w.onmessageerror=()=>abort('Pesan Web Worker tidak dapat dibaca.');
- function search(){clearTimeout(timeout);index++;if(index===batch.length){endWorker();complete();return}latest=null;progress(index);timeout=setTimeout(()=>abort('Tidak ada bestmove dalam 180 detik. Coba kedalaman lebih rendah.'),180000);w.postMessage('position fen '+batch[index].fen);w.postMessage('go depth '+depth)}
- w.onmessage=e=>{for(let line of String(e.data).split('\n')){if(w!==worker)return;line=line.trim();if(/^(?:abort|failed|error|exception)|wasm.*failed/i.test(line)){abort(line);return}if(index<0){if(line==='uciok')search();continue}
- const p=batch[index],s=sign(p.turn);if(/^info /.test(line)&&!/(lowerbound|upperbound)/.test(line)){let a=line.match(/\bscore (cp|mate) (-?\d+)\b.*?\bpv\s+(.+)/);if(a){let n=+a[2],mate=a[1]==='mate';latest={cp:s*(mate?(Math.sign(n)||-1)*(10000-Math.abs(n)*10):n),distance:mate?s*n:null,pv:a[3].trim().split(/\s+/)}}}
- if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){abort('Skor atau PV tidak diterima untuk posisi '+(index+1)+'.');return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}}};timeout=setTimeout(()=>abort('Tidak menerima uciok dalam 25 detik. Pengunduhan mesin atau inisialisasi WASM mungkin terhenti.'),25000);w.postMessage('uci')
+ const ENGINE='stockfish-19-lite-single.js',WASM='stockfish-19-lite-single.wasm';
+ const L=window.ENGINE_LIMITS;
+ const hint=' Pastikan '+ENGINE+' dan '+WASM+' berada di folder yang sama dengan index.html dan dapat dimuat lewat HTTP(S).';
+ if(typeof WebAssembly==='undefined'){onError('Stockfish gagal: WebAssembly tidak didukung di browser ini.');return}
+ let index=-1,latest=null,started=0,lastHit=0,lastLine='',tries=0,probe='',done=false;
+ /* Pemeriksaan berkas berjalan di latar dan tidak memblokir apa pun: kalau
+    jaringan sedang aneh, worker tetap dicoba. Hasilnya hanya dipakai untuk
+    menjelaskan kegagalan, bukan untuk menebak sebelum mencoba. */
+ if(typeof fetch==='function'){
+  const ctl=typeof AbortController==='function'?new AbortController():null;
+  const guard=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},8000);
+  fetch(WASM,{method:'HEAD',cache:'no-store',signal:ctl?ctl.signal:undefined})
+   .then(r=>{clearTimeout(guard);if(!r.ok)probe=WASM+' menjawab HTTP '+r.status})
+   .catch(e=>{clearTimeout(guard);probe=WASM+' tidak dapat dijangkau'+(e&&e.message?' ('+e.message+')':'')});
+ }
+ function start(){
+  tries++;
+  try{worker=new Worker(ENGINE)}catch(ex){done=true;onError('Stockfish gagal dimuat: '+ex.message+hint);return}
+  const w=worker;index=-1;latest=null;started=Date.now();lastHit=0;lastLine='';
+  function stop(reason){
+   if(done||worker!==w)return;
+   done=true;clearTimeout(timeout);endWorker();
+   onError('Stockfish gagal: '+reason+(probe?' — '+probe:'')+'.'+hint);
+  }
+  function retry(){
+   if(done||worker!==w)return;
+   clearTimeout(timeout);try{w.terminate()}catch(e){}if(worker===w)worker=null;
+   if($('status'))$('status').textContent='Memuat ulang Stockfish…';
+   setTimeout(start,0);
+  }
+  function search(){index++;if(index===batch.length){done=true;clearTimeout(timeout);endWorker();complete();return}latest=null;progress(index);w.postMessage('position fen '+batch[index].fen);w.postMessage('go depth '+depth)}
+  /* Satu pengawas untuk dua fase — menunggu uciok dan menunggu bestmove. */
+  function watch(){
+   clearTimeout(timeout);
+   /* Denyut pengawas mengikuti batas idle: cukup rapat untuk jaringan cepat,
+      cukup jarang supaya tidak membebani halaman saat batasnya 25 detik. */
+   const step=Math.max(10,Math.min(250,L.idle/4));
+   timeout=setTimeout(function tick(){
+    if(done||worker!==w)return;
+    const now=Date.now(),quiet=now-(lastHit||started),total=now-started;
+    if(index>=0){
+     if(quiet<L.search){timeout=setTimeout(tick,step);return}
+     stop('tidak ada bestmove dalam '+Math.round(L.search/1000)+' detik. Coba kedalaman lebih rendah');
+     return;
+    }
+    if(!lastHit&&total>=L.retry&&tries<2){retry();return}
+    if(quiet<L.idle&&total<L.total){timeout=setTimeout(tick,step);return}
+    stop(!lastHit
+     ?'mesin tidak mengirim satu pun pesan dalam '+Math.round(total/1000)+' detik, kemungkinan pengunduhan WASM terhenti'
+     :'tidak ada kabar selama '+Math.round(quiet/1000)+' detik (pesan terakhir: “'+String(lastLine).slice(0,60)+'”)');
+   },step);
+  }
+  w.onerror=e=>stop((e&&e.message)||'worker berhenti sebelum siap');
+  w.onmessageerror=()=>stop('pesan Web Worker tidak dapat dibaca');
+  w.onmessage=e=>{for(let line of String(e.data).split('\n')){
+   if(w!==worker)return;line=line.trim();if(!line)continue;
+   lastHit=Date.now();lastLine=line;
+   if(/^(?:abort|failed|error|exception)|wasm.*failed/i.test(line)){stop(line);return}
+   if(index<0){if(line==='uciok')search();continue}
+   const p=batch[index],s=sign(p.turn);if(/^info /.test(line)&&!/(lowerbound|upperbound)/.test(line)){let a=line.match(/\bscore (cp|mate) (-?\d+)\b.*?\bpv\s+(.+)/);if(a){let n=+a[2],mate=a[1]==='mate';latest={cp:s*(mate?(Math.sign(n)||-1)*(10000-Math.abs(n)*10):n),distance:mate?s*n:null,pv:a[3].trim().split(/\s+/)}}}
+   if(line.startsWith('bestmove ')){if(p.mate)latest={cp:-s*10000,distance:0,pv:[]};else if(p.draw)latest={cp:0,distance:null,pv:latest?.pv||[]};if(!latest){stop('skor atau PV tidak diterima untuk posisi '+(index+1));return}Object.assign(p,latest,{best:line.split(/\s+/)[1]});search()}
+  }};
+  watch();w.postMessage('uci');
+ }
+ start();
 }
 const labels=['Brilliant','Terbaik','Bagus','Kurang akurat','Kesalahan','Blunder'],symbols=['!!','★','✓','?!','?','??'],colors=['#05a99e','#489d52','#779d42','#db9d23','#e7752b','#de4855'];
 const labelSay=['Langkah brilian: kamu sengaja menyerahkan materi dan posisinya tetap bagus.','Ini pilihan terbaik menurut Stockfish.','Langkah yang bagus.','Langkah ini kurang akurat.','Ini kesalahan: ada langkah yang jauh lebih baik.','Ini blunder: posisi Anda memburuk.'];

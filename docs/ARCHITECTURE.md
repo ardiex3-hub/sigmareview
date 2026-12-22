@@ -75,6 +75,30 @@ Alur: `parse()` → `analyse()` → `finish()` yang memanggil `grade()` untuk ti
 
 **Fitur yang butuh data baru dari mesin:** mulai dari `analyse()`/`Live` (02/04), simpan di `positions[i]`, lalu pakai di tampilan.
 
+### Pemuatan mesin dan batas waktunya
+
+`analyse()` (`src/02-analysis.js`) memegang tiga jaminan yang diuji
+`tests/engine.test.js`:
+
+1. **Sebab, bukan tebakan.** Sebelum worker dibuat, satu `HEAD` ke
+   `stockfish-19-lite-single.wasm` berjalan di latar. Hasilnya tidak memblokir
+   apa pun; kalau pemeriksaan itu gagal (404, CORS, jaringan putus), kode atau
+   alasannya ditempel ke pesan galat sehingga pengguna tahu berkas mana yang
+   bermasalah.
+2. **Satu kali coba ulang.** Worker yang tidak mengirim satu pun pesan sampai
+   `ENGINE_LIMITS.retry` dicoba ulang sekali dengan worker baru — gangguan
+   jaringan sesaat tidak memaksa memuat ulang halaman. Worker yang sudah
+   bersuara tidak dicoba ulang (berkasnya jelas termuat).
+3. **Batas waktu idle, bukan angka mati.** Pengawas berdenyut tiap
+   `min(250 ms, idle/4)`: hitungan diulang setiap ada pesan dari mesin sampai
+   `idle` (25 detik) tanpa kabar atau `total` (90 detik). Fase pencarian
+   memakai jendela 180 detik per posisi. `window.ENGINE_LIMITS` bisa
+   diperpendek dari tes.
+
+Kegagalan mesin memanggil `fail(pesan, true)`, yang menambahkan tombol
+**Coba lagi** (`#retryEngine`) — satu-satunya jalan keluar tanpa memuat ulang
+halaman. Galat PGN tetap tanpa tombol karena mengulang tidak akan menolong.
+
 ## Gaya visual (design system)
 
 `assets/app.css` disusun tiga lapis:
