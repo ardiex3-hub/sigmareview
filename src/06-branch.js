@@ -17,7 +17,7 @@ function paintBranch(){
  $('summary').textContent=inB?`Cabang percobaan · depth ${liveDepthNow()}`:`Stockfish 19 Lite · Depth ${depth}`;
  if(inB){
   $('moves').innerHTML='';
-  if(!moves.length){$('moves').innerHTML='<p class="muted" style="font-size:13px;padding:8px 2px">Belum ada langkah. Klik bidak lalu petak tujuan untuk mulai bercabang.</p>';return}
+  if(!moves.length){$('moves').innerHTML='<p class="muted" style="font-size:13px;padding:8px 2px">Belum ada langkah. Klik atau seret bidak ke petak tujuan untuk mulai bercabang.</p>';return}
   let row;
   moves.forEach((m,i)=>{if(!row||m.color==='w'){row=document.createElement('div');row.className='moveRow';row.innerHTML=`<span>${positions[i].num}.</span>`+(m.color==='b'?'<span>…</span>':'')+'<span class="muted" style="font-size:11px;margin-left:4px">cabang</span>';$('moves').append(row)}const btn=document.createElement('button');btn.id='m'+(i+1);btn.innerHTML=moveBtn(m);btn.onclick=()=>go(i+1);row.append(btn)});
  }
@@ -28,6 +28,7 @@ function beginBranch(){
  moves=[];positions=[Object.assign({},mainSaved.positions[current])];current=0;   // clone: branch analysis must never rewrite the original review
  br={base:mainSaved.current,baseNum:mainSaved.positions[mainSaved.current].num,moves,positions,current:0,key};
  sel=null;legalFrom=[];liveLastFen=null;
+ papanFx={current:0,moves};   // cabang mulai dari posisi nol: langkah pertamanya tetap beranimasi
  paintBranch();
 }
 function commitMove(from,to,promo){
@@ -48,19 +49,19 @@ function exitBranch(){
  br.moves=moves;br.positions=positions;br.current=current;
  const back=br.base;
  moves=mainSaved.moves;positions=mainSaved.positions;current=mainSaved.current;
- mainSaved=null;sel=null;legalFrom=[];liveLastFen=null;
+ mainSaved=null;sel=null;legalFrom=[];liveLastFen=null;papanFx=null;   // papan berganti daftar langkah: jangan animasi
  markBook();paintReview();paintBranch();render(Math.min(back,moves.length));
 }
 function resumeBranch(){
  if(!br||mainSaved||!br.moves)return;
  mainSaved={moves,positions,current};
  moves=br.moves;positions=br.positions;current=br.current||moves.length;
- sel=null;legalFrom=[];liveLastFen=null;
+ sel=null;legalFrom=[];liveLastFen=null;papanFx=null;
  paintBranch();render(current);
 }
 function dropBranch(){
  if(mainSaved){moves=mainSaved.moves;positions=mainSaved.positions;current=mainSaved.current;mainSaved=null}
- br=null;sel=null;legalFrom=[];liveLastFen=null;
+ br=null;sel=null;legalFrom=[];liveLastFen=null;papanFx=null;
  paintReview();paintBranch();render(current);
 }
 function promoPick(color,cb){

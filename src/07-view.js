@@ -1,6 +1,18 @@
 /* Navigasi tampilan: grafik yang bisa diklik, tab, render langkah, auto-play,
 dan pintasan keyboard. */
-$('board').addEventListener('click',e=>{const sq=e.target.closest('.sq');if(sq)boardClick(sq.dataset.square)});
+/* Papan analisis: klik untuk memilih, seret untuk memindahkan. Keduanya
+   berujung di boardClick(), jadi aturan langkah tetap satu pintu. */
+seretPapan($('board'),{
+ petak:j=>coord(flipped?63-j:j),
+ boleh:k=>{
+  const p=positions[current];if(!p)return false;
+  const c=new Chess(p.fen).get(k);
+  return !!(c&&c.color===p.turn);
+ },
+ pilih:k=>{if(sel!==k)boardClick(k)},
+ jatuh:(dari,ke)=>boardClick(ke),
+ klik:k=>boardClick(k)
+});
 $('liveBtn').onclick=()=>{
  liveOn=!liveOn;
  try{localStorage.setItem('caturlab.live',liveOn?'1':'0')}catch(e){}
