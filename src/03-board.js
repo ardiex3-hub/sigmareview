@@ -19,7 +19,7 @@ function coach(){const b=positions[current],a=positions[current-1],m=moves[curre
   say.push('Stockfish menyarankan langkah lain.',idea);
   if(!a.draw&&!a.mate)text+=`<button id="singleLesson" class="link" style="margin-top:12px">${icon('target')}Latih posisi ini ${icon('right')}</button>`}}
  else {const idea=tacticalIdea(a,m);if(lb===0&&m.brill){const what=names[m.brill.piece]||'materi';text+=`<div class="advice"><strong>Kenapa brilian</strong><br>Kamu sengaja menyerahkan ${what} dan Stockfish tetap menilai ini langkah terbaik — itu pengorbanan, bukan kehilangan materi biasa.</div>`;say.push('Kamu sengaja menyerahkan '+what+' dan posisinya tetap bagus.')}if(idea!==describe(m)){text+=`<p>${idea}</p>`;say.push(idea)}}
- const notes=coachNotes({m,a,b,lb,theory});$('coach').innerHTML=maouHead()+ttsBtn()+text+notes.html;wireTts();wireCoachNotes();Tts.say(say.filter(Boolean).concat(notes.say).join(' '));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
+ const notes=coachNotes({m,a,b,lb,theory,pm:current>2?moves[current-3]:null});$('coach').innerHTML=maouHead()+ttsBtn()+text+notes.html;wireTts();wireCoachNotes();Tts.say(say.filter(Boolean).concat(notes.say).join(' '));const drill=$('singleLesson');if(drill){const i=current-1;drill.onclick=()=>{stop();show('training');$('training').hidden=false;startSession([i])}}}
 
 function nonPawn(fen){let n=0;for(const t of fen.split(' ')[0]){const v=vals[t.toLowerCase()];if(!v||t==='p'||t==='P')continue;n+=v}return n}
 function cpLoss(m,i){const a=positions[i-1],b=positions[i];return clamp(Math.round(sign(m.color)*(a.cp-b.cp)),0,1000)}

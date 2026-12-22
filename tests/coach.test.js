@@ -102,9 +102,10 @@ setTimeout(() => {
   ok(unsafe.length === 0, 'tidak ada notasi petak/SAN di dalam catatan', unsafe.slice(0, 3));
 
   /* ---------- 5. keragaman ---------- */
-  ok(seenIds.size >= 25, 'banyak aturan benar-benar terpakai dalam satu permainan (>= 25)', seenIds.size);
-  const dominant = Math.max(...seenIds.values());
-  const top = [...seenIds.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  ok(seenIds.size >= 40, 'banyak aturan benar-benar terpakai dalam satu permainan (>= 40)', seenIds.size);
+  const tanpaRingkas = new Map([...seenIds].filter(([id]) => id !== 'ringkas'));
+  const dominant = Math.max(...tanpaRingkas.values());
+  const top = [...tanpaRingkas.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
   ok(dominant / game.moves.length < 0.6, 'tidak ada satu catatan yang mendominasi', (dominant / game.moves.length).toFixed(2) + ' ' + JSON.stringify(top));
 
   /* ---------- 6. tidak mengulang topik yang sama ---------- */
@@ -146,6 +147,83 @@ setTimeout(() => {
     b: { fen: '1Q2k3/8/8/8/8/8/8/4K3 b - - 0 1' }, lb: 1 }).html;
   ok(/data-note="taktik-promo"/.test(promoHtml), 'promosi disebut sebagai kejadian yang sudah terjadi');
   ok(/Pion itu baru saja menjadi bidak baru/.test(promoHtml), 'teks promosi memakai kalimat selesai', promoHtml.slice(0, 60));
+
+  /* ---------- 8c. lapisan baru: perubahan, ancaman, banding, peta ---------- */
+  const idsOf = html => [...html.matchAll(/data-note="([^"]+)"/g)].map(m => m[1]);
+  const call = (a, b, m, extra) => lib.notes({ m, a, b, lb: 1, theory: false, ...(extra || {}) });
+
+  /* ringkasan selalu menutup daftar */
+  const ringkasLast = [];
+  for (let i = 0; i < game.moves.length; i++) {
+    const ids = idsOf(lib.notes(ctxFor(i)).html);
+    if (ids[ids.length - 1] !== 'ringkas') ringkasLast.push(i);
+    if (ringkasLast.length > 3) break;
+  }
+  ok(ringkasLast.length === 0, 'setiap langkah ditutup satu kalimat ringkasan', ringkasLast);
+
+  /* apa yang berubah: membuka garis */
+  /* pion menangkap ke samping: garis yang ditinggalkannya menjadi terbuka */
+  const openAfter = call(
+    { fen: '4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 30', cp: 0, best: 'e4d5' },
+    { fen: '4k3/8/8/3P4/8/8/8/4K3 b - - 0 30' },
+    { color: 'w', from: 'e4', to: 'd5', piece: 'p', captured: 'p', flags: 'c' });
+  ok(idsOf(openAfter.html).includes('now-open-file'), 'pion yang membuka garis dilaporkan', idsOf(openAfter.html));
+
+  /* apa yang berubah: pion bebas lahir */
+  /* menangkap blokader terakhir membuat pion menjadi bebas */
+  const passedAfter = call(
+    { fen: '4k3/8/3p4/4P3/8/8/8/4K3 w - - 0 30', cp: 0, best: 'e5d6' },
+    { fen: '4k3/8/3P4/8/8/8/8/4K3 b - - 0 30' },
+    { color: 'w', from: 'e5', to: 'd6', piece: 'p', captured: 'p', flags: 'c' });
+  ok(idsOf(passedAfter.html).includes('now-passed'), 'pion bebas baru dilaporkan', idsOf(passedAfter.html));
+
+  /* ancaman lawan: bidak longgar */
+  const threatCtx = call(
+    { fen: '4k3/8/8/8/8/1N6/2r5/4K3 w - - 0 30', cp: 0, best: 'b3c1' },
+    { fen: '4k3/8/8/8/8/8/2r5/2N1K3 b - - 1 30' },
+    { color: 'w', from: 'b3', to: 'c1', piece: 'n' });
+  ok(idsOf(threatCtx.html).includes('anc-capture'), 'tangkapan gratis lawan terdeteksi', idsOf(threatCtx.html));
+  ok(/kuda Anda/.test(threatCtx.html), 'ancaman menyebut bidak yang terancam');
+  const tf = lib.facts('4k3/8/8/8/8/8/2r5/2N1K3 b - - 1 30');
+  ok(tf.threat && tf.threat.kind === 'capture', 'pemindai ancaman melaporkan tangkapan', tf.threat && tf.threat.kind);
+
+  /* ancaman skakmat */
+  const mateThreat = call(
+    { fen: '6k1/5ppp/8/8/8/1N6/5PPP/r5K1 w - - 0 30', cp: 0, best: 'b3d4' },
+    { fen: '6k1/5ppp/8/8/3N4/8/5PPP/r5K1 b - - 1 30' },
+    { color: 'w', from: 'b3', to: 'd4', piece: 'n' });
+  ok(idsOf(mateThreat.html).includes('anc-mate'), 'ancaman skakmat lawan diumumkan lebih dulu', idsOf(mateThreat.html));
+
+  /* banding dengan langkah mesin */
+  const cmp = call(
+    { fen: '4k3/8/8/3p4/4B3/8/8/4K3 w - - 0 30', cp: 0, best: 'e4d5' },
+    { fen: '4k3/8/8/3p4/8/5B2/8/4K3 b - - 1 30' },
+    { color: 'w', from: 'e4', to: 'f3', piece: 'b' },
+    { lb: 3 });
+  ok(idsOf(cmp.html).includes('band-miss-capture'), 'perbandingan menyebut tangkapan yang dilewatkan', idsOf(cmp.html));
+  ok(/menangkap bidak/.test(cmp.html), 'perbandingan menjelaskan isi langkah mesin');
+
+  /* peta: lubang pion di dekat raja */
+  const holeFacts = lib.facts('6k1/8/8/8/8/5P2/6P1/6K1 w - - 0 30');
+  ok(Array.isArray(holeFacts.holes), 'peta lubang tersedia sebagai data', holeFacts.holes && holeFacts.holes.length);
+
+  /* tekanan ke raja terhitung */
+  const press = lib.facts('6k1/8/8/8/8/8/r4q2/6K1 w - - 0 30');
+  ok(press.kingAttackers >= 2, 'jumlah penyerang raja terhitung', press.kingAttackers);
+
+  /* tempo: bidak sama dua kali */
+  const tempoCtx = lib.notes({
+    m: { color: 'w', from: 'f3', to: 'g5', piece: 'n', san: 'Ng5' },
+    pm: { color: 'w', from: 'g1', to: 'f3', piece: 'n', san: 'Nf3' },
+    a: { fen: 'rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 3', cp: 0, best: 'f3g5' },
+    b: { fen: 'rnbqkbnr/pppp1ppp/8/4p1N1/8/8/PPPPPPPP/RNBQKB1R b KQkq - 3 3' }, lb: 2 });
+  ok(/data-note="now-tempo"/.test(tempoCtx.html), 'tempo terbuang karena bidak sama melangkah dua kali', tempoCtx.html.slice(0, 60));
+  const beda = lib.notes({
+    m: { color: 'w', from: 'f3', to: 'g5', piece: 'n', san: 'Ng5' },
+    pm: { color: 'b', from: 'g8', to: 'f6', piece: 'n', san: 'Nf6' },
+    a: { fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 3', cp: 0, best: 'f3g5' },
+    b: { fen: 'rnbqkb1r/pppp1ppp/5n2/4p1N1/8/8/PPPPPPPP/RNBQKB1R b KQkq - 3 3' }, lb: 2 });
+  ok(!/data-note="now-tempo"/.test(beda.html), 'tempo tidak dituduh saat bidaknya milik pihak berbeda');
 
   /* ---------- 9. integrasi di panel coach ---------- */
   const w2 = H.makeDom({});
