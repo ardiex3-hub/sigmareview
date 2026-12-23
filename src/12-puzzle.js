@@ -268,6 +268,7 @@ function pzFinish(solved){
  const card=$('pzDone');
  card.hidden=false;
  const perfect=solved&&cur.tries===0&&cur.hints===0;
+ if(typeof Gerak!=='undefined'&&Gerak.masuk)Gerak.masuk(card);
  $('pzDoneTitle').textContent=solved?(perfect?'Sempurna!':'Berhasil!'):'Jawaban ditampilkan';
  $('pzDoneMeta').innerHTML=`Rating puzzle <b>${cur.p.rating||'—'}</b> · ${cur.p.themes.map(themeName).join(', ')||'tanpa tema'}`
   +`<br><span class="muted">${cur.tries?cur.tries+' percobaan salah · ':'tanpa salah · '}${cur.hints} petunjuk · `
@@ -275,6 +276,8 @@ function pzFinish(solved){
  $('pzHintBtn').disabled=true;
  $('pzAnswer').disabled=true;
  $('pzSkip').hidden=true;
+ /* percikan kecil di judul kartu hasil; hiasan, dilewati bila kurangi gerak */
+ if(solved&&typeof Gerak!=='undefined'&&Gerak.percikan)Gerak.percikan($('pzDoneTitle'),perfect?16:10);
 }
 function paintStats(){
  const el=$('pzStats');

@@ -226,6 +226,12 @@ function resolvePuzzle(kind){
  if(kind==='skip'){nextPuzzle();return}
  $('question').hidden=true;$('answer').hidden=false;$('resolved').innerHTML=`<h2>${kind==='best'?'Tepat!':kind==='also'?'Alternatif yang kuat!':'Jawaban Stockfish'}</h2><p>${kind==='best'?'Anda menemukan pilihan utama Stockfish.':kind==='also'?`<code>${entry.candidate.m.san}</code> juga diterima pada depth ${depth}.`:'Bandingkan dua variasi untuk melihat perbedaannya.'}</p>`;
  $('advance').innerHTML=(records.length===queue.length?'Lihat hasil':'Posisi berikutnya')+' '+icon('right');
+ /* percikan di judul hasil latihan (lebih ramai kalau langsung benar) dan
+    animasi masuk untuk isi kartunya; keduanya hiasan dari src/16-gerak.js */
+ if(typeof Gerak!=='undefined'&&Gerak.masuk){
+  if(entry.correct&&Gerak.percikan)Gerak.percikan($('resolved'),entry.clean?16:10);
+  Gerak.masuk($('resolved'));
+ }
  $('compare').replaceChildren();for(const [k,title] of [['best','Terbaik'],['game','Game asli'],['trial','Jawaban Anda']]){if(k==='trial'&&!entry.candidate)continue;const el=document.createElement('button');el.textContent=title;el.dataset.line=k;el.onclick=()=>compareLine(k);$('compare').append(el)}compareLine(kind==='also'?'trial':'best')
 }
 function compareLine(which){

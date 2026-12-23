@@ -15,7 +15,7 @@
      apa adanya; model suara punya penyimpanannya sendiri di OPFS.
    - selain GET (mis. HEAD pemeriksaan mesin) dan permintaan Range: lewat. */
 
-const VERSI = 'caturlab-2026-12-22.1';
+const VERSI = 'caturlab-2026-12-23.1';
 
 const KERANGKA = [
   './',
@@ -35,6 +35,8 @@ const KERANGKA = [
   './src/11-menu.js',
   './src/12-puzzle.js',
   './src/13-voice.js',
+  './src/15-music.js',
+  './src/16-gerak.js',
   './assets/pieces/wP.svg',
   './assets/pieces/wN.svg',
   './assets/pieces/wB.svg',

@@ -695,3 +695,82 @@ html{scrollbar-color:var(--line) transparent}
  .primary{height:52px;border-radius:14px}
  footer{justify-content:center;text-align:center}
 }
+
+/* --- gerak antarmuka -----------------------------------------------------
+   Hiasan, bukan informasi: semua efek di sini mati sendiri saat pengguna
+   memilih prefers-reduced-motion (lihat aturan global di atas), dan
+   src/16-gerak.js juga menolak menggambar saat itu. Variabel --mx/--my/--dx/
+   --dy diisi JavaScript sesuai posisi penunjuk. */
+button:not(.sq),a.link{position:relative;overflow:hidden;isolation:isolate;
+ transition:transform var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+/* 1. sorot radial mengikuti kursor/jari */
+button:not(.sq)::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(140px circle at var(--mx,50%) var(--my,50%),rgba(10,125,95,.18),transparent 62%);
+ opacity:0;transition:opacity var(--dur) var(--ease)}
+button:not(.sq):hover::before,button:not(.sq):focus-visible::before{opacity:1}
+/* 2. kilau menyapu pada tombol utama */
+.primary{overflow:hidden}
+.primary::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.32) 50%,transparent 68%);
+ transform:translateX(-130%);transition:transform .62s var(--ease)}
+.primary:hover::after{transform:translateX(130%)}
+@media (hover:hover){
+ button:not(.sq):not(:disabled):hover{transform:translateY(-1px)}
+ button:not(.sq):not(:disabled):active{transform:translateY(0) scale(.97)}
+ .tools button:hover svg,.area button:hover svg{animation:angguk .55s var(--ease)}
+ #theme:hover svg{animation:putar .6s var(--ease)}
+ .depths button:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+ .player,.counts span{transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+ .player:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+ .siteMenu button:hover{transform:translateX(2px)}
+ .sq{transition:filter var(--dur-fast) var(--ease)}
+ .sq:hover{filter:brightness(1.07)}
+ .sq img{transition:transform var(--dur-fast) var(--ease)}
+ .sq:hover img{transform:scale(1.06) translateY(-3%)}
+ .brand:hover .logo{animation:putar .7s var(--ease)}
+}
+.logo{transition:transform var(--dur) var(--ease)}
+/* 3. riak saat ditekan (span dibuat src/16-gerak.js) */
+.riak{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;
+ background:currentColor;opacity:.22;animation:riak .58s var(--ease) forwards}
+/* 4. percikan saat berhasil */
+.percikan{position:fixed;z-index:90;width:0;height:0;pointer-events:none}
+.percikan i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:2px;background:var(--accent);
+ animation:percikan .82s var(--ease) forwards}
+.percikan i:nth-child(3n){border-radius:50%;background:#42cbaa}
+.percikan i:nth-child(3n+1){background:var(--green)}
+/* 5. halaman masuk: jeda berjenjang anak-anaknya diatur src/16-gerak.js
+   lewat animation inline, jadi aturan #home/#result bawaan tidak perlu ditimpa
+   dengan !important (yang akan mengalahkan matinya gerak bagi pengguna). */
+/* 6. kilau pelan pada lencana status mesin */
+.engine{position:relative;overflow:hidden}
+.engine::after{content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%);
+ transform:translateX(-120%);animation:kilauSapu 4.6s var(--ease) infinite}
+/* 7. detail kecil di tempat lain */
+dialog[open]{animation:popDialog .22s var(--ease)}
+#menuBtn svg{transition:transform var(--dur) var(--ease)}
+.menuOpen #menuBtn svg{transform:rotate(90deg)}
+#progress .maouBig{animation:melayang 3.4s ease-in-out infinite}
+.tabs nav button{transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease)}
+.meter[data-live="1"] #whitebar::after{content:'';position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.5));
+ animation:kilauBilah 1.5s linear infinite}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+ @media (prefers-reduced-motion:no-preference){
+  h1 span{background:linear-gradient(100deg,var(--green) 24%,#42cbaa 46%,var(--green) 68%);
+   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+   animation:kilauTeks 7s linear infinite}
+ }
+}
+@keyframes naikMasuk{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+@keyframes riak{from{transform:scale(1);opacity:.22}to{transform:scale(26);opacity:0}}
+@keyframes percikan{0%{transform:translate(0,0) scale(.5);opacity:0}18%{opacity:1}
+ 100%{transform:translate(var(--dx,0),var(--dy,-40px)) scale(.9) rotate(80deg);opacity:0}}
+@keyframes angguk{0%,100%{transform:none}32%{transform:translateY(-2px) rotate(-9deg)}64%{transform:translateY(1px) rotate(4deg)}}
+@keyframes putar{to{transform:rotate(360deg)}}
+@keyframes popDialog{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes melayang{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes kilauBilah{from{transform:translateY(100%)}to{transform:translateY(-100%)}}
+@keyframes kilauTeks{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes kilauSapu{0%{transform:translateX(-120%)}48%,100%{transform:translateX(120%)}}

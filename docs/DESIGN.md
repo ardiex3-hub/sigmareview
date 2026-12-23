@@ -97,6 +97,13 @@ tumpukan sistem — tidak ada font pihak ketiga yang diunduh.
   `fadeIn` 0,4 s saat berpindah bagian.
 - Di bawah `prefers-reduced-motion:reduce`, semua transisi dan animasi dipaksa
   mati (`none!important`) — bukan dipercepat.
+- **Gerak antarmuka** (lapisan paling akhir CSS + `src/16-gerak.js`): sorot
+  radial 140 px mengikuti penunjuk (`--mx`/`--my`), riak 14 px→26× pada titik
+  tekan (580 ms), percikan 6–18 butir 820 ms saat puzzle/latihan berhasil,
+  halaman masuk berjenjang 55 ms/anak (maks. 8 anak, 520 ms), kilau teks judul
+  7 dtk, dan maskot progres melayang 3,4 dtk. Sorot, riak, dan percikan hanya
+  digambar oleh JS bila `prefers-reduced-motion` tidak aktif; jeda berjenjang
+  ditulis inline (bukan `!important`) supaya tidak mengalahkan pemadam gerak.
 
 ## Aksesibilitas yang dijaga otomatis
 

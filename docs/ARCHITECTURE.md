@@ -19,6 +19,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `assets/pieces/` | dua belas bidak Cburnett (GPLv2+), dipakai papan, latihan, dan ilustrasi hero | mengganti set bidak |
 | `vendor/chess-0.10.3.js` | chess.js 0.10.3 dari repo sendiri (BSD-2) — bukan CDN | memperbarui chess.js (uji ulang seluruh `src/`) |
 | `src/15-music.js` | soundtrack latar: membaca `assets/music/manifest.json`, menambah tombol ♪ on/off, memutar trek berurutan dengan pudar volume; **dorman** saat manifest kosong (tanpa tombol, tanpa `<audio>`) | mengubah UX pemutar musik |
+| `src/16-gerak.js` | gerak antarmuka: sorot mengikuti kursor/jari (`--mx`/`--my`), riak saat tombol ditekan, percikan saat puzzle/latihan berhasil, animasi masuk berjenjang tiap halaman lewat satu `MutationObserver`; semuanya hiasan — padam sendiri saat `prefers-reduced-motion` | menambah animasi pada tombol/halaman |
 | `assets/music/` | tempat pemilik repo menaruh MP3 + `manifest.json` hasil `tools/build-music.js` | menambah/mengganti trek |
 | `tools/build-music.js` | pemindai folder musik: memeriksa header audio, mengurutkan nama secara alami, menggabungkan `kredit.json`, menulis manifest (`--check` untuk CI) | mengubah aturan validasi atau format manifest |
 | `sw.js` | service worker: precache kerangka ±200 KB, network-first untuk navigasi/kerangka, cache-first untuk aset berat; hanya didaftarkan di HTTPS | mengubah strategi cache atau menaikkan `VERSI` setelah mengubah kerangka |
