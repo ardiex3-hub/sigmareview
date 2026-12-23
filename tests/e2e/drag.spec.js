@@ -104,7 +104,11 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
   diag.ev = await page.evaluate(() => window.__ev.slice(0, 40));
   diag.done = await page.locator('#pzDone').isVisible();
   diag.fx = await page.evaluate(() => window.__fx);
-  expect(diag).toEqual({});
+  const ringkas = 'ghost=' + diag.ghost + ' over=' + /dragOver/.test(diag.over || '')
+    + ' done=' + diag.done + ' fx=' + diag.fx + ' turn=' + diag.turn + ' who=' + diag.who
+    + ' step=' + diag.step + ' line=' + diag.line + ' dari=' + diag.dari
+    + ' ev=' + (diag.ev || []).slice(0, 14).join(',');
+  expect(ringkas).toBe('');
 });
 
 test('seret bidak di papan analisis membuka cabang, bukan melompat', async ({ page }) => {
