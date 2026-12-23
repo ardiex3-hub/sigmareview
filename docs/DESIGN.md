@@ -127,6 +127,18 @@ bukan tata letak — grid, ukuran papan, dan tinggi kontrol tidak disentuh.
   oleh `src/16-gerak.js` (satu pembaruan per bingkai), dan kepala halaman
   mendapat bayangan begitu halaman bergulir.
 
+## Gerak papan & bidak
+
+Dipasang `src/17-papan.js` setelah papan digambar (`sesudah()`): bidak masuk
+berurutan 45 ms per lajur dengan sapuan cahaya 820 ms, kilat petak asal/tujuan
+900 ms, serpihan tangkapan 620 ms, goyang raja 640 ms + cincin berdenyut,
+cincin promosi 720 ms, guncangan papan 900 ms saat skakmat. Cahaya papan
+(`.board::after`, radial 190 px, `soft-light`) mengikuti penunjuk lewat dua
+variabel CSS, satu pembaruan per bingkai. Gerak langkah memakai Web Animations:
+kuda mendapat satu bingkai puncak sehingga melengkung, bidak lain mendarat
+dengan pantulan 2%. Sidik langkah mencegah efek terulang saat papan digambar
+ulang karena pemilihan bidak.
+
 ## Aksesibilitas yang dijaga otomatis
 
 - Kontras: lihat tabel ambang di `tests/design.test.js` (termasuk koordinat papan).

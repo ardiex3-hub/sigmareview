@@ -57,7 +57,11 @@ function paintPractice(){
   const cls=['sq'];if((file+rank)%2)cls.push('darkSquare');if(last&&(last.from===key||last.to===key))cls.push('last');if(check&&piece?.type==='k'&&piece.color===turn)cls.push('check');
   html+=`<button data-square="${key}" class="${cls.join(' ')}" aria-label="${name}" tabindex="${key===focusKey?0:-1}" ${active?'':'disabled'}>${piece?`<img draggable="false" alt="" src="${pieceUrl(piece.color,piece.type)}">`:''}${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}</button>`;
  }
+ const isiSebelum=practiceBoard.children.length;
  practiceBoard.innerHTML=html;markSquares();
+ /* papan latihan bergambar ulang setiap bingkai variasi, jadi cukup animasi
+    masuk saat pertama kali muncul; efek per langkah ada di papan analisis */
+ if(!isiSebelum&&typeof PapanGerak!=='undefined')PapanGerak.masuk(practiceBoard);
 }
 function markSquares(){
  const active=entry.state==='open';for(const el of practiceBoard.children){const k=el.dataset.square;const target=active&&selected&&legal.find(m=>m.from===selected&&m.to===k);el.classList.toggle('selected',active&&selected===k);el.classList.toggle('legal',!!target);el.classList.toggle('capture',!!target?.captured);el.classList.toggle('clue',active&&((entry.hints>=2&&entry.answer.from===k)||(entry.hints>=3&&entry.answer.to===k)));el.setAttribute('aria-pressed',String(active&&selected===k));el.tabIndex=k===focusKey?0:-1}
