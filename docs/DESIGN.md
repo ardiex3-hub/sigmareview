@@ -105,6 +105,28 @@ tumpukan sistem — tidak ada font pihak ketiga yang diunduh.
   digambar oleh JS bila `prefers-reduced-motion` tidak aktif; jeda berjenjang
   ditulis inline (bukan `!important`) supaya tidak mengalahkan pemadam gerak.
 
+## Cahaya, bahan, dan kedalaman
+
+Lapisan paling akhir CSS (judulnya "EDISI ESTETIKA") mengurus kesan material,
+bukan tata letak — grid, ukuran papan, dan tinggi kontrol tidak disentuh.
+
+- **Aurora**: tiga radial-gradient hijau di `body:before` (pojok kiri atas,
+  kanan atas, dan bawah) memberi halaman arah cahaya, bukan latar rata.
+- **Butir halus**: `body:after` memakai noise SVG (`feTurbulence`) dengan
+  `mix-blend-mode:multiply` di tema terang dan `screen` di tema gelap, opasitas
+  ±0,4 × 0,14. Tujuannya membunuh "pita" gradien dan memberi tekstur kertas.
+- **Bahan kaca**: `.panel` dan `dialog` memakai garis rambut bergradasi
+  (dua lapis `background-image` dengan `background-clip:padding-box,border-box`)
+  dan, bila peramban mendukung `backdrop-filter`, isi 74% putih + blur 16 px.
+  Tanpa dukungan itu, isinya tetap `var(--paper)` pekat.
+- **Kedalaman**: bingkai papan (`#board`), bilah evaluasi, dan chip angka
+  memakai bayangan berlapis + sorot dalam 1 px di tepi atas; tombol kontrol
+  menjadi cakram, kartu pemain menjadi kartu, dan ucapan Maou menjadi gelembung
+  (`border-radius:15px 15px 15px 5px`).
+- **Garis kemajuan gulir**: `#gulir` di kepala halaman diskalakan `scaleX(0..1)`
+  oleh `src/16-gerak.js` (satu pembaruan per bingkai), dan kepala halaman
+  mendapat bayangan begitu halaman bergulir.
+
 ## Aksesibilitas yang dijaga otomatis
 
 - Kontras: lihat tabel ambang di `tests/design.test.js` (termasuk koordinat papan).

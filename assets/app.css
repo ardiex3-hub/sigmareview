@@ -774,3 +774,125 @@ dialog[open]{animation:popDialog .22s var(--ease)}
 @keyframes kilauBilah{from{transform:translateY(100%)}to{transform:translateY(-100%)}}
 @keyframes kilauTeks{from{background-position:120% 0}to{background-position:-120% 0}}
 @keyframes kilauSapu{0%{transform:translateX(-120%)}48%,100%{transform:translateX(120%)}}
+
+/* ============================================================================
+   EDISI ESTETIKA — CAHAYA, BAHAN, DAN KEDALAMAN
+   Lapisan paling akhir, sesudah gerak antarmuka. Isinya hanya cahaya (aurora,
+   butir halus, sorot), bahan (kaca, garis rambut bergradasi), dan kedalaman
+   (bayangan berlapis). Geometri tata letak, ukuran papan, dan tinggi kontrol
+   tidak diubah supaya uji tata letak serta target sentuh tetap hijau.
+   ============================================================================ */
+
+/* --- kanvas: aurora tiga titik + butir halus supaya tidak terasa datar --- */
+body:before{background:
+  radial-gradient(54% 46% at 10% -10%,rgba(10,125,95,.17),transparent 70%),
+  radial-gradient(42% 40% at 94% -4%,rgba(66,203,170,.16),transparent 72%),
+  radial-gradient(70% 44% at 46% 112%,rgba(10,125,95,.08),transparent 74%)}
+body:after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.42;mix-blend-mode:multiply;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E")}
+
+/* --- bahan: kartu bergaris rambut gradasi, kaca bila peramban mendukung -- */
+.panel,dialog{border:1px solid transparent;background-color:var(--paper);
+ background-image:linear-gradient(var(--paper),var(--paper)),
+  linear-gradient(158deg,rgba(10,125,95,.26),rgba(10,125,95,.02) 44%,rgba(10,125,95,.16));
+ background-origin:border-box;background-clip:padding-box,border-box;
+ box-shadow:var(--e2),inset 0 1px 0 rgba(255,255,255,.6)}
+@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){
+ .panel,dialog{background-image:linear-gradient(rgba(255,255,255,.74),rgba(255,255,255,.74)),
+   linear-gradient(158deg,rgba(10,125,95,.26),rgba(10,125,95,.02) 44%,rgba(10,125,95,.16));
+  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+}
+#form{box-shadow:var(--e3),inset 0 1px 0 rgba(255,255,255,.7)}
+
+/* --- kepala halaman: garis kemajuan gulir + bayangan saat menggulir ----- */
+header{transition:box-shadow var(--dur) var(--ease),background var(--dur) var(--ease)}
+header.scrolled{box-shadow:var(--e2),inset 0 1px 0 rgba(255,255,255,.5)}
+.gulir{position:absolute;left:18px;right:18px;bottom:-1px;height:2px;border-radius:var(--r-pill);
+ background:linear-gradient(90deg,var(--green),#42cbaa);transform:scaleX(0);transform-origin:left;
+ transition:transform .1s linear;opacity:.9;pointer-events:none}
+
+/* --- beranda: sorot di balik judul, lencana mengambang, ilustrasi bernapas */
+.intro{position:relative}
+.intro:before{content:'';position:absolute;left:0;right:0;top:-18%;height:84%;z-index:-1;pointer-events:none;
+ background:radial-gradient(58% 64% at 34% 46%,rgba(10,125,95,.16),transparent 74%)}
+.engine:before{animation:denyut 2.8s ease-in-out infinite}
+.heroPoints li{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-pill);
+ padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--sub);box-shadow:var(--e1)}
+.art{animation:melayang 9s ease-in-out infinite}
+
+/* --- formulir: label mikrokapital, ikon kedalaman berbentuk cakram ----- */
+.label{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.between.label .link{text-transform:none;letter-spacing:0;font-size:12.5px}
+#form .titleicon{background:linear-gradient(160deg,var(--mint),rgba(10,125,95,.18));color:var(--green);
+ box-shadow:inset 0 0 0 1px rgba(10,125,95,.12)}
+.area{box-shadow:inset 0 1px 2px rgba(6,60,46,.05)}
+.depths button .icon{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--soft);
+ margin:0 auto 7px;stroke-width:1.7;transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.depths [aria-pressed=true] .icon{background:rgba(10,125,95,.15);color:var(--green)}
+.primary{background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 54%);
+ box-shadow:0 1px 2px rgba(0,0,0,.18),0 18px 36px -20px var(--accent),inset 0 1px 0 rgba(255,255,255,.18)}
+.primary .icon{transition:transform var(--dur) var(--ease)}
+.primary:hover .icon{transform:translateX(4px)}
+
+/* --- papan & bilah evaluasi: bingkai berbayang, kaca di angka ---------- */
+#result .boardPanel{padding:clamp(11px,1.4vw,17px)}
+#board{border-radius:9px;box-shadow:0 0 0 1px rgba(6,60,46,.12),0 26px 48px -30px rgba(6,60,46,.6)}
+.meter{background:linear-gradient(180deg,#31494a,#142726);border:1px solid rgba(255,255,255,.12);
+ box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18)}
+#whitebar{background:linear-gradient(180deg,#fff,#ecf2ef)}
+#score{background:rgba(10,125,95,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ box-shadow:0 6px 14px -8px rgba(6,60,46,.85),inset 0 1px 0 rgba(255,255,255,.3)}
+.controls button{border-radius:var(--r-pill);background:var(--soft);color:var(--text)}
+.controls button:hover{background:var(--paper);box-shadow:var(--e1);color:var(--text)}
+.controls #play{background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 20px -12px var(--accent)}
+.controls #play:hover{background:var(--accent-hover);color:var(--accent-ink)}
+
+/* --- pemain, coach, langkah, legenda ----------------------------------- */
+.players .player{background:var(--soft);border:1px solid var(--hairline);border-radius:var(--r-md);padding:12px}
+.players .player strong{letter-spacing:-.02em}
+#coach{background-image:linear-gradient(180deg,var(--paper) 46%,rgba(10,125,95,.055)),
+ linear-gradient(158deg,rgba(10,125,95,.26),rgba(10,125,95,.02) 44%,rgba(10,125,95,.16))}
+.maouNote{padding:11px 13px;border-radius:15px 15px 15px 5px;background:rgba(10,125,95,.07);
+ box-shadow:inset 0 0 0 1px rgba(10,125,95,.1)}
+.moveRow{border-radius:10px;padding:1px 3px}
+.moveRow:hover{background:var(--soft)}
+.liveBar{background:var(--soft);border-radius:var(--r-pill);padding:5px 9px;border:1px solid var(--hairline)}
+.legend span{background:var(--soft);border:1px solid var(--hairline);border-radius:var(--r-pill);padding:3px 8px}
+#graph{background:linear-gradient(180deg,var(--soft),var(--paper) 70%)}
+
+/* --- halaman progres, latihan, dan puzzle ------------------------------ */
+#progress{position:relative;overflow:hidden}
+#progress:before{content:'';position:absolute;inset:-34% 18% auto;height:62%;pointer-events:none;
+ background:radial-gradient(58% 60% at 50% 50%,rgba(10,125,95,.16),transparent 72%)}
+progress{box-shadow:inset 0 1px 2px rgba(6,60,46,.14)}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--green),#42cbaa)}
+.stage>.titleicon{background:linear-gradient(160deg,var(--mint),rgba(10,125,95,.16));color:var(--green);
+ box-shadow:0 16px 30px -20px rgba(9,90,69,.6),inset 0 0 0 1px rgba(10,125,95,.1)}
+.pzStats>div{background:linear-gradient(170deg,var(--mint),rgba(10,125,95,.07));
+ box-shadow:inset 0 0 0 1px rgba(10,125,95,.1)}
+.pzPromo{background:linear-gradient(120deg,var(--mint),rgba(66,203,170,.14))}
+footer{background:linear-gradient(180deg,transparent,rgba(10,125,95,.05))}
+
+/* --- tema gelap: aurora lebih dalam, butir bercahaya ------------------- */
+:root.dark body:before{background:
+  radial-gradient(54% 46% at 8% -12%,rgba(58,217,171,.16),transparent 70%),
+  radial-gradient(44% 40% at 96% -2%,rgba(10,125,95,.28),transparent 72%),
+  radial-gradient(70% 44% at 46% 112%,rgba(58,217,171,.08),transparent 74%)}
+:root.dark body:after{mix-blend-mode:screen;opacity:.34}
+:root.dark .panel,:root.dark dialog{background-image:linear-gradient(rgba(22,22,24,.8),rgba(22,22,24,.8)),
+  linear-gradient(158deg,rgba(58,217,171,.26),rgba(58,217,171,.02) 44%,rgba(58,217,171,.14));
+ box-shadow:var(--e2),inset 0 1px 0 rgba(255,255,255,.07)}
+:root.dark #form{box-shadow:var(--e3),inset 0 1px 0 rgba(255,255,255,.08)}
+:root.dark .engine,:root.dark .heroPoints li,:root.dark .players .player{background:rgba(255,255,255,.045)}
+:root.dark .depths button .icon{background:rgba(255,255,255,.06)}
+:root.dark .depths [aria-pressed=true] .icon{background:rgba(58,217,171,.16)}
+:root.dark .controls button{background:rgba(255,255,255,.05)}
+:root.dark .controls button:hover{background:rgba(255,255,255,.09)}
+:root.dark .tabs nav{background:rgba(255,255,255,.05)}
+:root.dark .maouNote{background:rgba(58,217,171,.1);box-shadow:inset 0 0 0 1px rgba(58,217,171,.18)}
+:root.dark .liveBar,:root.dark .legend span{background:rgba(255,255,255,.045)}
+:root.dark #graph{background:linear-gradient(180deg,var(--soft),rgba(255,255,255,.02) 70%)}
+:root.dark .meter{background:linear-gradient(180deg,#2a3c3d,#0e1a1a);border-color:rgba(255,255,255,.14)}
+:root.dark .stage>.titleicon,:root.dark #form .titleicon{background:linear-gradient(160deg,var(--mint),rgba(58,217,171,.16))}
+:root.dark .pzStats>div{background:linear-gradient(170deg,var(--mint),rgba(58,217,171,.1))}
+@media (prefers-reduced-motion:reduce){.art{animation:none}}

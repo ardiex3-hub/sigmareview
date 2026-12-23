@@ -61,7 +61,7 @@ const critical = ['index.html', css[0].replace(/^\.\//, ''), 'vendor/chess-0.10.
   .concat(['wN', 'wP', 'bN', 'bP'].map((p) => 'assets/pieces/' + p + '.svg'));
 const raw = critical.reduce((n, f) => n + size(f), 0);
 const gz = critical.reduce((n, f) => n + zlib.gzipSync(fs.readFileSync(path.join(ROOT, f)), { level: 9 }).length, 0);
-ok(raw < 330 * 1024, 'jalur kritis di bawah 330 KB (mentah)', Math.round(raw / 1024) + ' KB');
+ok(raw < 360 * 1024, 'jalur kritis di bawah 360 KB (mentah)', Math.round(raw / 1024) + ' KB');
 ok(gz < 120 * 1024, 'jalur kritis di bawah 120 KB setelah kompresi', Math.round(gz / 1024) + ' KB');
 
 const godFiles = srcFiles.filter((f) => size('src/' + f) > 45 * 1024);

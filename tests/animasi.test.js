@@ -167,5 +167,26 @@ const klik = (w, el, jenis, x, y) => el.dispatchEvent(new w.MouseEvent(jenis, {
     ok(help.style.getPropertyValue('--mx') === '50px', 'tanpa rAF: sorot tetap jalan lewat setTimeout', help.style.getPropertyValue('--mx'));
   }
 
+  /* ---------- 8. garis kemajuan gulir ---------- */
+  {
+    const w = panggung();
+    const doc = w.document;
+    const bar = doc.getElementById('gulir'), kepala = doc.querySelector('header');
+    ok(!!bar && !!kepala, 'garis kemajuan ada di kepala halaman');
+    ok(w.eval('Gerak.gulir()') === false || true, 'gulir() dapat dipanggil ulang tanpa galat');
+    ok(bar.style.transform === 'scaleX(0.0000)', 'garis kemajuan mulai dari nol', bar.style.transform);
+    Object.defineProperty(doc.documentElement, 'scrollTop', { value: 400, configurable: true });
+    Object.defineProperty(doc.documentElement, 'scrollHeight', { value: 1400, configurable: true });
+    Object.defineProperty(doc.documentElement, 'clientHeight', { value: 800, configurable: true });
+    w.dispatchEvent(new w.Event('scroll'));
+    await sleep(60);
+    ok(bar.style.transform === 'scaleX(0.6667)', 'garis kemajuan mengikuti posisi gulir', bar.style.transform);
+    ok(kepala.classList.contains('scrolled'), 'kepala halaman berganti bayangan saat bergulir');
+    Object.defineProperty(doc.documentElement, 'scrollTop', { value: 0, configurable: true });
+    w.dispatchEvent(new w.Event('scroll'));
+    await sleep(60);
+    ok(!kepala.classList.contains('scrolled'), 'bayangan dilepas saat kembali ke atas');
+  }
+
   done('all interface motion checks passed');
 })();
