@@ -73,10 +73,11 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - Akurasi per pemain dan grafik evaluasi, dengan penanda berwarna di titik Brilliant, Kurang akurat, Kesalahan, dan Blunder; klik grafik untuk melompat ke langkahnya
 - Laporan permainan: siapa yang keluar dari pembukaan dengan keunggulan (disembunyikan bila seimbang), titik balik dan kesalahan terbesar, cara sisi yang menang mengonversi keunggulan, akurasi serta ACPL per fase (pembukaan, permainan tengah, akhir), dan skor performa 0–100
 - Komentar coach berbahasa Indonesia (berbasis aturan dan template, tanpa AI) dengan puluhan motif: serangan ganda, skak ganda, serangan terbuka, tusukan, baterai, baris belakang, fianchetto, pos luar, terobosan pion, pion bebas, badai pion, pion terisolasi dan bertumpuk, benteng di baris ketujuh, lajur terbuka dan semi-terbuka, promosi bawah, hingga raja yang belum rokade
+- **Bidak yang bergerak, bukan melompat**: setiap langkah — milik Anda, balasan mesin, cabang percobaan, maupun langkah puzzle — digeser 200 ms dari petak asalnya (rokade ikut menggeser benteng). Bidak juga bisa **diseret** dengan tetikus atau jari di papan analisis, papan puzzle, dan papan latihan; lepas di petak tujuan sama dengan satu klik, dan klik susulan setelah seret tidak dihitung dua kali. Animasi dimatikan bila perangkat meminta `prefers-reduced-motion`
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
 - **Soundtrack latar opsional**: taruh MP3 di `assets/music/`, jalankan `npm run musik`, lalu tombol ♪ on/off muncul di kepala halaman (tidak pernah autoplay, tidak diunduh sebelum dinyalakan)
 - Analisis **live** dengan Stockfish pada posisi yang sedang dilihat: kedalaman dan NPS berjalan, satu panah rekomendasi engine, dan label langkah ikut diperbarui (ditandai `live`) bila evaluasinya berbeda dari analisa awal
-- **Cabang percobaan**: klik bidak lalu petak tujuan untuk mencoba langkah sendiri, terpisah dari game asli — laporan dan statistik tetap milik game asli
+- **Cabang percobaan**: klik atau seret bidak ke petak tujuan untuk mencoba langkah sendiri, terpisah dari game asli — laporan dan statistik tetap milik game asli
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis

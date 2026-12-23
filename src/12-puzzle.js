@@ -121,6 +121,7 @@ const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
 let stats=Object.assign({rating:START_RATING,solved:0,tried:0,streak:0,best:0},load());
 let bank=null,pending=null,pool=[],at=-1,cur=null,timer=null,flippedP=false,busy=false;
 let sel='',hintSq=null,hintTo=null,promo=null,userColor='w';
+let pzFx=null;   /* FEN terakhir yang digambar, untuk animasi langkah */
 
 const board=()=>$('pzBoard');
 const pzSay=(html)=>{const el=$('pzMsg');if(el)el.innerHTML=html||''};
@@ -153,6 +154,11 @@ function paintBoard(){
    +(file===0?`<span>${key[1]}</span>`:'')+(rank===7?`<em>${key[0]}</em>`:'')+'</button>';
  }
  board().innerHTML=html;
+ /* Bidak berjalan ke petak tujuan bila posisinya benar-benar berubah — berlaku
+    untuk langkah pemain maupun balasan lawan (cur.lastMove diperbarui keduanya). */
+ const fenBaru=chess.fen();
+ if(pzFx&&pzFx!==fenBaru&&last)animasiPindah(board(),last.from,last.to);
+ pzFx=fenBaru;
  paintPromo();
 }
 function paintPromo(){
@@ -436,16 +442,13 @@ function loadPuzzleFallback(){
 }
 
 /* ---------- pemasangan ---------- */
-board().addEventListener('click',e=>{
- const sq=e.target.closest('.sq');
- if(!sq||!cur||cur.done||busy)return;
- const key=sq.dataset.square;
+function pzTap(key){
+ if(!key||!cur||cur.done||busy)return;
  const piece=cur.chess.get(key);
  if(sel===key){sel='';paintBoard();return}
  if(sel){
   const from=sel;
   const moving=cur.chess.get(from);
-  const target=cur.chess.get(key);
   if(piece&&piece.color===userColor){sel=key;paintBoard();return}
   if(moving&&(moving.type==='p'?key[1]===(userColor==='w'?'8':'1'):false)){
    promo={from,to:key};sel=from;paintBoard();return;
@@ -455,6 +458,19 @@ board().addEventListener('click',e=>{
   return;
  }
  if(piece&&piece.color===userColor){sel=key;paintBoard()}
+}
+/* Klik dan seret sama-sama berakhir di pzTap(); seret hanya mengisi `sel`
+   lebih dulu lalu menjatuhkan bidaknya di petak tujuan. */
+seretPapan(board(),{
+ petak:j=>coord(flippedP?63-j:j),
+ boleh:k=>{
+  if(!cur||cur.done||busy)return false;
+  const p=cur.chess.get(k);
+  return !!(p&&p.color===userColor);
+ },
+ pilih:k=>{if(sel!==k){sel=k;paintBoard()}},
+ jatuh:(dari,ke)=>{if(sel!==dari){sel=dari}if(ke!==dari)pzTap(ke)},
+ klik:k=>pzTap(k)
 });
 $('pzFlip').onclick=()=>{flippedP=!flippedP;paintBoard()};
 $('pzHintBtn').onclick=()=>{

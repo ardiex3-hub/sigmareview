@@ -14,9 +14,9 @@ function changeMode(training){direct=training;$('reviewMode').setAttribute('aria
 $('trainMode').onclick=()=>changeMode(true);$('reviewMode').onclick=()=>changeMode(false);
 $('players').insertAdjacentHTML('beforebegin','<button id="trainReview" class="primary"></button>');
 document.querySelector('footer .row').insertAdjacentHTML('afterbegin','<a download="index.html" href="./index.html">Unduh index.html</a> · ');
-const oldHelp=$('help').onclick;$('help').onclick=()=>{oldHelp();$('modalBody').insertAdjacentHTML('beforeend',`<p><b>Latih kesalahan.</b> Pilih sisi setelah analisis. Ketuk bidak dan petak tujuan, seret bidak, atau gunakan tombol panah dan Enter di papan. Gunakan Esc untuk batal memilih. Petunjuk bertahap menunjukkan ide, bidak, lalu petak tujuan.</p><p>Langkah terbaik selalu diterima. Alternatif harus memperbaiki langkah asli dan kehilangan kurang dari 1 poin persentase peluang menang pada kedalaman yang dipilih. Jika ada mat paksa untuk Anda, alternatif juga harus menjaga mat. Skor pertama menghitung jawaban benar tanpa bantuan pada percobaan pertama. Hasil bersifat perkiraan mesin.</p><p><b>Analisis live.</b> Setelah analisis selesai, Stockfish terus menganalisis posisi yang sedang Anda lihat — lebih dalam dari analisa awal. Kedalaman dan NPS tampil di atas grafik, satu panah hijau menunjukkan rekomendasi engine, dan label langkah yang berubah diberi tanda <b>live</b>. Matikan dengan tombol Live atau tombol L.</p><p><b>Cabang percobaan.</b> Klik bidak di papan lalu klik petak tujuan: langkah itu tidak mengubah game asli, tetapi membuka garis cabang sendiri. Lanjutkan sesuka Anda, kembali ke game kapan saja, atau hapus cabangnya. Statistik dan laporan tetap milik game asli. Selama cabang masih mengikuti teori, banner menandai "masih teori".</p><p><b>Langkah buku.</b> Langkah yang mengikuti teori pembukaan (data lichess, CC0) diberi tanda <b>buku</b> dan nama pembukaannya disebut di laporan serta coach. Langkah buku otomatis tidak dihitung dalam akurasi, ACPL, dan skor performa — centang "Hitung langkah buku" di laporan bila ingin memasukkannya. Analisis live tidak pernah menilai ulang langkah teori.</p><p><b>Laporan permainan.</b> Setelah analisis, panel di bawah papan merangkum siapa yang unggul saat keluar dari pembukaan, titik balik, kesalahan terbesar, cara keunggulan dikonversi, akurasi dan ACPL per fase, serta skor performa. Klik nomor langkah di laporan atau titik berwarna di grafik untuk melompat ke posisinya.</p>`)};
+const oldHelp=$('help').onclick;$('help').onclick=()=>{oldHelp();$('modalBody').insertAdjacentHTML('beforeend',`<p><b>Latih kesalahan.</b> Pilih sisi setelah analisis. Ketuk bidak dan petak tujuan, seret bidak, atau gunakan tombol panah dan Enter di papan. Gunakan Esc untuk batal memilih. Petunjuk bertahap menunjukkan ide, bidak, lalu petak tujuan.</p><p>Langkah terbaik selalu diterima. Alternatif harus memperbaiki langkah asli dan kehilangan kurang dari 1 poin persentase peluang menang pada kedalaman yang dipilih. Jika ada mat paksa untuk Anda, alternatif juga harus menjaga mat. Skor pertama menghitung jawaban benar tanpa bantuan pada percobaan pertama. Hasil bersifat perkiraan mesin.</p><p><b>Analisis live.</b> Setelah analisis selesai, Stockfish terus menganalisis posisi yang sedang Anda lihat — lebih dalam dari analisa awal. Kedalaman dan NPS tampil di atas grafik, satu panah hijau menunjukkan rekomendasi engine, dan label langkah yang berubah diberi tanda <b>live</b>. Matikan dengan tombol Live atau tombol L.</p><p><b>Cabang percobaan.</b> Klik atau seret bidak ke petak tujuan: langkah itu tidak mengubah game asli, tetapi membuka garis cabang sendiri. Lanjutkan sesuka Anda, kembali ke game kapan saja, atau hapus cabangnya. Statistik dan laporan tetap milik game asli. Selama cabang masih mengikuti teori, banner menandai "masih teori".</p><p><b>Langkah buku.</b> Langkah yang mengikuti teori pembukaan (data lichess, CC0) diberi tanda <b>buku</b> dan nama pembukaannya disebut di laporan serta coach. Langkah buku otomatis tidak dihitung dalam akurasi, ACPL, dan skor performa — centang "Hitung langkah buku" di laporan bila ingin memasukkannya. Analisis live tidak pernah menilai ulang langkah teori.</p><p><b>Laporan permainan.</b> Setelah analisis, panel di bawah papan merangkum siapa yang unggul saat keluar dari pembukaan, titik balik, kesalahan terbesar, cara keunggulan dikonversi, akurasi dan ACPL per fase, serta skor performa. Klik nomor langkah di laporan atau titik berwarna di grafik untuk melompat ke posisinya.</p>`)};
 const practiceBoard=$('practiceBoard');
-let eligible=[],side='all',queue=[],records=[],entry=null,rotated=false,selected='',legal=[],positionChess=null,preview=null,drag=null,focusKey='',cache=new Map();
+let eligible=[],side='all',queue=[],records=[],entry=null,rotated=false,selected='',legal=[],positionChess=null,preview=null,focusKey='',cache=new Map();
 function prepareTraining(){
  cache.clear();eligible=[];
  moves.forEach((m,i)=>{const p=positions[i];if(m.label>=3&&!p.draw&&!p.mate&&moveU(new Chess(p.fen),p.best))eligible.push(i)});
@@ -32,7 +32,7 @@ function updateChoices(){
  const n=chosen(side).length;$('begin').disabled=!n;$('queueInfo').textContent=n?`${n} posisi untuk dilatih · Depth ${depth}`:!eligible.length?'Tidak ada langkah kurang akurat, kesalahan, atau blunder yang bisa dilatih pada game ini.':'Tidak ada posisi untuk pilihan ini. Coba sisi atau filter lain.';
 }
 $('majorOnly').onchange=updateChoices;
-function leaveTraining(){endWorker();cancelDrag();$('training').hidden=true;show('result');render(current)}
+function leaveTraining(){endWorker();batalSeret();$('training').hidden=true;show('result');render(current)}
 $('exitTrain').onclick=leaveTraining;
 $('begin').onclick=()=>startSession(chosen(side));
 function startSession(indices){if(!indices.length)return;queue=indices.slice();records=[];nextPuzzle()}
@@ -62,24 +62,24 @@ function paintPractice(){
 function markSquares(){
  const active=entry.state==='open';for(const el of practiceBoard.children){const k=el.dataset.square;const target=active&&selected&&legal.find(m=>m.from===selected&&m.to===k);el.classList.toggle('selected',active&&selected===k);el.classList.toggle('legal',!!target);el.classList.toggle('capture',!!target?.captured);el.classList.toggle('clue',active&&((entry.hints>=2&&entry.answer.from===k)||(entry.hints>=3&&entry.answer.to===k)));el.setAttribute('aria-pressed',String(active&&selected===k));el.tabIndex=k===focusKey?0:-1}
 }
-$('rotatePuzzle').onclick=()=>{cancelDrag();rotated=!rotated;paintPractice()};
+$('rotatePuzzle').onclick=()=>{batalSeret();rotated=!rotated;paintPractice()};
 function chooseSquare(k){if(!k||entry.state!=='open')return;focusKey=k;
  const options=legal.filter(m=>m.from===selected&&m.to===k);
  if(options.length){selected='';markSquares();if(options.length>1)promote(options);else tryMove(options[0]);return}
  if(selected===k)selected='';else if(legal.some(m=>m.from===k))selected=k;else if(selected){$('instruction').textContent='Petak itu bukan tujuan yang sah. Pilih salah satu petak bertanda.'}else $('instruction').textContent='Pilih bidak '+sideName(entry.p.turn)+' yang dapat bergerak.';markSquares()
 }
 practiceBoard.onkeydown=e=>{if(entry.state!=='open')return;const k=e.target.dataset.square;if(!k)return;const delta={ArrowUp:-8,ArrowDown:8,ArrowLeft:-1,ArrowRight:1}[e.key];if(e.key==='Escape'){selected='';markSquares()}if(!delta)return;e.preventDefault();const j=Array.from(practiceBoard.children).indexOf(e.target);if((delta===1&&j%8===7)||(delta===-1&&j%8===0))return;const next=practiceBoard.children[j+delta];if(next){focusKey=next.dataset.square;markSquares();next.focus({preventScroll:true})}};
-practiceBoard.onclick=e=>{if(e.detail===0)chooseSquare(e.target.closest('[data-square]')?.dataset.square)};
-practiceBoard.onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0||entry.state!=='open')return;const sq=e.target.closest('[data-square]');if(!sq)return;e.preventDefault();cancelDrag();const key=sq.dataset.square;drag={id:e.pointerId,x:e.clientX,y:e.clientY,key,sq,can:legal.some(m=>m.from===key)};practiceBoard.setPointerCapture(e.pointerId);
-};
-practiceBoard.onpointermove=e=>{if(!drag||drag.id!==e.pointerId||!drag.can)return;
- if(!drag.ghost&&Math.hypot(drag.x-e.clientX,drag.y-e.clientY)>7){selected=drag.key;markSquares();const img=drag.sq.querySelector('img');drag.ghost=img.cloneNode();drag.ghost.className='dragPiece';drag.ghost.style.width=drag.sq.clientWidth+'px';img.style.opacity='.25';document.body.append(drag.ghost)}
- if(drag.ghost){drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px'}
-};
-function cancelDrag(){if(!drag)return;drag.ghost?.remove();const img=drag.sq.querySelector('img');if(img)img.style.opacity='';drag=null}
-practiceBoard.onpointercancel=practiceBoard.onlostpointercapture=cancelDrag;
-practiceBoard.onpointerup=e=>{if(!drag||drag.id!==e.pointerId)return;const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-square]')?.dataset.square,src=drag.key,wasDrag=!!drag.ghost;cancelDrag();if(dest&&(!wasDrag||src!==dest))chooseSquare(dest)};
+/* Ketuk dan seret memakai jalur yang sama dengan papan analisis & puzzle
+   (seretPapan di 01-ui.js): ambang 6 px, klik susulan setelah seret dibuang,
+   dan bidak hanya bisa diangkat kalau memang boleh bergerak sekarang. */
+const seretLatihan=seretPapan(practiceBoard,{
+ petak:j=>coord(rotated?63-j:j),
+ boleh:k=>entry?.state==='open'&&legal.some(m=>m.from===k),
+ pilih:k=>{if(selected!==k){selected=k;markSquares()}},
+ jatuh:(dari,ke)=>chooseSquare(ke),
+ klik:k=>chooseSquare(k)
+});
+function batalSeret(){seretLatihan.batal();}
 function promote(options){$('promoOptions').replaceChildren();for(const m of options){let b=document.createElement('button');b.innerHTML=`<img src="${pieceUrl(m.color,m.promotion)}" alt="">${names[m.promotion]}`;b.onclick=()=>{$('promo').close();tryMove(m)};$('promoOptions').append(b)}$('promo').showModal()}
 $('cancelPromo').onclick=()=>$('promo').close();
 // Deteksi geometri hanya dipakai untuk petunjuk. Akibat konkret berasal dari langkah legal di PV.

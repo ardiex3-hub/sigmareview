@@ -1,8 +1,38 @@
 /* Papan dan pelaporan: render papan + panah, deskripsi langkah, coach,
 stats per fase, grafik evaluasi, dan laporan permainan (gameReport). */
 function coord(j){return 'abcdefgh'[j%8]+(8-Math.floor(j/8))}
+let papanFx=null;   /* posisi yang terakhir digambar, untuk animasi langkah */
 function drawBoard(){let p=positions[current],m=moves[current-1],c=new Chess(p.fen),html='';for(let j=0;j<64;j++){const key=coord(flipped?63-j:j),piece=c.get(key),file=j%8,rank=Math.floor(j/8),legal=legalFrom.find(x=>x.to===key);html+=`<div class="sq ${(file+rank)%2?'darkSquare':''} ${m&&(m.from===key||m.to===key)?'last':''}${sel===key?' selected':''}${legal?' legal':''}${legal&&legal.captured?' capture':''}" data-square="${key}">${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}${piece?`<img alt="${names[piece.type]} ${piece.color==='w'?'putih':'hitam'} ${key}" src="./assets/pieces/${piece.color+piece.type.toUpperCase()}.svg">`:''}${m?.to===key&&m.label!=null&&!(m.book&&!countBook)?badge(m.label):''}</div>`}
 $('board').innerHTML=html;
+/* Bidak berjalan, bukan melompat: setelah papan digambar, bidak yang baru tiba
+   di petak tujuan digeser dari petak asalnya. Hanya untuk perpindahan satu
+   langkah (maju atau mundur); lompatan tampilan tetap instan. */
+{
+ const sebelum=papanFx;
+ papanFx={current,moves};
+ /* `sebelum.moves===moves` memastikan kedua gambar memakai daftar langkah yang
+    sama: pindah ke cabang lain atau kembali ke game bukan "satu langkah". */
+ if(sebelum&&sebelum.moves===moves){
+  if(current===sebelum.current+1&&m){
+   animasiPindah($('board'),m.from,m.to);
+   if(m.flags&&/[kq]/.test(m.flags)){
+    const sisi=m.flags.indexOf('k')>=0;
+    const dari=m.color==='w'?(sisi?'h1':'a1'):(sisi?'h8':'a8');
+    const ke=m.color==='w'?(sisi?'f1':'d1'):(sisi?'f8':'d8');
+    animasiPindah($('board'),dari,ke,240);
+   }
+  }else if(current===sebelum.current-1&&moves[current]){
+   const b=moves[current];
+   animasiPindah($('board'),b.to,b.from);
+   if(b.flags&&/[kq]/.test(b.flags)){
+    const sisi=b.flags.indexOf('k')>=0;
+    const dari=b.color==='w'?(sisi?'h1':'a1'):(sisi?'h8':'a8');
+    const ke=b.color==='w'?(sisi?'f1':'d1'):(sisi?'f8':'d8');
+    animasiPindah($('board'),ke,dari,240);
+   }
+  }
+ }
+}
 const arrow=liveBestUci(p.fen)||(m?.label>=3?positions[current-1]?.best:null)||null;paintArrow(arrow);
 $('whitebar').style.height=win(p.cp)+'%';$('whitebar').style.bottom=flipped?'auto':'0';$('whitebar').style.top=flipped?'0':'auto';$('score').textContent=fmt(p)}
 

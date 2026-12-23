@@ -6,6 +6,118 @@ const $=id=>document.getElementById(id), paths={book:'M12 6Q7 3 2 5v15q5-2 10 1 
 const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
 /* Pemberian teks asing (kredit musik, judul trek) tidak boleh masuk sebagai HTML. */
 const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------------- gerak & seret bidak (dipakai papan analisis, puzzle, latihan) ----------------
+
+   Dua hal kecil yang membuat papan terasa hidup:
+   1. animasiPindah() — bidak yang baru sampai di petak tujuan digeser dari
+      petak asalnya (200 ms), jadi terlihat berjalan, bukan melompat.
+   2. seretPapan() — seret-lepas untuk papan apa pun yang tersusun dari petak
+      ber-`data-square`. Klik tetap bekerja seperti biasa; seret hanyalah jalan
+      pintas yang sama, dan selepas seret klik susulan diabaikan agar tidak
+      terhitung dua kali.
+
+   Keduanya menghormati prefers-reduced-motion dan aman di lingkungan tanpa
+   Pointer Events / Web Animations (jsdom, peramban lama). */
+
+const kurangiGerak=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+
+function animasiPindah(wadah,dari,ke,ms){
+ if(!wadah||!dari||!ke||dari===ke||kurangiGerak())return false;
+ const a=wadah.querySelector('[data-square="'+dari+'"]'),b=wadah.querySelector('[data-square="'+ke+'"]');
+ const img=b&&b.querySelector('img');
+ if(!a||!img||typeof img.animate!=='function')return false;
+ const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+ if(!ra.width||!rb.width)return false;
+ const dx=ra.left-rb.left,dy=ra.top-rb.top;
+ img.animate(
+  [{transform:'translate('+dx+'px,'+dy+'px)'},{offset:.74,transform:'translate(0,0) scale(1.05)'},{transform:'none'}],
+  {duration:ms||200,easing:'cubic-bezier(.32,.72,0,1)'}
+ );
+ return true;
+}
+
+function seretPapan(wadah,opsi){
+ if(!wadah)return {batal(){}};
+ opsi=opsi||{};
+ let seret=null,hover=null,abaikanKlik=false;
+ const petakDi=(x,y)=>{
+  const r=wadah.getBoundingClientRect();
+  if(!r.width||!r.height)return null;
+  const f=Math.floor((x-r.left)/r.width*8),k=Math.floor((y-r.top)/r.height*8);
+  if(f<0||f>7||k<0||k>7)return null;
+  return opsi.petak?opsi.petak(k*8+f):null;
+ };
+ const bersih=()=>{
+  if(!seret)return;
+  if(seret.ghost)seret.ghost.remove();
+  if(seret.img)seret.img.style.opacity='';
+  if(hover){hover.classList.remove('dragOver');hover=null}
+  seret=null;
+ };
+ wadah.addEventListener('pointerdown',e=>{
+  if(e.isPrimary===false)return;
+  if(e.button!==undefined&&e.button!==0)return;
+  const sq=e.target.closest('[data-square]');
+  if(!sq)return;
+  const key=sq.dataset.square;
+  if(opsi.boleh&&!opsi.boleh(key))return;
+  /* Tanpa setPointerCapture: papan sering digambar ulang di tengah seret, dan
+     tangkapan pointer yang hilang saat itu akan membuang bidaknya. Gerakan
+     cukup diikuti lewat window, jadi seret tetap jalan di luar papan. */
+  seret={id:e.pointerId,x:e.clientX,y:e.clientY,key,sq,img:sq.querySelector('img'),ghost:null,jalan:false};
+ });
+ const gerak=e=>{
+  if(!seret)return;
+  if(seret.id!==undefined&&e.pointerId!==undefined&&seret.id!==e.pointerId)return;
+  if(!seret.img)return;
+  if(!seret.jalan){
+   if(Math.hypot(seret.x-e.clientX,seret.y-e.clientY)<6)return;
+   seret.jalan=true;
+   const r=seret.sq.getBoundingClientRect();
+   const g=seret.img.cloneNode(true);
+   g.className='dragPiece';
+   g.removeAttribute('alt');
+   if(r.width){g.style.width=r.width+'px';g.style.height=r.height+'px'}
+   g.style.left=e.clientX+'px';
+   g.style.top=e.clientY+'px';
+   document.body.append(g);
+   seret.ghost=g;
+   seret.img.style.opacity='.22';
+   if(opsi.pilih)opsi.pilih(seret.key);
+  }
+  seret.ghost.style.left=e.clientX+'px';
+  seret.ghost.style.top=e.clientY+'px';
+  const t=petakDi(e.clientX,e.clientY);
+  const el=t?wadah.querySelector('[data-square="'+t+'"]'):null;
+  if(hover&&hover!==el){hover.classList.remove('dragOver');hover=null}
+  if(el&&!hover){el.classList.add('dragOver');hover=el}
+ };
+ const lepas=e=>{
+  if(!seret)return;
+  if(seret.id!==undefined&&e.pointerId!==undefined&&seret.id!==e.pointerId)return;
+  const dari=seret.key,jalan=seret.jalan;
+  const ke=jalan?petakDi(e.clientX,e.clientY):null;
+  bersih();
+  if(!jalan)return;                 /* ketukan biasa: biarkan klik yang mengurus */
+  abaikanKlik=true;
+  setTimeout(()=>{abaikanKlik=false},350);
+  if(ke&&ke!==dari&&opsi.jatuh)opsi.jatuh(dari,ke);
+ };
+ window.addEventListener('pointermove',gerak);
+ window.addEventListener('pointerup',lepas);
+ window.addEventListener('pointercancel',bersih);
+ window.addEventListener('blur',bersih);
+ wadah.addEventListener('click',e=>{
+  if(abaikanKlik){abaikanKlik=false;return}
+  const sq=e.target.closest('[data-square]');
+  if(sq&&opsi.klik)opsi.klik(sq.dataset.square);
+ });
+ /* Pemanggil bisa membatalkan seret yang sedang berjalan (mis. papan digambar
+    ulang atau diputar) tanpa harus menjatuhkan bidak ke petak mana pun. */
+ return {batal:bersih};
+}
+
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
 function theme(d){document.documentElement.classList.toggle('dark',d);$('theme').innerHTML=icon(d?'sun':'moon')}
 theme(media.matches);media.onchange=e=>theme(e.matches);$('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
