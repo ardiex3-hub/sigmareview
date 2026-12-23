@@ -22,7 +22,7 @@ const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 
 const kurangiGerak=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 
-function animasiPindah(wadah,dari,ke,ms){
+function animasiPindah(wadah,dari,ke,ms,busur){
  if(!wadah||!dari||!ke||dari===ke||kurangiGerak())return false;
  const a=wadah.querySelector('[data-square="'+dari+'"]'),b=wadah.querySelector('[data-square="'+ke+'"]');
  const img=b&&b.querySelector('img');
@@ -30,10 +30,18 @@ function animasiPindah(wadah,dari,ke,ms){
  const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
  if(!ra.width||!rb.width)return false;
  const dx=ra.left-rb.left,dy=ra.top-rb.top;
- img.animate(
-  [{transform:'translate('+dx+'px,'+dy+'px)'},{offset:.74,transform:'translate(0,0) scale(1.05)'},{transform:'none'}],
-  {duration:ms||200,easing:'cubic-bezier(.32,.72,0,1)'}
- );
+ /* Kuda melompat: satu bingkai di tengah membuat geraknya melengkung, bukan
+    meluncur lurus seperti bidak lain. */
+ const kf=busur
+  ?[{transform:'translate('+dx+'px,'+dy+'px)'},
+    {offset:.5,transform:'translate('+(dx/2)+'px,'+(dy/2-22)+'px) scale(1.07)'},
+    {offset:.86,transform:'translate(0,-3%) scale(1.02)'},
+    {transform:'none'}]
+  :[{transform:'translate('+dx+'px,'+dy+'px)'},
+    {offset:.74,transform:'translate(0,0) scale(1.05)'},
+    {offset:.9,transform:'translate(0,-2%) scale(1.01)'},
+    {transform:'none'}];
+ img.animate(kf,{duration:ms||200,easing:'cubic-bezier(.32,.72,0,1)'});
  return true;
 }
 
@@ -88,6 +96,10 @@ function seretPapan(wadah,opsi){
   }
   seret.ghost.style.left=e.clientX+'px';
   seret.ghost.style.top=e.clientY+'px';
+  /* bidak sedikit miring mengikuti arah tarikan: terasa diangkat, bukan digeser */
+  const langkahX=seret.klikX===undefined?0:e.clientX-seret.klikX;
+  seret.klikX=e.clientX;
+  seret.ghost.style.setProperty('--kemiringan',Math.max(-11,Math.min(11,langkahX*.7)).toFixed(1)+'deg');
   const t=petakDi(e.clientX,e.clientY);
   const el=t?wadah.querySelector('[data-square="'+t+'"]'):null;
   if(hover&&hover!==el){hover.classList.remove('dragOver');hover=null}

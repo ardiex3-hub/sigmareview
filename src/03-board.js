@@ -54,7 +54,7 @@ function tulisEval(){
  }
 }
 function drawBoard(){let p=positions[current],m=moves[current-1],c=new Chess(p.fen),html='';for(let j=0;j<64;j++){const key=coord(flipped?63-j:j),piece=c.get(key),file=j%8,rank=Math.floor(j/8),legal=legalFrom.find(x=>x.to===key);html+=`<div class="sq ${(file+rank)%2?'darkSquare':''} ${m&&(m.from===key||m.to===key)?'last':''}${sel===key?' selected':''}${legal?' legal':''}${legal&&legal.captured?' capture':''}" data-square="${key}">${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}${piece?`<img alt="${names[piece.type]} ${piece.color==='w'?'putih':'hitam'} ${key}" src="./assets/pieces/${piece.color+piece.type.toUpperCase()}.svg">`:''}${m?.to===key&&m.label!=null&&!(m.book&&!countBook)?badge(m.label):''}</div>`}
-$('board').innerHTML=html;
+const isiSebelum=$('board').children.length;$('board').innerHTML=html;
 /* Bidak berjalan, bukan melompat: setelah papan digambar, bidak yang baru tiba
    di petak tujuan digeser dari petak asalnya. Hanya untuk perpindahan satu
    langkah (maju atau mundur); lompatan tampilan tetap instan. */
@@ -65,7 +65,7 @@ $('board').innerHTML=html;
     sama: pindah ke cabang lain atau kembali ke game bukan "satu langkah". */
  if(sebelum&&sebelum.moves===moves){
   if(current===sebelum.current+1&&m){
-   animasiPindah($('board'),m.from,m.to);
+   animasiPindah($('board'),m.from,m.to,undefined,m.piece==='n');
    if(m.flags&&/[kq]/.test(m.flags)){
     const sisi=m.flags.indexOf('k')>=0;
     const dari=m.color==='w'?(sisi?'h1':'a1'):(sisi?'h8':'a8');
@@ -85,7 +85,9 @@ $('board').innerHTML=html;
  }
 }
 const arrow=liveBestUci(p.fen)||(m?.label>=3?positions[current-1]?.best:null)||null;paintArrow(arrow);
-paintEval(p)}
+paintEval(p);
+/* gerak papan: bidak masuk, kilat langkah, serpihan tangkapan, goyang raja */
+if(typeof PapanGerak!=='undefined')PapanGerak.sesudah($('board'),{isi:isiSebelum,langkah:m,catur:c})}
 
 const fmt=p=>p.mate?'#':p.distance!=null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}

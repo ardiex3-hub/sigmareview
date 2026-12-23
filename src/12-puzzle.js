@@ -153,12 +153,15 @@ function paintBoard(){
    +(piece?`<img draggable="false" alt="" src="${pieceUrl(piece.color,piece.type)}">`:'')
    +(file===0?`<span>${key[1]}</span>`:'')+(rank===7?`<em>${key[0]}</em>`:'')+'</button>';
  }
+ const isiSebelum=board().children.length;
  board().innerHTML=html;
  /* Bidak berjalan ke petak tujuan bila posisinya benar-benar berubah — berlaku
     untuk langkah pemain maupun balasan lawan (cur.lastMove diperbarui keduanya). */
  const fenBaru=chess.fen();
- if(pzFx&&pzFx!==fenBaru&&last)animasiPindah(board(),last.from,last.to);
+ if(pzFx&&pzFx!==fenBaru&&last)animasiPindah(board(),last.from,last.to,undefined,last.piece==='n');
  pzFx=fenBaru;
+ /* kilat petak, serpihan tangkapan, goyang raja, dan bidak masuk di papan puzzle */
+ if(typeof PapanGerak!=='undefined')PapanGerak.sesudah(board(),{isi:isiSebelum,langkah:last,catur:chess});
  paintPromo();
 }
 function paintPromo(){
