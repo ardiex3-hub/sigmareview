@@ -16,7 +16,7 @@ const Live=(()=>{
     // only accept the result when the requested depth was actually reached,
     // otherwise an aborted search would overwrite the review with a shallow score
     if(cur&&cur.last&&cur.last.depth>=cur.d){if(cur.cb)cur.cb(Object.assign({},cur.last,{final:true}));liveCache.set(cur.fen,cur.last)}
-    running=false;cur=null;if(want)pump();continue}
+    running=false;cur=null;settleEval();if(want)pump();continue}
    if(!running||!cur)continue;
    const d=parseLine(line,cur.fen);
    if(d){cur.last=d;if(cur.cb)cur.cb(d)}
@@ -61,13 +61,20 @@ function paintArrow(uci){
 }
 function liveBtnPaint(){const b=$('liveBtn');if(!b)return;b.setAttribute('aria-pressed',String(liveOn));b.innerHTML='<span class="dot"></span>Live';b.title=(liveOn?'Matikan':'Nyalakan')+' analisis live (L)'}
 function paintLiveStrip(d){
- const ev=$('liveEval'),meta=$('liveMeta'),best=$('liveBest');if(!ev)return;
+ const ev=$('liveEval'),meta=$('liveMeta'),best=$('liveBest');
+ if(liveOn&&d)paintEval({cp:d.cp,distance:d.distance},!d.final);   // bilah ikut bergerak selama mesin mencari
+ else if(!liveOn)paintEval(positions[current]||{},false);          // live mati: kembali ke nilai tersimpan
+ if(!ev)return;
  if(!liveOn){ev.textContent='—';meta.textContent='live mati';best.textContent='';return}
  ev.textContent=d?fmt({cp:d.cp,distance:d.distance,mate:false}):'…';
  meta.textContent=d?('d'+d.depth+' · '+npsFmt(d.nps)):'menghitung…';
  const p=positions[current],mv=d&&d.best&&p?moveU(new Chess(p.fen),d.best):null;
  best.textContent=mv?'· terbaik '+mv.san:'';
 }
+/* Pencarian berhenti: hentikan denyut bilah. Bila hasilnya ditolak karena belum
+   mencapai kedalaman yang diminta, bilah kembali ke nilai tersimpan supaya
+   angka yang tampil selalu angka yang benar-benar dipakai review. */
+function settleEval(){if(evalBar.hidup)paintEval(positions[current]||{},false)}
 function liveTick(){
  if($('result').hidden)return;
  if(!liveOn){paintLiveStrip(null);return}
@@ -82,7 +89,7 @@ function liveTick(){
   if(d.best&&d.best.length>=4&&liveOn)paintArrow(d.best);
   if(d.final)applyLiveEval(fen,d);
  });
- if(started===false){$('liveMeta').textContent='engine tidak tersedia';$('liveEval').textContent='—';$('liveBest').textContent=''}
+ if(started===false){settleEval();$('liveMeta').textContent='engine tidak tersedia';$('liveEval').textContent='—';$('liveBest').textContent=''}
 }
 function applyLiveEval(fen,d){
  const idx=positions.findIndex(q=>q.fen===fen);if(idx<0)return;

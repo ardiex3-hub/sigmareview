@@ -38,6 +38,24 @@ test('review berjalan dengan Stockfish WASM asli', async ({ page }) => {
     if (/stockfish-19-lite-single\.(js|wasm)/.test(r.url())) engineLoaded.push(r.url().split('/').pop());
   });
 
+  /* Hitung berapa kali bilah evaluasi digambar dan pernahkah ia menyala
+     "live". Dipasang sebelum halaman dimuat supaya tidak ada gerakan yang
+     terlewat. */
+  await page.addInitScript(() => {
+    window.__bilah = { gerak: 0, hidup: 0 };
+    const pantau = () => {
+      const bar = document.getElementById('whitebar');
+      const meter = bar && bar.parentElement;
+      if (!bar || !meter) return false;
+      new MutationObserver(rec => { window.__bilah.gerak += rec.length })
+        .observe(bar, { attributes: true, attributeFilter: ['style'] });
+      new MutationObserver(() => { if (meter.dataset.live === '1') window.__bilah.hidup++ })
+        .observe(meter, { attributes: true, attributeFilter: ['data-live'] });
+      return true;
+    };
+    if (!pantau()) document.addEventListener('DOMContentLoaded', pantau);
+  });
+
   await page.goto('/');
   await page.locator('[data-d="10"]').click();
   await page.locator('#pgn').fill(PGN);
@@ -64,6 +82,27 @@ test('review berjalan dengan Stockfish WASM asli', async ({ page }) => {
 
   // grafik dan papan terender
   expect(await page.locator('#board .sq').count()).toBe(64);
+
+  // bilah evaluasi: angka sungguhan, digeser transform (tanpa layout),
+  // berlabel aksesibel, dan benar-benar diperbarui selama mesin mencari
+  await expect(page.locator('.meter')).toHaveAttribute('aria-label', /Evaluasi|Skakmat/);
+  await expect(page.locator('#score')).toHaveText(/^[+\u2212\d#\u2014]/);
+  const gayaBilah = await page.locator('#whitebar').evaluate(el => el.getAttribute('style') || '');
+  expect(gayaBilah).toMatch(/scaleY\(0?\.\d+\)/);
+  expect(gayaBilah).not.toMatch(/height/);
+  expect(gayaBilah).not.toMatch(/NaN/);
+
+  await expect.poll(() => page.evaluate(() => window.__bilah.gerak), { timeout: 30000 }).toBeGreaterThan(1);
+  await expect.poll(() => page.evaluate(() => window.__bilah.hidup), { timeout: 30000 }).toBeGreaterThan(0);
+
+  // pindah posisi memakai nilai tersimpan: bilah langsung ikut bergeser
+  const bergeser = [];
+  for (const tombol of ['#first', '#next', '#next', '#last']) {
+    await page.click(tombol);
+    await page.waitForTimeout(150);
+    bergeser.push(await page.locator('#whitebar').evaluate(el => el.getAttribute('style')));
+  }
+  expect(new Set(bergeser).size).toBeGreaterThan(1);
 
   expect(problems).toEqual([]);
 });

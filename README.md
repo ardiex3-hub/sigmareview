@@ -77,6 +77,7 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
 - **Soundtrack latar opsional**: taruh MP3 di `assets/music/`, jalankan `npm run musik`, lalu tombol ♪ on/off muncul di kepala halaman (tidak pernah autoplay, tidak diunduh sebelum dinyalakan)
 - Analisis **live** dengan Stockfish pada posisi yang sedang dilihat: kedalaman dan NPS berjalan, satu panah rekomendasi engine, dan label langkah ikut diperbarui (ditandai `live`) bila evaluasinya berbeda dari analisa awal
+- **Bilah evaluasi real-time**: bilah di samping papan ikut bergerak pada setiap pembaruan Stockfish — bukan hanya setelah pencarian selesai — dengan titik berdenyut sebagai tanda angka masih diperdalam. Bilah digeser lewat `transform` (dikerjakan kompositor) dan semua penulisan diantrekan ke satu bingkai, jadi puluhan baris `info` per detik tidak membuat halaman tersendat; transisinya 120 ms dan mati sendiri bila perangkat meminta kurangi gerak
 - **Cabang percobaan**: klik atau seret bidak ke petak tujuan untuk mencoba langkah sendiri, terpisah dari game asli — laporan dan statistik tetap milik game asli
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya

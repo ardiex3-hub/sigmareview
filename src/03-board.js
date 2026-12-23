@@ -2,6 +2,57 @@
 stats per fase, grafik evaluasi, dan laporan permainan (gameReport). */
 function coord(j){return 'abcdefgh'[j%8]+(8-Math.floor(j/8))}
 let papanFx=null;   /* posisi yang terakhir digambar, untuk animasi langkah */
+/* ---------------- bilah evaluasi: satu pintu, satu gambar per bingkai -------
+
+   Tiga pemasok menulis ke bilah yang sama: drawBoard() (nilai tersimpan),
+   analisis live (nilai sementara pada setiap baris `info` — bisa puluhan per
+   detik), dan penyelesaian live (nilai final). Semua lewat paintEval() supaya:
+
+   1. penulisan DOM diantrekan ke satu bingkai (requestAnimationFrame), jadi
+      mesin yang cepat tidak memicu puluhan gambar per detik;
+   2. bilah digeser dengan transform:scaleY (dikerjakan kompositor, tanpa
+      layout) sehingga gerakannya halus walau nilainya berubah terus;
+   3. angka dan label tidak ditulis ulang bila nilainya sama.
+
+   prefers-reduced-motion ditangani di CSS (transisi dimatikan); nilainya tetap
+   diperbarui, hanya tanpa gerak. */
+const evalBar={cp:0,distance:null,mate:false,kosong:false,hidup:false,antre:false,kunci:''};
+function paintEval(nilai,hidup){
+ const v=nilai||{};
+ evalBar.kosong=v.cp==null||!Number.isFinite(+v.cp);
+ evalBar.cp=evalBar.kosong?0:+v.cp;
+ evalBar.distance=v.distance==null?null:+v.distance;
+ evalBar.mate=!!v.mate;
+ evalBar.hidup=!!hidup;
+ if(evalBar.antre)return;
+ evalBar.antre=true;
+ const gambar=()=>{evalBar.antre=false;tulisEval()};
+ if(typeof requestAnimationFrame==='function')requestAnimationFrame(gambar);
+ else setTimeout(gambar,16);
+}
+function tulisEval(){
+ const bar=$('whitebar'),chip=$('score');
+ if(!bar||!chip)return;
+ const meter=bar.parentElement;
+ const cp=clamp(evalBar.cp,-10000,10000);
+ const pct=evalBar.kosong?50:evalBar.mate?(cp>0?100:cp<0?0:50):win(cp);
+ const teks=evalBar.kosong?'—':fmt({cp,mate:evalBar.mate,distance:evalBar.distance});
+ const kunci=[Math.round(pct*10)/10,teks,flipped?1:0,evalBar.hidup?1:0].join('|');
+ if(kunci===evalBar.kunci)return;
+ evalBar.kunci=kunci;
+ bar.style.transformOrigin=flipped?'top':'bottom';
+ bar.style.transform='scaleY('+(clamp(pct,0,100)/100).toFixed(4)+')';
+ chip.textContent=teks;
+ const arah=evalBar.mate?(cp>=0?'Putih':'Hitam'):cp>0?'Putih':cp<0?'Hitam':null;
+ const label=evalBar.kosong?'Evaluasi belum tersedia'
+  :evalBar.mate?'Skakmat untuk '+arah
+  :'Evaluasi '+teks+(arah?' · unggul '+arah:' · seimbang')+(evalBar.hidup?' · diperbarui langsung':'');
+ chip.title=label;
+ if(meter){
+  meter.dataset.live=evalBar.hidup?'1':'0';
+  meter.setAttribute('aria-label',label);
+ }
+}
 function drawBoard(){let p=positions[current],m=moves[current-1],c=new Chess(p.fen),html='';for(let j=0;j<64;j++){const key=coord(flipped?63-j:j),piece=c.get(key),file=j%8,rank=Math.floor(j/8),legal=legalFrom.find(x=>x.to===key);html+=`<div class="sq ${(file+rank)%2?'darkSquare':''} ${m&&(m.from===key||m.to===key)?'last':''}${sel===key?' selected':''}${legal?' legal':''}${legal&&legal.captured?' capture':''}" data-square="${key}">${file===0?`<span>${key[1]}</span>`:''}${rank===7?`<em>${key[0]}</em>`:''}${piece?`<img alt="${names[piece.type]} ${piece.color==='w'?'putih':'hitam'} ${key}" src="./assets/pieces/${piece.color+piece.type.toUpperCase()}.svg">`:''}${m?.to===key&&m.label!=null&&!(m.book&&!countBook)?badge(m.label):''}</div>`}
 $('board').innerHTML=html;
 /* Bidak berjalan, bukan melompat: setelah papan digambar, bidak yang baru tiba
@@ -34,7 +85,7 @@ $('board').innerHTML=html;
  }
 }
 const arrow=liveBestUci(p.fen)||(m?.label>=3?positions[current-1]?.best:null)||null;paintArrow(arrow);
-$('whitebar').style.height=win(p.cp)+'%';$('whitebar').style.bottom=flipped?'auto':'0';$('whitebar').style.top=flipped?'0':'auto';$('score').textContent=fmt(p)}
+paintEval(p)}
 
 const fmt=p=>p.mate?'#':p.distance!=null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}
