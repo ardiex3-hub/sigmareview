@@ -61,6 +61,33 @@ function setEval(fen,whiteCp,best){
  EVALS.set(fen,{cp:Math.round(whiteCp*(turn==='w'?1:-1)),best});
 }
 
+
+/* Mesin lambat: beberapa kedalaman dengan jeda, supaya bilah evaluasi bisa
+   diperiksa saat mesin MASIH mencari (bukan hanya setelah bestmove). */
+function SlowWorker(){
+ this.onmessage=null;this.onerror=null;this.searching=false;this.fen='';
+ setTimeout(()=>this.emit('uciok'),1);
+}
+SlowWorker.prototype.emit=function(s){this.onmessage&&this.onmessage({data:s})};
+SlowWorker.prototype.postMessage=function(msg){
+ if(msg==='uci'){this.emit('uciok');return}
+ if(msg==='stop'){clearTimeout(this.timer);this.searching=false;this.emit('bestmove e2e4');return}
+ if(msg.startsWith('position fen ')){this.fen=msg.slice(13);return}
+ if(msg.startsWith('go depth ')){
+  const d=+msg.slice(9),turn=this.fen.split(' ')[1],urutan=[120,260,480,700];
+  let i=0;this.searching=true;
+  const step=()=>{
+   if(!this.searching)return;
+   if(i<urutan.length){
+    this.emit(`info depth ${Math.min(d,d-3+i)} seldepth 22 score cp ${(turn==='w'?1:-1)*urutan[i]} nodes 2000 nps 800000 pv e2e4`);
+    i++;this.timer=setTimeout(step,30);return
+   }
+   this.searching=false;this.emit('bestmove e2e4');
+  };
+  step();
+ }
+};
+
 (async()=>{
  // ============ 1. live strip, arrow, depth + nps ============
  {
@@ -219,6 +246,60 @@ function setEval(fen,whiteCp,best){
   ok(/Q/.test(w.eval('positions[1].fen').split(' ')[0]),'queen on the board after promotion',w.eval('positions[1].fen').split(' ')[0]);
   ok(w.eval('!!mainSaved')===true,'promotion happened inside the branch line');
  }
+
+ // ============ 8. bilah evaluasi: transform, tanpa NaN, sadar orientasi ============
+ {
+  const w=makeDom();loadFixture(w);
+  const doc=w.document,bar=doc.getElementById('whitebar'),chip=doc.getElementById('score'),meter=bar.parentElement;
+  const skala=()=>{const m=/scaleY\(([\d.]+)\)/.exec(bar.getAttribute('style')||'');return m?+m[1]:NaN};
+  const jadi=()=>sleep(40);
+
+  w.eval('paintEval({cp:0})');await jadi();
+  ok(Math.abs(skala()-.5)<.001,'nilai seimbang: bilah tepat separuh',bar.getAttribute('style'));
+  ok(chip.textContent==='0.00','label seimbang 0.00',chip.textContent);
+  ok(!/height/.test(bar.getAttribute('style')||''),'bilah digeser dengan transform, bukan tinggi (tanpa layout)');
+
+  w.eval('paintEval({cp:400})');await jadi();
+  ok(skala()>.8,'+4.00 mendorong bilah ke atas',bar.getAttribute('style'));
+  ok(chip.textContent==='+4.00','label +4.00',chip.textContent);
+  ok(/unggul Putih/.test(meter.getAttribute('aria-label')||''),'label aksesibel menyebut sisi yang unggul',meter.getAttribute('aria-label'));
+
+  w.eval('paintEval({cp:-900})');await jadi();
+  ok(skala()<.2,'−9.00 menurunkan bilah',bar.getAttribute('style'));
+
+  w.eval('paintEval({cp:null})');await jadi();
+  ok(chip.textContent==='—','tanpa nilai: tanda pisah, bukan angka palsu',chip.textContent);
+  ok(!/NaN/.test(bar.getAttribute('style')+chip.textContent),'tidak ada NaN di bilah',bar.getAttribute('style'));
+
+  w.eval('flipped=true;paintEval({cp:400})');await jadi();
+  ok(bar.style.transformOrigin==='top','papan dibalik: bilah tumbuh dari atas',bar.style.transformOrigin);
+  w.eval('flipped=false;paintEval({cp:400})');await jadi();
+  ok(bar.style.transformOrigin==='bottom','papan normal: bilah tumbuh dari bawah',bar.style.transformOrigin);
+
+  w.eval('paintEval({cp:-10000,mate:true})');await jadi();
+  ok(/scaleY\(0\.0000\)/.test(bar.getAttribute('style')||''),'skakmat untuk Hitam: bilah kosong',bar.getAttribute('style'));
+  ok(/Skakmat untuk Hitam/.test(meter.getAttribute('aria-label')||''),'skakmat disebut di label aksesibel',meter.getAttribute('aria-label'));
+ }
+
+ // ============ 9. bilah ikut bergerak selama mesin masih mencari ============
+ {
+  const w=makeDom(SlowWorker);loadFixture(w);
+  const doc=w.document,bar=doc.getElementById('whitebar'),chip=doc.getElementById('score'),meter=bar.parentElement;
+  const skala=()=>{const m=/scaleY\(([\d.]+)\)/.exec(bar.getAttribute('style')||'');return m?+m[1]:NaN};
+  w.eval('finish()');
+  await sleep(50);
+  const awal=skala();
+  ok(/^d\d+ · .*nps$/.test(doc.getElementById('liveMeta').textContent),'strip live sudah melaporkan kedalaman',doc.getElementById('liveMeta').textContent);
+  ok(meter.dataset.live==='1','bilah menandai dirinya sedang live',meter.dataset.live);
+  await sleep(60);
+  const lanjut=skala();
+  ok(lanjut>awal,'bilah bergerak sementara mesin masih mencari',awal+' -> '+lanjut);
+  await sleep(240);
+  ok(meter.dataset.live==='0','denyut berhenti setelah bestmove',meter.dataset.live);
+  ok(chip.textContent==='+7.00','nilai final tinggal di bilah',chip.textContent);
+  ok(w.eval('positions[1].cp')===700,'nilai final tersimpan di posisi',w.eval('positions[1].cp'));
+ }
+
  console.log('\n  RESULT:',bad?bad+' failing':'all live/branch checks passed');
  process.exit(bad?1:0);
 })();
