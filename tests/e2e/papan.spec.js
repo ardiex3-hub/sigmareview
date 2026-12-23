@@ -40,6 +40,9 @@ test('bidak masuk berurutan dengan jeda per lajur', async ({ page }) => {
 test('cahaya papan mengikuti kursor', async ({ page }) => {
   await bukaPapan(page);
   const board = page.locator('#pzBoard');
+  /* page.mouse tidak menggulung sendiri: pastikan papan benar-benar terlihat
+     dulu, kalau tidak kursor jatuh di luar viewport dan tidak ada yang disorot */
+  await board.scrollIntoViewIfNeeded();
   const kotak = await board.boundingBox();
   await page.mouse.move(kotak.x + kotak.width * 0.75, kotak.y + kotak.height * 0.25);
   await expect.poll(() => board.evaluate(el => el.style.getPropertyValue('--bx'))).toMatch(/%$/);
@@ -100,6 +103,7 @@ test('kurangi gerak: papan benar-benar diam', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await bukaPapan(page);
   const board = page.locator('#pzBoard');
+  await board.scrollIntoViewIfNeeded();
   const kotak = await board.boundingBox();
   await page.mouse.move(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2);
   await page.waitForTimeout(150);
