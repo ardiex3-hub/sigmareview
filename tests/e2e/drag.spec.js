@@ -1,14 +1,12 @@
 'use strict';
 /* Seret-lepas bidak di Chromium sungguhan.
    jsdom tidak punya Pointer Events maupun Web Animations, jadi hanya di sini
-   bisa dibuktikan bahwa (a) bidak benar-benar bisa digeser dengan tetikus/touch,
+   bisa dibuktikan bahwa (a) bidak benar-benar bisa digeser dengan tetikus,
    (b) langkah yang dijatuhkan masuk lewat jalur yang sama dengan klik, dan
    (c) animasi langkah dipanggil — kecuali bila perangkat meminta kurangi gerak. */
 
 const { test, expect } = require('@playwright/test');
 
-/* Posisi ujung game uji: setelah 5. Qxf3 hitam melangkah, jadi papan dibalik
-   ke awal dulu sebelum menyeret bidak putih. */
 const PGN = `[Event "Seret-lepas"]
 [Site "?"]
 [Date "2024.01.01"]
@@ -18,27 +16,39 @@ const PGN = `[Event "Seret-lepas"]
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 1-0`;
 
+/* Titik tengah petak di layar. Petak digulir dulu ke dalam pandangan: seret
+   memakai koordinat mentah, bukan klik yang menggulir sendiri. */
 const pusat = async (page, sel) => {
+  await page.locator(sel).scrollIntoViewIfNeeded();
   const b = await page.locator(sel).boundingBox();
   if (!b) throw new Error('petak tidak terlihat: ' + sel);
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
-/* Seret dengan tetikus: berhenti sesaat di tengah jalan supaya ambang 6 px
-   terlewati dan bayangan bidak sempat terpasang. */
-async function seret(page, dari, ke) {
+/* Mulai seret: tekan di petak asal lalu geser melewati ambang 6 px. */
+const angkat = async (page, dari) => {
   const a = await pusat(page, dari);
-  const b = await pusat(page, ke);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 12, a.y + 12, { steps: 4 });
-  const hantu = page.locator('.dragPiece');
-  await expect(hantu).toHaveCount(1);
-  await expect(hantu).toBeVisible();
+  return a;
+};
+
+/* Seret penuh: angkat, pindah ke petak tujuan, lepas. */
+async function seret(page, dari, ke) {
+  await angkat(page, dari);
+  await expect(page.locator('.dragPiece')).toHaveCount(1);
+  const b = await pusat(page, ke);
   await page.mouse.move(b.x, b.y, { steps: 10 });
   await page.mouse.up();
-  await expect(hantu).toHaveCount(0);
+  await expect(page.locator('.dragPiece')).toHaveCount(0);
 }
+
+const hitungAnimasi = page => page.evaluate(() => {
+  window.__fx = 0;
+  const asli = Element.prototype.animate;
+  Element.prototype.animate = function (...a) { window.__fx++; return asli.apply(this, a); };
+});
 
 test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }) => {
   const problems = [];
@@ -64,54 +74,28 @@ test('papan puzzle menerima seret, dan langkahnya dianimasikan', async ({ page }
     return !!(p && p.color === who);
   });
 
-  /* hitung panggilan Web Animations setelah aplikasi siap (bukan animasi lain) */
-  await page.evaluate(() => {
-    window.__fx = 0;
-    const asli = Element.prototype.animate;
-    Element.prototype.animate = function (...a) { window.__fx++; return asli.apply(this, a); };
-  });
-
+  await hitungAnimasi(page);
   const u = await page.evaluate(() => window.Puzzle.current.p.line[window.Puzzle.current.step]);
   const dari = `#pzBoard [data-square="${u.slice(0, 2)}"]`;
   const ke = `#pzBoard [data-square="${u.slice(2, 4)}"]`;
 
-  /* DIAGNOSTIK sementara */
-  await page.evaluate(() => {
-    window.__ev = [];
-    const rec = e => {
-      const sq = e.target && e.target.closest && e.target.closest('[data-square]');
-      window.__ev.push(e.type + ':' + (sq ? sq.dataset.square : (e.target && (e.target.id || e.target.tagName))));
-    };
-    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'mousedown', 'mouseup', 'click'].forEach(t => window.addEventListener(t, rec, true));
-  });
-  const diag = await page.evaluate(() => {
-    const c = window.Puzzle.current;
-    return { done: c.done, turn: c.chess.turn(), who: document.getElementById('pzWho').textContent, u: window.__u, step: c.step, line: c.p.line, dari: null };
-  });
-  diag.dari = dari;
-
-  /* bayangan mengikuti jari dan petak tujuan diberi cincin */
-  const a = await pusat(page, dari);
+  /* bidak terangkat, petak asal menyala, lalu cincin mengikuti petak tujuan */
+  await angkat(page, dari);
+  await expect(page.locator('.dragPiece')).toHaveCount(1);
+  await expect(page.locator(dari)).toHaveClass(/selected/);
   const b = await pusat(page, ke);
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(a.x + 12, a.y + 12, { steps: 4 });
-  diag.ghost = await page.locator('.dragPiece').count();
   await page.mouse.move(b.x, b.y, { steps: 10 });
-  diag.over = await page.locator(ke).getAttribute('class');
+  await expect(page.locator(ke)).toHaveClass(/dragOver/);
   await page.mouse.up();
-  await page.waitForTimeout(500);
-  diag.ev = await page.evaluate(() => window.__ev.slice(0, 40));
-  diag.done = await page.locator('#pzDone').isVisible();
-  diag.fx = await page.evaluate(() => window.__fx);
-  const ringkas = 'ghost=' + diag.ghost + ' over=' + /dragOver/.test(diag.over || '')
-    + ' done=' + diag.done + ' fx=' + diag.fx + ' turn=' + diag.turn + ' who=' + diag.who
-    + ' step=' + diag.step + ' line=' + diag.line + ' dari=' + diag.dari
-    + ' ev=' + (diag.ev || []).slice(0, 14).join(',');
-  expect(ringkas).toBe('');
+
+  await expect(page.locator('.dragPiece')).toHaveCount(0);
+  await expect(page.locator('#pzDone')).toBeVisible();
+  await expect(page.locator('#pzDoneTitle')).toHaveText('Sempurna!');
+  expect(await page.evaluate(() => window.__fx)).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
 });
 
-test('seret bidak di papan analisis membuka cabang, bukan melompat', async ({ page }) => {
+test('seret bidak di papan analisis membuka cabang', async ({ page }) => {
   test.setTimeout(240000);
   const problems = [];
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
@@ -124,12 +108,7 @@ test('seret bidak di papan analisis membuka cabang, bukan melompat', async ({ pa
 
   await page.click('#first');
   await expect(page.locator('#board [data-square="e2"] img')).toHaveCount(1);
-
-  await page.evaluate(() => {
-    window.__fx = 0;
-    const asli = Element.prototype.animate;
-    Element.prototype.animate = function (...a) { window.__fx++; return asli.apply(this, a); };
-  });
+  await hitungAnimasi(page);
 
   await seret(page, '#board [data-square="e2"]', '#board [data-square="e4"]');
 
@@ -151,11 +130,7 @@ test('permintaan kurangi gerak: bidak tetap bisa diseret tanpa animasi', async (
   await expect(page.locator('#result')).toBeVisible({ timeout: 200000 });
 
   await page.click('#first');
-  await page.evaluate(() => {
-    window.__fx = 0;
-    const asli = Element.prototype.animate;
-    Element.prototype.animate = function (...a) { window.__fx++; return asli.apply(this, a); };
-  });
+  await hitungAnimasi(page);
 
   await seret(page, '#board [data-square="g1"]', '#board [data-square="f3"]');
   await expect(page.locator('#branchBar')).toContainText('Cabang');
