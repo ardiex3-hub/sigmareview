@@ -105,7 +105,28 @@ const Gerak=(()=>{
   return true;
  }
 
- /* 5. Pemasangan: satu pendengar untuk seluruh halaman. */
+ /* 5. Garis kemajuan gulir di kepala halaman, plus bayangan begitu halaman
+    mulai bergulir. Dua pendengar pasif, satu pembaruan per bingkai. */
+ function gulir(){
+  const bar=document.getElementById('gulir'),kepala=document.querySelector('header');
+  if(!bar||!kepala||typeof addEventListener!=='function')return false;
+  let nungguBingkai=false;
+  const hitung=()=>{
+   nungguBingkai=false;
+   const akar=document.documentElement||{};
+   const puncak=Math.max(1,(akar.scrollHeight||0)-(akar.clientHeight||0));
+   const y=Math.min(puncak,Math.max(0,akar.scrollTop||window.pageYOffset||0));
+   bar.style.transform='scaleX('+(y/puncak).toFixed(4)+')';
+   if(kepala.classList)kepala.classList.toggle('scrolled',y>10);
+  };
+  const minta=()=>{if(nungguBingkai)return;nungguBingkai=true;raf(hitung)};
+  addEventListener('scroll',minta,{passive:true});
+  addEventListener('resize',minta,{passive:true});
+  hitung();
+  return true;
+ }
+
+ /* 6. Pemasangan: satu pendengar untuk seluruh halaman. */
  function pasang(){
   if(aktif)return aktif;
   aktif=true;
@@ -113,6 +134,7 @@ const Gerak=(()=>{
    document.addEventListener('pointermove',sorot,{passive:true});
    document.addEventListener('pointerdown',riak,{passive:true});
   }
+  gulir();
   /* Halaman mana pun yang berubah dari tersembunyi menjadi tampil ikut
      beranimasi — termasuk yang dibuka lewat menu, yang tidak memanggil show(). */
   if(typeof MutationObserver==='function'){
@@ -132,7 +154,7 @@ const Gerak=(()=>{
   return aktif;
  }
 
- const api={pasang,sorot,riak,percikan,masuk};
+ const api={pasang,sorot,riak,percikan,masuk,gulir};
  return api;
 })();
 Gerak.pasang();
