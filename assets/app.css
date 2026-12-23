@@ -813,8 +813,8 @@ header.scrolled{box-shadow:var(--e2),inset 0 1px 0 rgba(255,255,255,.5)}
 
 /* --- beranda: sorot di balik judul, lencana mengambang, ilustrasi bernapas */
 .intro{position:relative}
-.intro:before{content:'';position:absolute;left:-16%;right:-16%;top:-18%;height:80%;z-index:-1;pointer-events:none;
- background:radial-gradient(50% 58% at 36% 44%,rgba(10,125,95,.16),transparent 72%)}
+.intro:before{content:'';position:absolute;left:0;right:0;top:-18%;height:84%;z-index:-1;pointer-events:none;
+ background:radial-gradient(58% 64% at 34% 46%,rgba(10,125,95,.16),transparent 74%)}
 .engine:before{animation:denyut 2.8s ease-in-out infinite}
 .heroPoints li{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--r-pill);
  padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--sub);box-shadow:var(--e1)}
