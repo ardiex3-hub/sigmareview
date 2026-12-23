@@ -23,16 +23,23 @@ test('sorot mengikuti kursor dan menyala di tombol', async ({ page }) => {
 
 test('menekan tombol memunculkan riak yang lalu dibersihkan', async ({ page }) => {
   await page.goto('/');
-  const tombol = page.locator('#sound');
+  /* tombol kedalaman: satu-satunya efek kliknya mengganti aria-pressed, jadi
+     riak tidak ikut terhapus oleh render ulang isi tombol (mis. ikon suara). */
+  const tombol = page.locator('.depths button').first();
   await tombol.scrollIntoViewIfNeeded();
-  await tombol.click();
-  await expect.poll(() => page.locator('.riak').count()).toBeGreaterThan(0);
+  const kotak = await tombol.boundingBox();
+  await page.mouse.move(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2);
+  await page.mouse.down();
+  const jumlah = await page.locator('.riak').count();   /* riak dibuat sinkron di pointerdown */
+  await page.mouse.up();
+  expect(jumlah).toBe(1);
   const bentuk = await page.locator('.riak').first().evaluate(el => {
     const st = getComputedStyle(el);
-    return { animasi: st.animationName, bulat: st.borderRadius };
+    return { animasi: st.animationName, bulat: st.borderRadius, warna: st.backgroundColor };
   });
   expect(bentuk.animasi).toBe('riak');
   expect(bentuk.bulat).toMatch(/50%|9999px/);
+  expect(bentuk.warna).not.toBe('rgba(0, 0, 0, 0)');
   await expect.poll(() => page.locator('.riak').count(), { timeout: 5000 }).toBe(0);
 });
 
