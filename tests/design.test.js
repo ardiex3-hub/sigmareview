@@ -51,7 +51,8 @@ ok(missing.length === 0, 'semua token desain terdefinisi (warna per tema, geomet
 
 /* ---------- 2. setiap var() terdefinisi ---------- */
 const defined = new Set(Object.keys(light).concat(Object.keys(dark)));
-const inline = new Set(['--c', '--ci']); // diisi per-badge oleh src/02-analysis.js
+const inline = new Set(['--c', '--ci', // diisi per-badge oleh src/02-analysis.js
+  '--mx', '--my', '--dx', '--dy']); // diisi sesuai posisi penunjuk oleh src/16-gerak.js
 const used = new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]));
 const undef = [...used].filter(v => !defined.has(v) && !inline.has(v));
 ok(undef.length === 0, 'tidak ada var() yang tidak terdefinisi', undef);
