@@ -85,7 +85,7 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - Komentar coach bisa dibacakan dengan TTS Bahasa Indonesia, dengan tombol on/off sendiri; yang dibacakan hanya uraiannya, tanpa notasi langkah dan tanpa angka evaluasi
 - Panah langkah terbaik, putar otomatis, lompat ke kesalahan berikutnya atau sebelumnya
 - Statistik per label dan daftar momen kritis
-- Tema terang atau gelap
+- Tema terang atau gelap; pilihan disimpan dan dipakai lagi saat halaman dibuka (bila belum memilih, mengikuti mode sistem)
 
 ## Soundtrack latar (opsional)
 
@@ -145,7 +145,7 @@ Skrip itu butuh `chess.js` (dev saja) untuk mengubah SAN menjadi UCI.
 Aplikasi dipecah menjadi berkas kecil yang dimuat sebagai skrip klasik (tanpa bundler): `index.html` hanya kerangka, `assets/app.css` berisi gaya, dan `src/01-ui.js` … `src/08-training.js` berisi logika sesuai urutan pemuatan. Rincian peta berkas, kontrak data, dan resep menambah fitur ada di **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ```
-index.html          kerangka, meta, JSON-LD (+ skrip tema ±120 byte)
+index.html          kerangka, meta, JSON-LD (+ skrip tema ±230 byte)
 assets/app.css      seluruh gaya
 assets/sfx/         delapan WAV suara bidak (sumber & lisensi di CREDITS.md)
 src/01-ui.js        helper DOM, tema, suara, modal, state awal

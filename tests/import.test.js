@@ -182,12 +182,14 @@ const txt = (w, sel) => (w.document.querySelector(sel) || {}).textContent || '';
     const urls = w.__fetch.calls.filter(c => c.includes('chess.com'));
     ok(urls.length === 2, 'dua permintaan: arsip lalu satu bulan', urls.length);
     ok(/player\/hikaru\//.test(urls[0]), 'username dihuruf-kecilkan (Chess.com mengalihkan bila tidak)', urls[0]);
-    ok(w.Importer.games[0].white === 'Sam', 'daftar diurutkan dari yang terbaru', w.Importer.games[0].white);
-    ok(w.Importer.games[0].pgn.includes('1. d4'), 'PGN Chess.com tersimpan utuh');
+    /* end_time 1764547200 (Hikaru/Rival) lebih baru dari 1764460800 (Sam/Hikaru) */
+    ok(w.Importer.games[0].white === 'Hikaru', 'daftar diurutkan dari yang terbaru (end_time)', w.Importer.games[0].white);
+    ok(w.Importer.games[1].white === 'Sam', 'permainan lebih lama ada di urutan kedua', w.Importer.games[1].white);
+    ok(w.Importer.games[0].pgn.includes('3. Bc4'), 'PGN Chess.com tersimpan utuh');
 
     w.document.querySelector('.impGame').click();
     await sleep(30);
-    ok(/1\. d4 d5/.test(w.document.getElementById('pgn').value), 'memilih permainan mengisi kolom PGN');
+    ok(/1\. e4 e5 2\. Nf3 Nc6 3\. Bc4/.test(w.document.getElementById('pgn').value), 'memilih permainan mengisi kolom PGN');
   }
 
   /* ---------- 5. Chess.com memblokir CORS: beri jalan mundur ---------- */
@@ -247,6 +249,45 @@ const txt = (w, sel) => (w.document.querySelector(sel) || {}).textContent || '';
     ok(w.document.getElementById('progress').hidden === true, 'Enter tidak memulai review PGN kosong');
     ok($$(w, '.impGame').length === 2, 'Enter menjalankan pengambilan permainan');
     ok(w.document.getElementById('error').textContent === '', 'tidak ada pesan galat palsu', w.document.getElementById('error').textContent);
+  }
+
+  /* ---------- 9. banyak bulan Chess.com: yang terbaru tidak boleh hilang ----------
+     Bulan terbaru sering hanya berisi beberapa permainan, sedangkan N=10. Dulu
+     larik gabungan (bulan baru dulu, isi bulan lama->baru) dipotong slice(-N)
+     lalu di-reverse: potongannya jatuh di bulan LAMA, dan permainan paling baru
+     malah terbuang. */
+  {
+    const game = (name, day, month) => ({
+      url: 'https://www.chess.com/game/live/' + name, rules: 'chess', time_class: 'blitz',
+      end_time: Date.UTC(2026, month - 1, day) / 1000,
+      white: { username: name, result: 'win' }, black: { username: name + '_b', result: 'resigned' },
+      pgn: `[White "${name}"]\n[Black "${name}_b"]\n\n1. e4 e5 1-0`
+    });
+    const DEC = { games: [game('des10', 10, 12), game('des11', 11, 12), game('des12', 12, 12)] };
+    const NOV = { games: Array.from({ length: 8 }, (_, i) => game('nov' + (20 - i), 20 - i, 11)) };
+    const w = mount({
+      'games/archives': () => res({ archives: [
+        'https://api.chess.com/pub/player/hikaru/games/2026/10',
+        'https://api.chess.com/pub/player/hikaru/games/2026/11',
+        'https://api.chess.com/pub/player/hikaru/games/2026/12'] }),
+      'games/2026/12': () => res(DEC),
+      'games/2026/11': () => res(NOV),
+      'games/2026/10': () => res({ games: [] })
+    });
+    await sleep(30);
+    w.document.querySelector('[data-site="chesscom"]').click();
+    w.document.getElementById('importUser').value = 'hikaru';
+    w.document.getElementById('importGo').click();
+    await sleep(120);
+    const nama = w.Importer.games.map(g => g.white);
+    ok(nama.length === 10, 'tetap 10 permainan (batas N)', nama.length);
+    ok(nama[0] === 'des12', 'permainan paling baru ada di urutan pertama', nama[0]);
+    ok(nama.slice(0, 3).join(',') === 'des12,des11,des10', 'tiga permainan bulan terbaru tidak terbuang', nama.slice(0, 3).join(','));
+    ok(nama[3] === 'nov20', 'sisanya diambil dari bulan sebelumnya, juga terbaru dulu', nama[3]);
+    ok(!nama.includes('nov13'), 'bulan lama tidak mendesak keluar yang terbaru', nama.join(','));
+    const ts = w.Importer.games.map(g => g.ts);
+    ok(ts.every((v, i) => i === 0 || ts[i - 1] >= v), 'daftar benar-benar menurun menurut end_time', ts.join(','));
+    ok(!/games\/2026\/10/.test(w.__fetch.calls.join(' ')), 'bulan ketiga tidak diambil karena sudah cukup', w.__fetch.calls.length);
   }
 
   done('all import checks passed');

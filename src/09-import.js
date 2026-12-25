@@ -56,6 +56,7 @@ function parseChessCom(obj){
    date:g.end_time?new Date(g.end_time*1000).toISOString().slice(0,10):cleanDate(tag(g.pgn,'Date')),
    eco:tag(g.pgn,'ECO'),opening:slug?slug.replace(/-/g,' '):tag(g.pgn,'Opening'),
    tc:g.time_class||'',
+   ts:Number(g.end_time)||0,   /* urutan pasti, tidak bergantung urutan larik API */
    url:/^https:\/\/www\.chess\.com\/game\/\d+$/.test(url)?url:''};
  });
 }
@@ -78,7 +79,11 @@ async function load(site,user,signal){
   try{all=all.concat(parseChessCom(await json(m,signal)))}
   catch(e){if(!all.length)throw e;break}
  }
- return all.slice(-N).reverse();
+ /* Gabungan arsip = bulan terbaru dulu, isi tiap bulan lama->baru. Dulu dipotong
+    slice(-N).reverse(): bila bulan terbaru belum memenuhi N, potongan jatuh di
+    bulan LAMA sehingga permainan terbaru hilang. Urutkan waktu selesai, dulu. */
+ all.sort((a,b)=>(b.ts||0)-(a.ts||0));
+ return all.slice(0,N);
 }
 
 /* ---------- lapisan tampilan ---------- */
