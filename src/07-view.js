@@ -29,7 +29,11 @@ function graph(){if($('result').hidden)return;const G=mainGame||{moves,positions
  ctx.beginPath();G.positions.forEach((q,i)=>ctx.lineTo(w*i/n,h*(1-win(q.cp)/100)));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle='#dcece6';ctx.fill();
  const marks=[0,3,4,5];G.moves.forEach((m,i)=>{if(!marks.includes(m.label))return;const x=clamp(w*(i+1)/n,3,w-3),y=clamp(h*(1-win(G.positions[i+1].cp)/100),3,h-3);ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fillStyle=colors[m.label];ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#22332f';ctx.stroke()});
  ctx.fillStyle='#859b93';ctx.fillRect(0,h/2,w,1);
- const cur=mainSaved?(br?br.base:0):current;ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*cur/n-1.5,0,w-3),0,3,h)}
+ const cur=mainSaved?(br?br.base:0):current;ctx.fillStyle='#00be8e';ctx.fillRect(clamp(w*cur/n-1.5,0,w-3),0,3,h)
+ el.setAttribute('aria-valuemax',String(n));el.setAttribute('aria-valuenow',String(cur))}
+/* Grafik yang bisa diklik: posisi x menentukan langkah. Tanpa ini #graph cuma
+   dekorasi, padahal kursornya pointer dan aria-label-nya menjanjikan klik. */
+$('graph').onclick=e=>{const G=mainGame||{moves};const n=G.moves.length;if(!n)return;const r=e.currentTarget.getBoundingClientRect();if(!r.width)return;go(Math.round(clamp((e.clientX-r.left)/r.width,0,1)*n))};
 
 function tab(stats){$('stats').hidden=!stats;$('moves').hidden=stats;$('statTab').classList.toggle('active',stats);$('moveTab').classList.toggle('active',!stats);if(!stats)scrollMove()}
 function scrollMove(){const btn=$('m'+current),list=$('moves');if(btn&&!list.hidden)list.scrollTop+=btn.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+20}
@@ -38,4 +42,10 @@ function render(n){const prev=current;$('m'+current)?.classList.remove('active')
 
 
 function stop(){clearInterval(timer);timer=null;$('play').innerHTML=icon('play');$('play').title='Putar otomatis (Spasi)'}
-function go(n){stop();render(n)}$('first').onclick=()=>go(0);$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('last').onclick=()=>go(moves.length);$('flip').onclick=()=>{flipped=!flipped;drawBoard()};$('play').onclick=()=>{if(timer){stop();return}if(current===moves.length)render(0);$('play').innerHTML=icon('pause');$('play').title='Jeda';timer=setInterval(()=>{render(current+1);if(current===moves.length)stop()},2000)};$('back').onclick=()=>{stop();Live.stop();liveLastFen=null;show('home')};document.addEventListener('keydown',e=>{if($('result').hidden||$('modal').open||e.ctrlKey||e.altKey||e.metaKey)return;const key={ArrowRight:'next',ArrowLeft:'prev',Home:'first',End:'last',' ':'play',f:'flip',F:'flip',m:'sound',M:'sound',l:'liveBtn',L:'liveBtn'}[e.key];if(key){e.preventDefault();$(key).click()}});
+function go(n){stop();render(n)}$('first').onclick=()=>go(0);$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);$('last').onclick=()=>go(moves.length);$('flip').onclick=()=>{flipped=!flipped;drawBoard()};$('play').onclick=()=>{if(timer){stop();return}if(current===moves.length)render(0);$('play').innerHTML=icon('pause');$('play').title='Jeda';timer=setInterval(()=>{render(current+1);if(current===moves.length)stop()},2000)};$('back').onclick=()=>{stop();Live.stop();liveLastFen=null;show('home')};document.addEventListener('keydown',e=>{if($('result').hidden||$('modal').open||e.ctrlKey||e.altKey||e.metaKey)return;
+ /* Fokus dapat hak pertama: mengetik di kolom teks, dan Spasi/Enter di tombol
+    berarti mengaktifkan tombol itu, bukan memutar otomatis. */
+ const t=e.target,tag=t&&t.tagName?t.tagName:'';
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
+ if((e.key===' '||e.key==='Enter')&&(tag==='BUTTON'||tag==='A'||(t&&t.getAttribute&&t.getAttribute('role')==='button')))return;
+ const key={ArrowRight:'next',ArrowLeft:'prev',Home:'first',End:'last',' ':'play',f:'flip',F:'flip',m:'sound',M:'sound',l:'liveBtn',L:'liveBtn'}[e.key];if(key){e.preventDefault();$(key).click()}});

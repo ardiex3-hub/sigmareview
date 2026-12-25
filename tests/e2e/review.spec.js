@@ -104,5 +104,32 @@ test('review berjalan dengan Stockfish WASM asli', async ({ page }) => {
   }
   expect(new Set(bergeser).size).toBeGreaterThan(1);
 
+  /* Grafik evaluasi benar-benar bisa diklik (dulu hanya dekorasi walau
+     kursornya pointer dan aria-label-nya menjanjikan klik). */
+  const jumlahLangkah = await moves.count();
+  const grafik = page.locator('#graph');
+  /* Ke tengah layar: header lengket bisa menutupi grafik kalau hanya
+     scrollIntoViewIfNeeded(), dan klik mouse tidak punya pemeriksaan hit-target. */
+  await grafik.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'auto' }));
+  const kotak = await grafik.boundingBox();
+  expect(kotak.width).toBeGreaterThan(0);
+  await page.mouse.click(kotak.x + kotak.width * 0.75, kotak.y + kotak.height / 2);
+  const tujuan = Math.round(0.75 * jumlahLangkah);
+  await expect(page.locator('#pos')).toHaveText(`${tujuan} / ${jumlahLangkah}`);
+  await expect(grafik).toHaveAttribute('aria-valuenow', String(tujuan));
+  await expect(grafik).toHaveAttribute('role', 'slider');
+
+  /* Spasi di tombol yang sedang fokus berarti menekan tombol itu, bukan
+     memulai putar otomatis. */
+  const prev = page.locator('#prev');
+  await prev.click();
+  const sesudahKlik = await page.locator('#pos').textContent();
+  await prev.focus(); /* peramban bisa berbeda soal fokus setelah klik */
+  await expect(prev).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(150);
+  await expect(page.locator('#pos')).not.toHaveText(sesudahKlik);
+  await expect(page.locator('#play')).toHaveAttribute('title', 'Putar otomatis (Spasi)');
+
   expect(problems).toEqual([]);
 });

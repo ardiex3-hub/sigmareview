@@ -131,8 +131,27 @@ function seretPapan(wadah,opsi){
 }
 
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
-function theme(d){document.documentElement.classList.toggle('dark',d);$('theme').innerHTML=icon(d?'sun':'moon')}
-theme(media.matches);media.onchange=e=>theme(e.matches);$('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+/* Tema: pengguna bisa memaksa terang/gelap, dan pilihannya disimpan. Selama
+   belum memilih, tema mengikuti sistem lewat `media` (didefinisikan skrip di
+   <head> agar tidak berkedip saat halaman dimuat). */
+const TEMA_KEY='caturlab.theme',WARNA_TEMA={terang:'#f6f9f8',gelap:'#101c1c'};
+const metasTema=[...document.querySelectorAll('meta[name="theme-color"]')].map(m=>({m,media:m.getAttribute('media'),warna:m.content}));
+function temaPilihan(){try{const v=localStorage.getItem(TEMA_KEY);return v==='dark'||v==='light'?v:null}catch(e){return null}}
+let temaTetap=temaPilihan();
+function theme(d,simpan){
+ document.documentElement.classList.toggle('dark',d);
+ const b=$('theme');if(b){b.innerHTML=icon(d?'sun':'moon');b.setAttribute('aria-pressed',d?'true':'false')}
+ if(simpan){temaTetap=d?'dark':'light';try{localStorage.setItem(TEMA_KEY,temaTetap)}catch(e){}}
+ /* <meta theme-color> bawaan terikat prefers-color-scheme; kalau tema dipaksa,
+    bilah peramban (Android/iOS) bisa tetap warna tema sistem. */
+ for(const t of metasTema){
+  if(temaTetap){t.m.removeAttribute('media');t.m.content=d?WARNA_TEMA.gelap:WARNA_TEMA.terang}
+  else{if(t.media==null)t.m.removeAttribute('media');else t.m.setAttribute('media',t.media);t.m.content=t.warna}
+ }
+}
+theme(temaTetap?temaTetap==='dark':media.matches);
+media.onchange=e=>{if(!temaTetap)theme(e.matches)}; /* mode sistem berubah: hanya bila pengguna belum memilih */
+$('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'),true);
 const Sound=(()=>{
  let ac=null,last=0,on=true,buffers={},loading=null;
  try{on=localStorage.getItem('caturlab.sound')!=='off'}catch(e){}

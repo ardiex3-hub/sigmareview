@@ -6,7 +6,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 
 1. **Tanpa build step.** Berkas yang dikirim ke GitHub Pages sama persis dengan yang ada di repo. Tidak ada bundler, tidak ada `dist/`.
 2. **Skrip klasik, satu scope.** `index.html` memuat `src/*.js` sebagai `<script src>` biasa (tanpa `defer`, tanpa `type="module"`). Semua berkas berbagi **satu** scope global, sama seperti versi satu-berkas dulu. Urutan pemuatan = urutan di `index.html`.
-3. **Hanya `index.html` yang berisi kerangka.** Meta/SEO/JSON-LD dan skrip tema kecil (±120 byte) tetap inline; CSS di `assets/app.css`.
+3. **Hanya `index.html` yang berisi kerangka.** Meta/SEO/JSON-LD dan skrip tema kecil (±230 byte: membaca pilihan tersimpan sebelum halaman dilukis) tetap inline; CSS di `assets/app.css`.
 4. **Setiap perubahan diverifikasi tes.** `npm test` (240+ pemeriksaan) dan CI browser.
 
 ## Peta berkas
