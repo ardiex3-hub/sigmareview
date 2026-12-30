@@ -131,5 +131,18 @@ test('review berjalan dengan Stockfish WASM asli', async ({ page }) => {
   await expect(page.locator('#pos')).not.toHaveText(sesudahKlik);
   await expect(page.locator('#play')).toHaveAttribute('title', 'Putar otomatis (Spasi)');
 
+  /* Penilai posisi: panel menjawab "kenapa", bukan cuma "berapa". */
+  const panel = page.locator('#penilai');
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('Penilai posisi');
+  await expect(panel).toContainText('Ancaman');
+  await expect(panel).toContainText('Rencana');
+  await expect(panel.locator('.nilaiUtama b')).toHaveText(/^[+\u2212\d#]/);
+  await expect(panel).toContainText(/mesin/);
+  expect(await panel.locator('.faktor').count()).toBeGreaterThan(0);
+  const lebarFaktor = await panel.locator('.faktor i').first().evaluate(el => getComputedStyle(el, '::before').width);
+  expect(lebarFaktor).not.toBe('0px');
+
   expect(problems).toEqual([]);
 });
