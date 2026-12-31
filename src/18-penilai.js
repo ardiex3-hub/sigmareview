@@ -1,33 +1,18 @@
 /* Penilai posisi — model nilai yang bisa menjelaskan dirinya sendiri.
 
-   Kenapa bukan jaringan saraf baru?
-   Stockfish 19 Lite sudah menjalankan NNUE, jaringan saraf yang dilatih pada
-   puluhan juta posisi. Menambahkan jaringan kedua di peramban akan (a) lebih
-   lemah daripada mesin yang sudah ada, (b) menambah unduhan model dan memakan
-   anggaran jalur kritis yang tinggal ~1 KB, dan (c) tetap kotak-hitam: tidak
-   bisa menjawab "kenapa posisi ini dinilai begitu".
+   Kenapa bukan jaringan saraf baru? Stockfish 19 Lite sudah menjalankan NNUE.
+   Jaringan kedua tetap lebih lemah, menambah unduhan di jalur kritis yang penuh,
+   dan kotak-hitam: tak bisa menjawab "kenapa" — inti seorang coach.
 
-   Jadi "neuron" di sini adalah satu lapis bobot (perceptron) di atas 18 ciri
-   posisi yang bisa dibaca manusia, dan bobotnya menyusut/menguat sesuai fase
-   (evaluasi bertahap: keamanan raja penting di tengah, pion bebas di akhir). Bobot awalnya berisi pengetahuan catur,
-   lalu DILATIH di peramban dengan kuadrat terkecil ber-regularisasi (ridge)
-   memakai penilaian NNUE Stockfish untuk posisi-posisi game yang sedang
-   ditinjau. Hasilnya angka yang bisa dipecah: materi, pion bebas, raja
-   terbuka, bidak tergantung, dan seterusnya — plus skor kecocokan dengan
-   mesin, jadi pembaca tahu seberapa besar ia boleh percaya.
+   Jadi "neuron" di sini satu lapis bobot (perceptron) di atas 18 ciri yang bisa
+   dibaca manusia, menyusut/menguat menurut fase (TAJAM), dan DILATIH di
+   peramban (kuadrat terkecil ber-regularisasi) dari penilaian NNUE Stockfish.
 
-   Sifat yang dijaga tes:
-   - simetris warna: nilai(posisi cermin) === -nilai(posisi asal)
-   - total === jumlah seluruh kontribusi ciri (tanpa sisa tersembunyi)
-   - tanpa data mesin, model tetap memberi angka yang masuk akal
+   Sifat yang dijaga tes: simetri warna, total = jumlah kontribusi ciri, dan
+   masuk akal tanpa data mesin.
 
-   API publik:
-     Penilai.fitur(fen)            -> {x, ciri, fase} | null
-     Penilai.nilai(fen, bobot)     -> {total, faktor, ancaman, rencana, …} | null
-     Penilai.latih(daftar)         -> {bobot, n, rmse, r} | null
-     Penilai.bobotAwal()           -> bobot dari pengetahuan catur
-     Penilai.NAMA / Penilai.KODE   -> nama ciri untuk tampilan dan tes
-   paintPenilai() dipanggil dari drawBoard() di 03-board.js. */
+   API: Penilai.fitur · nilai · bobotEfektif · latih · bobotAwal · ancaman ·
+   struktur · rencana · saran. paintPenilai() dari drawBoard() di 03-board.js. */
 
 'use strict';
 const Penilai=(()=>{
@@ -38,26 +23,21 @@ const NAMA={materi:'materi',pst:'penempatan bidak',pionGanda:'pion ganda',pionTe
  ruang:'ruang',rajaAman:'keamanan raja',rajaAktif:'raja aktif',bentengJalur:'benteng di jalur',gajahBaik:'pasangan gajah',
  outpost:'kuda di titik kuat',kudaTepi:'kuda di tepi',tergantung:'bidak tergantung',pin:'bidak terikat',
  tempo:'giliran'};
-/* Bobot awal (centipawn per satuan ciri) — pengetahuan catur, bukan hasil
-   latihan. Menjadi cadangan saat data mesin belum cukup untuk melatih. */
+/* Bobot awal: pengetahuan catur, bukan hasil latihan. Cadangan saat data
+   mesin belum cukup. */
 const AWAL={materi:100,pst:100,pionGanda:-14,pionTersendiri:-16,pionBebas:100,pionTerbelakang:-11,
  pulauPion:-7,mobilitas:45,ruang:100,rajaAman:100,rajaAktif:40,bentengJalur:15,gajahBaik:15,
  outpost:17,kudaTepi:-12,tergantung:100,pin:100,tempo:8};
-/* Evaluasi bertahap: pengali bobot di akhir permainan. Bukan selera — ini yang
-   membedakan penilai catur dari penjumlah ciri. Keamanan raja hampir tak berarti
-   saat menteri sudah habis; pion bebas justru berlipat; mobilitas kalah penting
-   ketika papan kosong; raja yang aktif baru berguna di akhir. */
+/* Pengali bobot di akhir permainan: keamanan raja hampir tak berarti saat
+   menteri habis, pion bebas berlipat, raja aktif baru berguna di akhir. */
 const TAJAM={materi:1,pst:0.9,pionGanda:1.15,pionTersendiri:1.25,pionBebas:1.6,pionTerbelakang:1.1,
  pulauPion:1.1,mobilitas:0.7,ruang:0.55,rajaAman:0.2,rajaAktif:2.2,bentengJalur:1.3,gajahBaik:1,
  outpost:1.15,kudaTepi:1.25,tergantung:1,pin:0.9,tempo:0.5};
 const NILAI={p:1,n:3.2,b:3.3,r:5,q:9,k:0};
 const FEN_CACHE=new Map(), NILAI_CACHE=new Map();
 const DIR8=[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
-/* attackersOf() di 08-training.js sengaja tidak menghitung raja (dipakai untuk
-   motif taktik). Untuk menilai "apakah bidak ini benar-benar hilang", raja
-   adalah pembela yang sah — tanpa ini, bidak yang dijaga raja dilaporkan
-   tergantung dan saran langkah jadi salah (mis. 1.Nxc6 dianggap menang
-   menteri karena Qd8 'tanpa pembela'). */
+/* attackersOf() tidak menghitung raja. Untuk menilai "bidak ini benar-benar
+   hilang", raja pembela yang sah — tanpa ini saran langkah jadi salah. */
 function pembelaOf(c,sq,color){
  const out=attackersOf(c,sq,color);
  const k=kingSquare(c,color);
@@ -70,8 +50,7 @@ function pembelaOf(c,sq,color){
 }
 
 const bobotAwal=()=>KODE.map(k=>AWAL[k]);
-/* Bobot setelah disesuaikan fase. Total tetap bisa dipecah per ciri karena
-   setiap kontribusi memakai bobot efektif yang sama. */
+/* Bobot setelah disesuaikan fase; total tetap bisa dipecah per ciri. */
 function bobotEfektif(f,bobot){
  const w=(bobot&&bobot.length===KODE.length)?bobot:bobotAwal();
  const t=1-(f&&Number.isFinite(f.az)?f.az:1);
@@ -182,8 +161,8 @@ function fitur(fen){
   return false;
  }
 
- /* Raja aktif: jarak ke pusat + kedekatan dengan pion bebas sendiri (mengawal
-    promosi). Hanya berarti di akhir permainan, jadi bobotnya dinaikkan TAJAM. */
+ /* Raja aktif: jarak ke pusat + kedekatan ke pion bebas sendiri. Hanya berarti
+    di akhir permainan (TAJAM). */
  const rajaAktifOf=col=>{
   const k=kingSquare(c,col);
   if(!k)return 0;
@@ -225,8 +204,7 @@ function fitur(fen){
  };
  const kudaTepiOf=col=>milik(col,'n').filter(p=>p.f===0||p.f===7).length;
  /* Bidak ringan ke atas yang bisa dimakan tanpa balasan. Pion sengaja tidak
-    dihitung: serangan ke pion sering hanya menggoda (2.Nf3 vs e5), dan tanpa
-    pencarian langkah hal itu lebih banyak menyesatkan daripada membantu. */
+    dihitung: serangan ke pion sering hanya menggoda (2.Nf3 vs e5). */
  const tergantungOf=col=>{
   const op=col==='w'?'b':'w';
   let s=0,daftar=[];
@@ -335,9 +313,8 @@ function ancaman(fen,f){
  return {tergantung:out.slice(0,2),mati,butuh:out.length>0||!!mati};
 }
 
-/* Kalau struktur tidak punya nama, rencananya tetap bukan kalimat template:
-   diambil dari ciri yang paling merugikan pihak yang bergerak — diagnosis dari
-   model itu sendiri. */
+/* Tanpa nama struktur, rencananya diambil dari ciri yang paling merugikan
+   pihak yang bergerak — diagnosis dari model itu sendiri. */
 const DIAGNOSA={rajaAman:'amankan raja: selesaikan benteng dan tutup jalur menuju raja',
  tergantung:'selamatkan bidak yang bisa dimakan sebelum lawan sempat mengambilnya',
  mobilitas:'buka ruang: aktifkan bidak yang masih terkunci',
@@ -357,8 +334,7 @@ const DIAGNOSA={rajaAman:'amankan raja: selesaikan benteng dan tutup jalur menuj
 function rencana(f,enginePos){
  const aku=f.ciri.turn,out=[];
  const st=struktur(f);
- /* 'terbuka' dan 'tertutup' hanya label umum; kalau ada, diagnosis ciri yang
-    paling merugikan lebih berguna daripada kalimat umum itu. */
+ /* 'terbuka'/'tertutup' hanya label umum; diagnosis ciri lebih berguna. */
  const lemah=st&&(st.kode==='terbuka'||st.kode==='tertutup');
  if(st&&!lemah)out.push(st.rencana);
  const bebas=f.ciri.bebas[aku];
@@ -374,8 +350,7 @@ function rencana(f,enginePos){
   const kandidat=KODE.map((k,j)=>({k,cp:w[j]*f.x[k]}))
    .filter(o=>DIAGNOSA[o.k])
    .sort((a,b)=>a.cp-b.cp);
-  /* utamakan ciri yang benar-benar merugikan; kalau posisi sedang baik,
-     sebutkan ciri yang paling lemah — tetap sesuatu yang bisa dikerjakan */
+  /* utamakan ciri yang merugikan; kalau posisi baik, sebut yang paling lemah */
   const buruk=kandidat.filter(o=>o.cp<-8)[0];
   if(buruk)out.push(DIAGNOSA[buruk.k]);
   else if(f.fase==='akhir')out.push('aktifkan raja: di akhir permainan raja ikut bertarung');
@@ -404,8 +379,8 @@ function nilai(fen,bobot){
  for(let j=0;j<KODE.length;j++){
   const cp=w[j]*f.x[KODE[j]];
   total+=cp;
-  /* 'giliran' tetap masuk total, tapi tidak ditampilkan sebagai alasan posisi:
-     hak langkah bukan sifat posisi yang bisa diperbaiki pemain. */
+  /* 'giliran' masuk total tapi tidak jadi alasan: hak langkah bukan sifat
+     posisi yang bisa diperbaiki. */
   if(Math.abs(cp)>=2&&KODE[j]!=='tempo')faktor.push({kode:KODE[j],label:NAMA[KODE[j]],cp});
  }
  faktor.sort((a,b)=>Math.abs(b.cp)-Math.abs(a.cp));
@@ -442,10 +417,8 @@ function latih(daftar){
  const rows=daftar.filter(d=>d&&d.x&&d.x.length===K&&Number.isFinite(d.y));
  if(rows.length<12)return null;
  if(new Set(rows.map(d=>d.x.join(','))).size<6)return null;
- /* Materi tidak dipelajari: nilainya fakta catur (100 cp per pion), dan
-    membiarkannya dicari bebas membuat kalibrasi hanyut karena ciri lain ikut
-    membawa sebagian sinyal materi. Sisa penilaian mesin dipakai untuk belajar
-    bobot posisional. */
+ /* Materi dikunci 100 cp (fakta catur); dibiarkan bebas, kalibrasi hanyut.
+    Sisa penilaian mesin dipakai untuk belajar bobot posisional. */
  const susun=d=>{
   const t=1-(Number.isFinite(d.az)?d.az:1);
   return d.x.map((v,j)=>v*(1+(TAJAM[KODE[j]]-1)*t));
@@ -481,10 +454,8 @@ function latih(daftar){
  if(rmse>320||r2<0.5)return null;                      /* tidak lebih baik dari tebakan: tolak */
  return {bobot,n:rows.length,rmse:Math.round(rmse),r:+Math.sqrt(Math.max(0,r2)).toFixed(2)};
 }
-/* ---------- struktur pion: memberi nama, bukan sekadar menghitung ----------
-   Rencana selalu ditulis untuk pihak yang sedang bergerak, karena itulah yang
-   dibutuhkan pemain. Nama struktur adalah kosakata pelatih, dan setiap nama
-   membawa serta rencana yang memang lahir dari struktur itu. */
+/* ---------- struktur pion ----------
+   Nama struktur = kosakata pelatih; rencana untuk pihak yang bergerak. */
 function struktur(f){
  if(!f||!f.ciri)return null;
  const pion=f.ciri.keping.filter(p=>p.t==='p');
@@ -538,12 +509,9 @@ function struktur(f){
  return null;
 }
 
-/* ---------- saran: satu langkah dicari dengan model itu sendiri ----------
-   Ini yang membuat coach bisa memberi tahu, bukan cuma menilai. Semua langkah
-   legal dicoba satu per satu, dinilai ulang dengan bobot yang sama, lalu
-   diambil yang terbaik untuk pihak yang bergerak — beserta ciri yang berubah.
-   Kedalaman satu langkah dengan sengaja: ini saran, bukan pengganti mesin, dan
-   panel selalu menyebut bahwa mesin tetap punya jawaban sendiri. */
+/* ---------- saran: satu langkah dicari dengan model sendiri ----------
+   Semua langkah legal dicoba dan dinilai ulang. Satu langkah dengan sengaja:
+   ini saran, bukan pengganti mesin. */
 const SARAN_CACHE=new Map();
 function saran(fen,bobot){
  const f=fitur(fen);
@@ -565,19 +533,15 @@ function saran(fen,bobot){
    g=fitur(t.fen());
   }catch(e){continue}
   if(!g)continue;
-  /* Koreksi taktis: ciri 'tergantung' hanya memotong setengah nilai bidak
-     (karena di posisi biasa bidak masih bisa diselamatkan). Di posisi anak
-     giliran lawan, bidak itu benar-benar hilang — jadi sisa setengahnya
-     dipotong di sini, supaya saran tidak merekomendasikan langkah yang
-     membuang bidak (mis. Nxc6 yang dibalas bxc6). */
+  /* 'tergantung' hanya memotong setengah nilai bidak. Di posisi anak giliran
+     lawan bidak itu benar-benar hilang: sisa setengahnya dipotong di sini. */
   const hang=(g.ciri.tergantung[aku]||[]).reduce((t,o)=>t+o.nilai,0);
   const skor=nilaiX(g,bobotEfektif(g,bobot))-100*hang;
   if(!best||skor>best.skor)best={skor,g,san:m.san,dari:m.from,ke:m.to};
  }
  if(!best)return null;
  const wb=bobotEfektif(best.g,bobot);
- /* Alasan selalu dari sudut pandang pihak yang bergerak: ciri yang membaik
-    bernilai positif, apa pun warnanya. */
+ /* Alasan dari sudut pandang pihak yang bergerak: ciri yang membaik positif. */
  const alasan=KODE.filter(k=>k!=='tempo')
   .map(k=>{const j=KODE.indexOf(k);return {label:NAMA[k],cp:sgn*(wb[j]*best.g.x[k]-w[j]*f.x[k])}})
   .filter(o=>o.cp>=12)
@@ -692,9 +656,7 @@ function paintPenilai(){
   (info?'<p class="nilaiCatatan muted">model vs mesin: rata-rata selisih '+info.rmse+' cp dari '+info.n+' posisi</p>':'');
  box.hidden=false;
 
- /* Saran dihitung setelah panel tampil: satu langkah pencarian dengan model
-    sendiri bisa makan ~100 ms pada posisi ramai, dan itu tidak boleh menahan
-    gambar papan. Hasilnya diisi ke baris yang sudah ada. */
+ /* Saran dihitung setelah panel tampil; jangan menahan gambar papan. */
  box.__saranKunci=kunci;
  clearTimeout(box.__saranTimer);
  box.__saranTimer=setTimeout(()=>{

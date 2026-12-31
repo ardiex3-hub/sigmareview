@@ -1,18 +1,13 @@
 /* Mesin komentar coach (Maou).
-Membaca posisi setelah langkah, lalu memilih catatan yang benar-benar berlaku —
+Membaca posisi setelah langkah, lalu memilih catatan yang benar-benar berlaku:
 taktik, struktur bidak, aktivitas bidak, keselamatan raja, rencana, dan pelajaran
 dari kualitas langkah itu.
 
-Prinsipnya: catatan harus menyebut benda yang nyata di papan — bidak apa, di
-petak mana, diserang siapa, berapa pion nilainya. Kalimat umum seperti "perbaiki
-bidak terburuk" tidak berguna kalau tidak menyebut bidak yang mana; karena itu
-hampir setiap catatan membawa petak, nama bidak, atau angka. Angka dan petak
-aman dibacakan karena narasi suara ditransliterasi lebih dulu (bicara(): "c5"
-menjadi "ce lima"), sementara tampilan tetap memakai bentuk ringkasnya.
-Deterministik: posisi yang sama selalu memberi catatan yang sama.
+Prinsipnya: catatan menyebut benda nyata di papan — bidak apa, di petak mana,
+diserang siapa, berapa pion nilainya. Narasi suara ditransliterasi dulu
+(bicara()), tampilan tetap ringkas. Deterministik: posisi sama, catatan sama.
 
-API publik: coachNotes(ctx) -> {html, say} (dipanggil 03-board.js), plus
-CoachLib.catalog dan CoachLib.facts untuk tes. */
+API: coachNotes(ctx) -> {html, say}, CoachLib.catalog/facts/bicara. */
 
 'use strict';
 const CoachLib=(()=>{
@@ -69,8 +64,7 @@ function facts(fen,me){
    const cheapest=Math.min(...att.map(s=>val(c.get(s).type)));
    if(!def.length||cheapest<val(p.type))out.push(k)}
   return out};
- /* Pembela yang sah termasuk raja: attackersOf() sengaja tidak menghitungnya,
-    dan tanpa ini bidak yang dijaga raja dilaporkan "tanpa penjaga". */
+ /* Raja juga pembela yang sah; attackersOf() tidak menghitungnya. */
  const penjaga=(at,sq,color)=>{
   const out=attackersOf(c,sq,color).slice();
   const k=kingOf(color);
@@ -116,7 +110,7 @@ function facts(fen,me){
  if(queens===0&&nonPawn<=20)phase='endgame';
  else if(nonPawn<=14)phase='endgame';
  else if(num<=12&&queens===2)phase='opening';
- /* indera tambahan: tekanan ke raja, lubang di perkemahan sendiri, ancaman lawan */
+ /* indera tambahan: tekanan ke raja, lubang sendiri, ancaman lawan */
  const ringOf=k=>{const o=[];for(const d of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const n=offset(k,d[0],d[1]);if(n)o.push(n)}o.push(k);return o};
  const attackersOn=a=>{const k=kingOf(a);if(!k)return 0;const set=new Set();
   for(const sq of ringOf(k))for(const at of attackersOf(c,sq,other(a)))set.add(at);
@@ -182,14 +176,15 @@ function facts(fen,me){
   }catch(e){f._th={kind:null}}
   return f._th;
  }});
- /* Bidak paling pasif dihitung malas: catatan "perbaiki bidak terburuk" hanya
-    berguna kalau menyebut bidak mana dan ke mana. */
+ /* Bidak paling pasif, supaya "bidak terburuk" menyebut bidak dan tujuannya. */
  Object.defineProperty(f,'worst',{configurable:true,enumerable:true,get(){
   if(f._w!==undefined)return f._w;
   f._w=null;
   try{
+   /* Giliran ada di tangan lawan; mobilitas kita diukur dengan giliran dibalik. */
    const by={};
-   for(const mv of c.moves({verbose:true}))(by[mv.from]=by[mv.from]||[]).push(mv);
+   const cs=new Chess(fenUntuk(fen,me));
+   for(const mv of cs.moves({verbose:true}))(by[mv.from]=by[mv.from]||[]).push(mv);
    let best=null;
    for(const t of ['n','b','r','q'])for(const k of type[me][t]){
     const list=by[k]||[];
@@ -213,8 +208,7 @@ const NAME={p:'pion',n:'kuda',b:'gajah',r:'benteng',q:'menteri',k:'raja'};
 const HURUF={a:'a',b:'be',c:'ce',d:'de',e:'e',f:'ef',g:'ge',h:'ha'};
 const ANGKA=['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan'];
 const angkaKata=n=>ANGKA[n]||String(n).split('').map(d=>ANGKA[+d]).join(' ');
-/* Teks tampilan boleh memakai petak dan angka; narasi suara tidak boleh. Semua
-   jalur suara lewat sini supaya "c5" dibaca "ce lima" dan "0,4" dibaca
+/* Semua jalur suara lewat sini supaya "c5" dibaca "ce lima" dan "0,4"
    "nol koma empat". */
 function bicara(t){
  return String(t||'')
@@ -273,8 +267,7 @@ function summarize(f){
  return bits.slice(0,3).join(' · ');
 }
 
-/* Satu catatan dipecah jadi judul pendek dan satu baris penjelas. Judul harus
-   bisa dipahami sendiri; penjelas hanya menambah alasan. */
+/* Satu catatan: judul pendek yang bisa dipahami sendiri + baris penjelas. */
 function splitNote(t){
  const s=String(t||'').trim();
  if(!s)return {head:'',rest:''};
@@ -282,11 +275,9 @@ function splitNote(t){
  const dot=s.indexOf('. ');
  let head=dot<0?s:s.slice(0,dot+1);
  let rest=dot<0?'':s.slice(dot+2).trim();
- /* Catatan yang lebih kaya bisa punya kalimat pertama kepanjangan; judul harus
-    tetap terbaca sekali lihat, jadi potong di spasi terakhir sebelum 70. */
+ /* Judul harus terbaca sekali lihat: potong sebelum 70 karakter. */
  if(head.length>70){
-  /* Potong di tanda baca, bukan di tengah frasa: lebih baik satu klausa utuh
-     daripada kalimat yang berhenti di kata yang salah. */
+  /* Potong di tanda baca, bukan di tengah frasa. */
   let cut=-1,len=0;
   for(const sep of ['; ',': ',' — ']){
    const i=head.lastIndexOf(sep,68);
@@ -318,10 +309,130 @@ function rugi(ctx){
  return ', sekitar '+(l/100).toFixed(1).replace('.',',')+' pion hilang';
 }
 
-/* ---------- perbandingan: langkah mesin dijelaskan dengan model sendiri ----------
-   Bukan sekadar "mesin memilih begini", tetapi berapa pion lebih baik dan ciri
-   apa yang membuatnya lebih baik. Kalau Penilai belum ada (berkas lain belum
-   dimuat), catatan ini dilewati. */
+/* ---------- pencari taktik ----------
+   Semua langkah legal dicoba dan motifnya dibaca: coach MENEMUKAN taktik untuk
+   kedua pihak, bukan cuma menilai langkah yang sudah terjadi. */
+const TAKTIK_CACHE=new Map();
+function fenUntuk(fen,warna){
+ const b=fen.split(' ');
+ if(b[1]===warna)return fen;
+ b[1]=warna;b[3]='-';
+ return b.join(' ');
+}
+/* Swap list sederhana: materi yang didapat penangkap pertama. Menolak
+   "taktik" yang sebenarnya hanya menjual bidak. */
+function untungTukar(c,sq){
+ let kerja,hasil=0,giliran=0,sisi=c.turn();
+ try{kerja=new Chess(c.fen())}catch(e){return 0}
+ while(giliran++<6){
+  const pen=attackersOf(kerja,sq,sisi).slice();
+  if(!pen.length)break;
+  pen.sort((a,b)=>(vals[(kerja.get(a)||{}).type]||0)-(vals[(kerja.get(b)||{}).type]||0));
+  const dari=pen[0],korban=kerja.get(sq);
+  hasil+=(giliran%2?1:-1)*(vals[korban?korban.type:0]||0);
+  try{
+   kerja.remove(sq);
+   const pindah=kerja.get(dari);
+   if(!pindah)break;
+   kerja.remove(dari);
+   kerja.put({type:pindah.type,color:pindah.color},sq);
+  }catch(e){break}
+  sisi=sisi==='w'?'b':'w';
+  if(hasil<0&&giliran>1)break;
+ }
+ return hasil;
+}
+const LOMPAT=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+const SINAR=[[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+/* Berapa bidak lawan bernilai >=3 yang diserang bidak di petak itu. */
+function sasaranBerat(t,sq,ty){
+ let n=0;
+ const cek=k=>{const q=k&&t.get(k);if(q&&q.color===t.turn()&&(vals[q.type]||0)>=3)n++};
+ if(ty==='n'){for(const [x,y] of LOMPAT)cek(offset(sq,x,y));return n}
+ if(ty==='p'){const d=t.turn()==='w'?1:-1;for(const x of [-1,1])cek(offset(sq,x,d));return n}
+ const arah=ty==='b'?[0,1,2,3]:ty==='r'?[4,5,6,7]:[0,1,2,3,4,5,6,7];
+ for(const i of arah)for(let j=1;j<8;j++){
+  const k=offset(sq,SINAR[i][0]*j,SINAR[i][1]*j);
+  if(!k)break;
+  const q=t.get(k);
+  if(q){cek(k);break}
+ }
+ return n;
+}
+/* Benteng/menteri masuk baris belakang tempat raja lawan berdiri. */
+function barisBelakang(t,mv){
+ if(!'rq'.includes(mv.promotion||mv.piece))return false;
+ const bar=mv.color==='w'?'8':'1';
+ if(mv.to[1]!==bar)return false;
+ for(const f of 'abcdefgh'){
+  const p=t.get(f+bar);
+  if(p&&p.type==='k'&&p.color!==mv.color)return true;
+ }
+ return false;
+}
+/* Skak baris belakang baru taktik kalau raja lawan terkunci bidaknya sendiri. */
+function terkunci(c,mv,raja){
+ try{
+  const t=new Chess(c.fen());t.move(mv);
+  const kol='abcdefgh'.indexOf(raja[0]),bar=+raja[1],maju=bar===8?-1:1;
+  let n=0;
+  for(let d=-1;d<2;d++){
+   const f=kol+d;
+   if(f<0||f>7)continue;
+   const p=t.get('abcdefgh'[f]+(bar+maju));
+   if(p&&p.color===t.turn())n++;
+  }
+  return n>=2;
+ }catch(e){return false}
+}
+function taktikCari(fen,warna){
+ const kunci=fen+'|'+warna;
+ if(TAKTIK_CACHE.has(kunci))return TAKTIK_CACHE.get(kunci);
+ let hasil=null;
+ try{
+  const c=new Chess(fenUntuk(fen,warna));
+  let terbaik=null;
+  for(const mv of c.moves({verbose:true})){
+   let t,mt={};
+   try{t=new Chess(c.fen());t.move(mv)}catch(e){continue}
+   /* Hanya langkah yang bisa jadi berita yang motifnya dibaca: skak, serangan
+      ke dua bidak bernilai, atau masuk baris belakang. Tanpa saringan ini
+      puluhan langkah diam ikut diperiksa dan panel terasa lambat. */
+   if(!t.in_check()&&sasaranBerat(t,mv.to,mv.promotion||mv.piece)<2&&!barisBelakang(t,mv))continue;
+   try{mt=motifs({fen:c.fen()},mv)||{}}catch(e){continue}
+   if(mt.mate){terbaik={mv,jenis:'skakmat',nilai:99,obyek:[]};break}
+   /* Taktik yang bidaknya langsung dimakan bukan taktik. */
+   const bersih=(vals[mv.captured||'']||0)-untungTukar(t,mv.to);
+   if(bersih<0)continue;
+   let nilai=0,jenis=null,obyek=[];
+   const tawar=(n,j,o)=>{if(n>nilai){nilai=n;jenis=j;obyek=o||[]}};
+   if(mt.fork&&mt.fork.length>=2){
+    const v=mt.fork.reduce((x,t)=>x+(vals[t.type]||0),0);
+    /* Garpu gugur kalau sasaran yang diserang bisa memakan penyerang yang
+       tidak dijaga: satu langkah itu menjawab dua ancaman sekaligus. */
+    const bisa=attackersOf(t,mv.to,t.turn()).some(k=>mt.fork.some(o=>o.key===k));
+    if(v>=5&&!(bisa&&!attackersOf(t,mv.to,mv.color).length))tawar(v+1,'garpu',mt.fork);
+   }
+   if(mt.backRank&&mt.check&&terkunci(c,mv,mt.backRank.king))tawar(6,'baris belakang',[{type:'k',key:mt.backRank.king}]);
+   if(mt.doubleCheck)tawar(5.5,'skak ganda',[]);
+   if(mt.pin&&mt.check)tawar(5,'skak sambil mengikat',[mt.pin]);
+   if(mt.discovered&&mt.check)tawar(4.5,'skak terbuka',[]);
+   if(jenis&&(!terbaik||nilai>terbaik.nilai))terbaik={mv,jenis,nilai,obyek};
+  }
+  hasil=terbaik&&terbaik.nilai>=4?{...terbaik,warna}:null;
+ }catch(e){hasil=null}
+ if(TAKTIK_CACHE.size>300)TAKTIK_CACHE.clear();
+ TAKTIK_CACHE.set(kunci,hasil);
+ return hasil;
+}
+/* Kalimat sasaran: "menteri d5 dan benteng c7". */
+function sasaranTeks(t){
+ if(!t||!t.obyek||!t.obyek.length)return '';
+ return ' menyerang '+daftar(t.obyek.slice(0,2).map(o=>keping(o.type)+' '+o.key));
+}
+
+/* ---------- perbandingan ----------
+   Berapa pion lebih baik dan ciri apa penyebabnya; dilewati tanpa Penilai. */
 function banding(a,best,m){
  if(!best||!a||!a.fen||typeof Penilai==='undefined')return '';
  const hit=mv=>{
@@ -363,9 +474,9 @@ const CXNOTE=[
 ['mat-level','materi',3,f=>f.phase!=='opening'&&Math.abs(f.diff)<1
  ?'Materi seimbang, dan keunggulan lahir dari bidak yang lebih sehat'+(f.worst?'; '+keping(f.worst.t)+' '+f.worst.sq+' masih pasif':'')+'.':'','balanced'],
 ['mat-up','materi',4,f=>f.diff>=1&&f.phase!=='opening'
- ?'Materi Anda unggul '+(f.diff>=3?'sebidak ringan lebih':'satu-dua pion')+'. Tukar bidak, bukan pion, lalu menangkan dengan pion bebas.':'','ahead'],
+ ?'Materi Anda unggul '+(f.diff>=9?'dua bidak ringan':f.diff>=3?'sebidak ringan':'satu-dua pion')+'. Tukar bidak, bukan pion, lalu menangkan dengan pion bebas.':'','ahead'],
 ['mat-down','materi',4,f=>f.diff<=-1&&f.phase!=='opening'
- ?'Materi tertinggal '+(f.diff<=-3?'sebidak ringan':'satu-dua pion')+'. Cari kompensasi nyata: pion bebas, raja lawan terbuka, atau bidak yang terikat.':''],
+ ?'Materi tertinggal '+(f.diff<=-9?'dua bidak ringan':f.diff<=-3?'sebidak ringan':'satu-dua pion')+'. Cari kompensasi nyata: pion bebas, raja lawan terbuka, atau bidak yang terikat.':''],
 ['mat-queens-off','materi',3,f=>f.queens===0&&f.phase!=='opening'
  ?'Kedua menteri hilang; raja '+f.king+' kini ikut bertarung. Papan soal geometri dan raja aktif.':''],
 ['mat-endgame-extra','materi',4,f=>f.phase==='endgame'&&f.diff>=1
@@ -559,12 +670,12 @@ const CXNOTE=[
 ['now-king-attack','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.kingAttackers<=p.kingAttackers)return '';
- return 'Penyerang raja '+f.king+' bertambah jadi '+f.kingAttackers+'. Tambah penjaga dulu.';
+ return 'Penyerang raja '+f.king+' kini '+angkaKata(f.kingAttackers)+'. Tambah penjaga dulu.';
 }],
 ['now-king-attack-op','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.kingAttackersOp<=p.kingAttackersOp)return '';
- return 'Penyerang raja lawan di '+f.kingOp+' kini '+f.kingAttackersOp+'. Satu lagi dan ancamannya nyata.';
+ return 'Penyerang raja lawan di '+f.kingOp+' kini '+angkaKata(f.kingAttackersOp)+'. Satu lagi dan ancamannya nyata.';
 }],
 ['now-trade','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
@@ -632,6 +743,23 @@ const CXNOTE=[
 },'tempo'],
 
 /* ---- ancaman lawan: apa yang bisa dilakukan pihak lain sekarang ---- */
+['taktik-tersedia','taktik',5,(f,ctx)=>{
+ const p=ctx.prev;
+ if(!p)return '';
+ const t=taktikCari(p.fen,p.me);
+ if(!t)return '';
+ const langkah=keping(t.mv.piece||'p')+' ke '+t.mv.to;
+ const dipakai=ctx.m&&t.mv.from===ctx.m.from&&t.mv.to===ctx.m.to;
+ if(t.jenis==='skakmat')return (dipakai?'Langkah ini memakai':'Ada')+' skakmat: '+langkah+'.';
+ return (dipakai?'Langkah ini memakai ':'Sebelum langkah ini ada ')+t.jenis+': '+langkah+sasaranTeks(t)+'.';
+}],
+['anc-taktik','ancaman',5,(f)=>{
+ const t=taktikCari(f.fen,f.other);
+ if(!t||t.nilai<5)return '';
+ const langkah=keping(t.mv.piece||'p')+' ke '+t.mv.to;
+ if(t.jenis==='skakmat')return 'Lawan punya skakmat: '+langkah+'.';
+ return 'Lawan bisa memainkan '+t.jenis+': '+langkah+sasaranTeks(t)+'.';
+}],
 ['anc-mate','ancaman',5,(f)=>{
  const t=f.threat;
  if(!t||t.kind!=='mate')return '';
@@ -707,8 +835,7 @@ function collect(ctx){
   try{text=fn(f,ctx)||''}catch(e){text=''}
   if(!text)continue;
   let bobot=w;
-  /* Aturan yang hanya membaca keadaan (tidak menyentuh ctx) sudah berlaku juga
-     sebelum langkah ini? Maka ia bukan berita — turunkan supaya yang baru muncul. */
+  /* Aturan yang sudah berlaku sebelum langkah ini bukan berita — turunkan. */
   if(!/ctx/.test(String(fn))&&ctx.prev){
    let sudah=false;
    try{sudah=!!fn(ctx.prev,ctx)}catch(e){sudah=false}
@@ -718,8 +845,7 @@ function collect(ctx){
  }
  return {f,out};
 }
-/* Fakta statis (rokade, sepasang gajah, bidak belum keluar) hanya menarik saat
-   baru berubah. Tanpa ini catatan yang sama terngiang di setiap langkah. */
+/* Fakta statis hanya menarik saat baru berubah. */
 const FRESH={
  'raja-castled':(f,p)=>!p||p.castled!==f.castled,
  'ringan-bishop-pair':(f,p)=>!p||p.bishopPair!==f.bishopPair,
@@ -727,7 +853,7 @@ const FRESH={
  'teknik-queen-idle':(f,p)=>!p||rare(f.fen,3),
  'ringan-undeveloped':(f,p)=>!p||p.undeveloped>f.undeveloped
 };
-/* Nasihat umum tidak boleh muncul di setiap langkah: pilih berkala menurut posisi. */
+/* Nasihat umum tidak muncul di setiap langkah. */
 function rare(seed,n){
  let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))|0;
  return Math.abs(h)%n===0;
@@ -750,8 +876,7 @@ function item(n){
   +`<span class="maouNoteHead">${par.head}</span>`
   +(par.rest?`<span class="maouNoteRest">${par.rest}</span>`:'')+'</li>';
 }
-/* Narasi suara: petak dan angka diterjemahkan, jadi tidak ada "c5" atau "0,4"
-   yang dibacakan sebagai simbol mentah. */
+/* Narasi suara: petak dan angka diterjemahkan ("c5" -> "ce lima"). */
 function plain(t){return bicara(t)}
 
 /* ---------- API ---------- */
@@ -823,5 +948,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else CoachLib.wireCoach();
 /* dipanggil dari coach() di 03-board.js */
 function coachNotes(ctx){try{return CoachLib.notes(ctx)}catch(e){return {html:'',say:[]}}}
-/* Dipasang setelah HTML dimasukkan, jadi <code>coach()</code> memanggilnya di baris berikutnya. */
+/* Dipasang setelah HTML dimasukkan; coach() memanggilnya di baris berikutnya. */
 function wireCoachNotes(){try{CoachLib.wireCoach()}catch(e){}}
