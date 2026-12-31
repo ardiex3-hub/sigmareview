@@ -288,7 +288,7 @@ function splitNote(t){
   /* Potong di tanda baca, bukan di tengah frasa: lebih baik satu klausa utuh
      daripada kalimat yang berhenti di kata yang salah. */
   let cut=-1,len=0;
-  for(const sep of ['; ',': ',', ',' — ']){
+  for(const sep of ['; ',': ',' — ']){
    const i=head.lastIndexOf(sep,68);
    if(i>cut&&i>20){cut=i;len=sep.length}
   }
@@ -532,7 +532,7 @@ const CXNOTE=[
  ?langkahKita(ctx)+' adalah blunder: '+(rugi(ctx)?rugi(ctx).replace(/^, sekitar /,'sekitar '):'posisi langsung memburuk')+'. Periksa semua skak dan tangkapan sebelum melangkah.':''],
 
 ['les-train','pelajaran',3,(f,ctx)=>ctx.lb>=3
- ?'Sebelum menekan maju, coba temukan sendiri langkah yang sekaligus memperbaiki '+(f.worst?keping(f.worst.t)+' '+f.worst.sq:'bidak paling pasif')+'.':''],
+ ?'Coba temukan sendiri langkah yang memperbaiki '+(f.worst?keping(f.worst.t)+' '+f.worst.sq:'bidak paling pasif')+'.':''],
 ['les-best-capture','pelajaran',3,(f,ctx)=>ctx.lb>=3&&ctx.best&&ctx.best.captured
  ?'Langkah terbaik di sini justru menangkap '+NAME[ctx.best.captured]+' di '+ctx.best.to+'. Materi sering jadi jawaban paling sederhana.':''],
 ['les-best-check','pelajaran',3,(f,ctx)=>ctx.lb>=3&&ctx.best&&/\+/.test(ctx.best.san||'')
