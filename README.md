@@ -56,7 +56,7 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - **Service worker (`sw.js`).** Navigasi dan berkas kerangka memakai *network-first* (versi baru selalu menang saat daring), aset berat (wasm mesin, rekaman suara, puzzle, buku pembukaan) memakai *cache-first* + pembaruan di latar. Wasm 1,8 MB dan 9000 puzzle tidak diunduh lebih awal — hanya saat dipakai. Hanya didaftarkan di HTTPS, jadi tes browser di `localhost` tidak tercampur cache.
 - **Preconnect sesuai kebutuhan.** Dua `preconnect` ke CDN di `<head>` dihapus; sambungan ke jsDelivr/Hugging Face baru dibuka saat tombol **Suara natural** ditekan.
 - **CSP + Referrer-Policy lewat `<meta>`.** Kebijakan mengizinkan persis yang dipakai: WebAssembly (`'wasm-unsafe-eval'`), worker, blob audio, API Lichess/Chess.com, dan unduhan model suara — sisanya ditolak. `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
-- **Anggaran byte yang dijaga tes.** Jalur kritis (html + css + skrip + bidak yang tampil) **332 KB mentah / 112 KB terkompresi**; `tests/performance.test.js` gagal kalau melewati 360 KB / 120 KB, atau kalau ada skrip pihak ketiga, preconnect, atau berkas precache baru yang menyelinap masuk.
+- **Anggaran byte yang dijaga tes.** Jalur kritis (html + css + skrip + bidak yang tampil) **374 KB mentah / 128 KB terkompresi**; `tests/performance.test.js` gagal kalau melewati 390 KB / 134 KB, atau kalau ada skrip pihak ketiga, preconnect, atau berkas precache baru yang menyelinap masuk.
 
 ## Fitur
 
@@ -77,6 +77,7 @@ Situs ini statis, jadi yang bisa dikendalikan hanyalah apa yang diminta peramban
 - Efek suara papan (langkah, tangkapan, skak, skakmat) dengan tombol on/off, shortcut **M**
 - **Soundtrack latar opsional**: taruh MP3 di `assets/music/`, jalankan `npm run musik`, lalu tombol ♪ on/off muncul di kepala halaman (tidak pernah autoplay, tidak diunduh sebelum dinyalakan)
 - Analisis **live** dengan Stockfish pada posisi yang sedang dilihat: kedalaman dan NPS berjalan, satu panah rekomendasi engine, dan label langkah ikut diperbarui (ditandai `live`) bila evaluasinya berbeda dari analisa awal
+- **Penilai posisi**: panel di bawah grafik menjawab *kenapa* sebuah posisi dinilai begitu. 17 ciri dibaca langsung dari papan — materi, penempatan bidak, pion ganda/terasing/terbelakang/bebas, pulau pion, kebebasan bidak, ruang, keamanan raja, benteng di jalur terbuka, pasangan gajah, kuda di titik kuat, bidak tergantung, bidak terikat, giliran — lalu dijumlahkan menjadi angka centipawn yang **bisa dipecah per ciri**. Bobotnya bukan angka kira-kira: satu lapis bobot (perceptron) dilatih di peramban dengan kuadrat terkecil ber-regularisasi memakai penilaian NNUE Stockfish untuk semua posisi di game itu (materi dikunci 100 cp karena itu fakta, sisanya dipelajari), dan panel menyebut skor kecocokannya. Setiap langkah juga menjelaskan **apa yang berubah** dalam satuan cp, plus ancaman nyata (bidak tanpa pembela, skakmat satu langkah) dan rencana singkat. Tanpa jaringan saraf baru: Stockfish sudah NNUE, dan jaringan kedua hanya akan lebih lemah, menambah unduhan, serta tetap tidak menjelaskan apa pun. Ada `tests/penilai.test.js` yang menjaga simetri warna (posisi cermin = negasi nilai), konsistensi total dengan jumlah ciri, arah materi, dan pemulihan bobot dari data sintetis.
 - **Bilah evaluasi real-time**: bilah di samping papan ikut bergerak pada setiap pembaruan Stockfish — bukan hanya setelah pencarian selesai — dengan titik berdenyut sebagai tanda angka masih diperdalam. Bilah digeser lewat `transform` (dikerjakan kompositor) dan semua penulisan diantrekan ke satu bingkai, jadi puluhan baris `info` per detik tidak membuat halaman tersendat; transisinya 120 ms dan mati sendiri bila perangkat meminta kurangi gerak
 - **Papan yang hidup**: bidak masuk berurutan dari lajur kiri ke kanan dengan sapuan cahaya, setiap langkah baru mengkilatkan petak asal/tujuan, kuda melompat melengkung, tangkapan memercikkan serpihan, raja bergoyang berdenyut merah saat diskak, promosi memunculkan cincin, skakmat mengguncang papan, titik langkah sah memantul masuk, dan cahaya lembut mengikuti kursor di atas papan (semua padam saat `prefers-reduced-motion`)
 - **Bahan dan cahaya**: halaman punya aurora tiga titik + butir halus (noise SVG) supaya gradien tidak berpita, kartu memakai garis rambut bergradasi dan (bila didukung) kaca `backdrop-filter` 16 px, papan diberi bingkai berbayang, ucapan coach menjadi gelembung, dan kepala halaman menampilkan garis kemajuan gulir — semuanya lapisan CSS terakhir yang tidak mengubah tata letak
@@ -162,6 +163,10 @@ src/11-menu.js      menu navigasi kepala halaman
 src/12-puzzle.js    mode puzzle Lichess (tanpa coach, jembatan ke analisis)
 src/13-voice.js     suara natural: status, antrean teks, pemutaran, fallback
 src/14-voice-piper.mjs  jembatan modul ES ke mesin Piper (dimuat runtime)
+src/15-music.js     soundtrack latar (manifest, pemudaran volume, ingatan pilihan)
+src/16-gerak.js     gerak antarmuka: riak, sorot kursor, masuk berurutan, garis gulir
+src/17-papan.js     gerak papan & bidak (kilat, serpihan, goyang raja, promosi)
+src/18-penilai.js   penilai posisi: 17 ciri, bobot yang bisa dilatih, panel alasan
 vendor/piper/       pustaka piper-tts-web (MIT) + catatan patch di NOTICE.md
 vendor/chess-0.10.3.js  chess.js dari repo sendiri (BSD-2), bukan CDN
 assets/pieces/      dua belas bidak Cburnett (GPLv2+, ±12 KB) — tanpa CDN

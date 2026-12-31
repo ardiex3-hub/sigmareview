@@ -56,19 +56,22 @@ Yang harus terunduh sebelum halaman bisa dipakai:
 | Bagian | Mentah | gzip |
 | --- | --- | --- |
 | `index.html` | 20 KB | 6 KB |
-| `assets/app.css` | 74 KB | 18 KB |
-| `vendor/chess-0.10.3.js` | 47 KB | 12 KB |
-| `src/*.js` (15 berkas) | 190 KB | 75 KB |
+| `assets/app.css` | 81 KB | 19 KB |
+| `vendor/chess-0.10.3.js` | 46 KB | 12 KB |
+| `src/*.js` (17 berkas) | 222 KB | 86 KB |
 | bidak yang tampil + maskot | 5 KB | 2 KB |
-| **Total** | **±332 KB** | **±112 KB** |
+| **Total** | **±374 KB** | **±128 KB** |
 
-Anggaran yang dijaga tes: **≤360 KB mentah** dan **≤120 KB gzip**. Batas mentah
+Anggaran yang dijaga tes: **≤390 KB mentah** dan **≤134 KB gzip**. Batas mentah
 dinaikkan dari 330 KB saat lapisan estetika (aurora, kaca, garis rambut
-bergradasi, bingkai papan) masuk — tambahannya semua CSS, yang terkompresi
-sangat baik, jadi batas gzip yang benar-benar terasa di jaringan tetap 120 KB
-dan kini terpakai ±112 KB. Yang tersisa di anggaran mentah sebaiknya untuk
-berkas yang bisa ditunda, bukan untuk CSS lagi. Melewati batas berarti ada yang
-perlu dipecah, ditunda, atau dibuang.
+bergradasi, bingkai papan) masuk, dan sekali lagi (360 → 390 KB, 120 → 134 KB)
+saat `src/18-penilai.js` masuk: ±21 KB mentah / ±7,5 KB gzip untuk penilai
+posisi yang memberi angka sekaligus alasannya. Kenaikan itu terukur dan
+disengaja; batas tidak boleh dinaikkan tanpa alasan tertulis, dan ciri baru
+sebaiknya ditambahkan di modul yang sudah ada alih-alih berkas baru. Yang
+tersisa di anggaran mentah sebaiknya untuk berkas yang bisa ditunda, bukan
+untuk CSS lagi. Melewati batas berarti ada yang perlu dipecah, ditunda, atau
+dibuang.
 
 Sebelum perubahan ini jalur kritisnya lebih berat secara *waktu*, bukan byte:
 satu skrip render-blocking dari **cdnjs** (DNS + TLS + unduh) harus selesai

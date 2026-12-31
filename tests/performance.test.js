@@ -61,8 +61,12 @@ const critical = ['index.html', css[0].replace(/^\.\//, ''), 'vendor/chess-0.10.
   .concat(['wN', 'wP', 'bN', 'bP'].map((p) => 'assets/pieces/' + p + '.svg'));
 const raw = critical.reduce((n, f) => n + size(f), 0);
 const gz = critical.reduce((n, f) => n + zlib.gzipSync(fs.readFileSync(path.join(ROOT, f)), { level: 9 }).length, 0);
-ok(raw < 360 * 1024, 'jalur kritis di bawah 360 KB (mentah)', Math.round(raw / 1024) + ' KB');
-ok(gz < 120 * 1024, 'jalur kritis di bawah 120 KB setelah kompresi', Math.round(gz / 1024) + ' KB');
+/* Anggaran naik dari 360/120 ke 390/134 KB saat src/18-penilai.js masuk: model
+   nilai posisi (±21 KB mentah, ±7,5 KB gzip) yang memberi angka + alasan di
+   panel Penilai. Kenaikannya disengaja dan tetap dijaga: setiap berkas skrip
+   baru harus muat, dan batas ini tidak boleh dinaikkan tanpa alasan tertulis. */
+ok(raw < 390 * 1024, 'jalur kritis di bawah 390 KB (mentah)', Math.round(raw / 1024) + ' KB');
+ok(gz < 134 * 1024, 'jalur kritis di bawah 134 KB setelah kompresi', Math.round(gz / 1024) + ' KB');
 
 const godFiles = srcFiles.filter((f) => size('src/' + f) > 45 * 1024);
 ok(godFiles.length === 0, 'tidak ada berkas skrip yang membengkak > 45 KB', godFiles);

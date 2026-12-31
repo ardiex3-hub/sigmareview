@@ -87,7 +87,9 @@ const isiSebelum=$('board').children.length;$('board').innerHTML=html;
 const arrow=liveBestUci(p.fen)||(m?.label>=3?positions[current-1]?.best:null)||null;paintArrow(arrow);
 paintEval(p);
 /* gerak papan: bidak masuk, kilat langkah, serpihan tangkapan, goyang raja */
-if(typeof PapanGerak!=='undefined')PapanGerak.sesudah($('board'),{isi:isiSebelum,langkah:m,catur:c})}
+if(typeof PapanGerak!=='undefined')PapanGerak.sesudah($('board'),{isi:isiSebelum,langkah:m,catur:c})
+/* penilai posisi: angka + alasan. Aman bila berkasnya belum termuat. */
+if(typeof paintPenilai==='function')paintPenilai()}
 
 const fmt=p=>p.mate?'#':p.distance!=null?(p.distance>0?'+':'−')+'M'+Math.abs(p.distance):(p.cp>0?'+':'')+(p.cp/100).toFixed(2);
 function describe(m){let t=names[m.piece];let parts=[];if(m.flags.includes('k')||m.flags.includes('q'))parts.push('rokade '+(m.flags.includes('k')?'pendek':'panjang'));else if(m.captured)parts.push(`${t} menangkap ${names[m.captured]} di ${m.to}`+(m.flags.includes('e')?' secara en passant':''));else if('nb'.includes(m.piece)&&m.from[1]===(m.color==='w'?'1':'8'))parts.push(`mengembangkan ${t} ke ${m.to}`);else parts.push(`${t} ${m.piece==='p'?'maju':'bergerak'} ke ${m.to}`);if(m.promotion)parts.push('promosi menjadi '+names[m.promotion]);if(['d4','e4','d5','e5'].includes(m.to))parts.push('menempati pusat');else if(m.piece==='n'&&['f3','c3','f6','c6'].includes(m.to))parts.push('mengontrol pusat');if(m.san.includes('#'))parts.push('skakmat');else if(m.san.includes('+'))parts.push('memberi skak');let s=parts.join(', ');return s[0].toUpperCase()+s.slice(1)+'.'}
