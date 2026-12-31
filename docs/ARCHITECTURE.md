@@ -28,7 +28,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/02-analysis.js` | `parse`, `analyse`, `grade`, `brilliancy`, `sacInfo`, `paintReview`, `finish`, daftar label | aturan penilaian, label baru, alur analisis |
 | `src/03-board.js` | `drawBoard`, `describe`, `variation`, `coach`, `gameStats`, `gameReport`, `graph` | tampilan papan, narasi coach, isi laporan |
 | `src/04-live.js` | `Live`, `paintLiveStrip`, `liveTick`, `applyLiveEval` | fitur analisis live |
-| `src/18-penilai.js` | `Penilai` (17 ciri posisi, `nilai`, `latih`, `ancaman`, `rencana`) + `paintPenilai` yang mengisi panel #penilai | ciri posisi baru, bobot & pelatihan, teks rencana/ancaman |
+| `src/18-penilai.js` | `Penilai` (18 ciri bertahap, `nilai`, `bobotEfektif`, `latih`, `ancaman`, `struktur`, `rencana`, `saran`) + `paintPenilai` yang mengisi panel #penilai | ciri posisi baru, pengali fase (`TAJAM`), struktur pion, pelatihan bobot, saran langkah |
 | `src/05-book.js` | `lookupBook`, `loadBook`, `markBook` | teori/buku pembukaan |
 | `src/06-branch.js` | `beginBranch`, `commitMove`, `boardClick`, promosi, keluar cabang | fitur papan interaktif & cabang |
 | `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |

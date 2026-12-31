@@ -4,8 +4,9 @@
    Yang dijaga di sini bukan "angkanya bagus menurut saya", melainkan sifat-sifat
    yang bisa dibuktikan: simetri warna (posisi cermin = negasi nilai), konsistensi
    total dengan jumlah kontribusi, arah materi & pion bebas, fase permainan,
-   deteksi ancaman, pelatihan bobot dari data mesin, dan panel yang tetap jujur
-   saat data mesin belum ada. */
+   penyusutan bobot antar fase, pengenalan struktur pion, deteksi ancaman,
+   pencarian saran satu langkah, pelatihan bobot dari data mesin, dan panel yang
+   tetap jujur saat data mesin belum ada. */
 
 const H = require('./lib/harness');
 const { ok, done } = H.reporter();
@@ -40,10 +41,13 @@ const TERIKAT = '4rk2/8/8/8/8/8/4N3/4K3 w - - 0 1'; /* kuda e2 terikat raja e1 v
 (async () => {
   /* ---------- 1. bentuk modul ---------- */
   ok(!!Penilai, 'ada API Penilai');
-  ok(Array.isArray(Penilai.KODE) && Penilai.KODE.length === 17, '17 ciri posisi', Penilai && Penilai.KODE.length);
+  const K = Penilai.KODE.length;
+  ok(Array.isArray(Penilai.KODE) && K === 18, '18 ciri posisi', K);
   ok(Penilai.KODE.every(k => typeof Penilai.NAMA[k] === 'string' && Penilai.NAMA[k].length > 2), 'setiap ciri punya nama untuk dibaca');
   ok(Penilai.KODE.includes('materi') && Penilai.KODE.includes('pionBebas') && Penilai.KODE.includes('rajaAman'), 'ciri inti ada');
-  ok(Penilai.bobotAwal().length === 17 && Penilai.bobotAwal()[0] === 100, 'bobot awal dari pengetahuan catur', Penilai.bobotAwal()[0]);
+  ok(K === new Set(Penilai.KODE).size && Penilai.KODE.every(k => Penilai.NAMA[k]), 'kode ciri unik dan semuanya bernama');
+  ok(Penilai.bobotAwal().length === K && Penilai.bobotAwal()[0] === 100, 'bobot awal dari pengetahuan catur', Penilai.bobotAwal()[0]);
+  ok(K === Object.keys(Penilai.TAJAM).length, 'setiap ciri punya pengali fase', Object.keys(Penilai.TAJAM).length);
 
   /* ---------- 2. posisi awal: netral, hanya giliran yang bernilai ---------- */
   const fs0 = Penilai.fitur(START);
@@ -78,6 +82,22 @@ const TERIKAT = '4rk2/8/8/8/8/8/4N3/4K3 w - - 0 1'; /* kuda e2 terikat raja e1 v
     ok(Math.round(jumlah) === Penilai.nilai(ITALIA, null).total, 'total sama dengan jumlah kontribusi ciri', [Math.round(jumlah), Penilai.nilai(ITALIA, null).total]);
     const kontribusi = Penilai.nilai(ITALIA, null).faktor.reduce((s, o) => s + o.cp, 0);
     ok(Math.abs(kontribusi) <= Math.abs(Penilai.nilai(ITALIA, null).total) + 20, 'daftar faktor tidak melebihi total', [kontribusi, Penilai.nilai(ITALIA, null).total]);
+    /* di akhir permainan bobotnya berbeda, tapi konsistensinya tetap: total = jumlah */
+    const wAkhir = Penilai.bobotEfektif(Penilai.fitur(AKHIR), null), fAkhir = Penilai.fitur(AKHIR);
+    const jumlahAkhir = Penilai.KODE.reduce((s, k, j) => s + wAkhir[j] * fAkhir.x[k], 0);
+    ok(Math.abs(jumlahAkhir - Penilai.nilai(AKHIR, null).total) <= 1, 'total akhir permainan tetap sama dengan jumlah kontribusi', [Math.round(jumlahAkhir), Penilai.nilai(AKHIR, null).total]);
+  }
+
+  /* ---------- 6b. bobot menyusut/menguat menurut fase ---------- */
+  {
+    const wBuka = Penilai.bobotEfektif(Penilai.fitur(START), null);
+    const wAkhir = Penilai.bobotEfektif(Penilai.fitur(AKHIR), null);
+    const i = k => Penilai.KODE.indexOf(k);
+    ok(wAkhir[i('rajaAman')] < wBuka[i('rajaAman')] * 0.5, 'keamanan raja hampir tak berarti di akhir permainan', [wBuka[i('rajaAman')], wAkhir[i('rajaAman')]]);
+    ok(wAkhir[i('pionBebas')] > wBuka[i('pionBebas')] * 1.4, 'pion bebas justru berlipat di akhir permainan', [wBuka[i('pionBebas')], wAkhir[i('pionBebas')]]);
+    ok(wAkhir[i('mobilitas')] < wBuka[i('mobilitas')], 'mobilitas kalah penting saat papan kosong', [wBuka[i('mobilitas')], wAkhir[i('mobilitas')]]);
+    ok(wAkhir[i('rajaAktif')] > wBuka[i('rajaAktif')] * 1.5, 'raja aktif baru bernilai di akhir permainan', [wBuka[i('rajaAktif')], wAkhir[i('rajaAktif')]]);
+    ok(wBuka[i('materi')] === 100 && wAkhir[i('materi')] === 100, 'materi tetap 100 cp apa pun fasenya');
   }
 
   /* ---------- 7. fase ---------- */
@@ -91,6 +111,11 @@ const TERIKAT = '4rk2/8/8/8/8/8/4N3/4K3 w - - 0 1'; /* kuda e2 terikat raja e1 v
     const tenang = Penilai.ancaman(ITALIA, Penilai.fitur(ITALIA));
     ok(tenang.tergantung.length === 0, 'serangan ke pion e5 tidak dianggap bidak tergantung (2.Nf3 bukan taktik)', JSON.stringify(tenang.tergantung));
     ok(tenang.mati === null, 'tidak ada skakmat satu langkah di posisi tenang');
+    /* raja adalah pembela yang sah: kuda yang dijaga raja bukan bidak tergantung */
+    const dijagaRaja = '3nk3/8/8/8/8/8/8/3QK3 b - - 0 1';
+    const dj = Penilai.ancaman(dijagaRaja, Penilai.fitur(dijagaRaja));
+    ok(dj.tergantung.length === 0, 'bidak yang dijaga raja tidak dilaporkan tergantung', JSON.stringify(dj.tergantung));
+    ok(Penilai.fitur(dijagaRaja).ciri.tergantung.b.length === 0, 'ciri tergantung juga tidak salah menuduh raja sebagai penonton');
   }
 
   /* ---------- 9. rencana dari ciri posisi ---------- */
@@ -101,10 +126,51 @@ const TERIKAT = '4rk2/8/8/8/8/8/4N3/4K3 w - - 0 1'; /* kuda e2 terikat raja e1 v
     ok(/garis mesin/.test(planMesin.join(' ')), 'garis mesin dipakai sebagai rencana bila ada', planMesin);
   }
 
+  /* ---------- 9b. struktur pion dikenali dengan namanya ---------- */
+  {
+    const LANDak = '4k3/8/pp1p4/8/4P3/8/8/4K3 w - - 0 1';      /* a6,b6,d6 */
+    const carl = '4k3/8/2p1p3/3p4/3P4/2P1P3/8/4K3 w - - 0 1';  /* c3,d4,e3 vs c6,d5,e6 */
+    const iqp = '4k3/8/8/8/3P4/8/8/4K3 w - - 0 1';             /* pion d Putih terasing */
+    ok(Penilai.struktur(Penilai.fitur(LANDak)).kode === 'landak', 'struktur landak dikenali', Penilai.struktur(Penilai.fitur(LANDak)));
+    const c1 = Penilai.struktur(Penilai.fitur(carl));
+    ok(c1 && c1.kode === 'carlsbad', 'struktur Carlsbad dikenali', c1 && c1.kode);
+    ok(c1 && c1.nama === 'Carlsbad' && c1.rencana.length > 10, 'nama struktur membawa rencana yang bisa dibaca', c1 && c1.rencana);
+    const q1 = Penilai.struktur(Penilai.fitur(iqp));
+    ok(q1 && q1.kode === 'iqp' && /IQP/.test(q1.nama), 'IQP dikenali beserta pemiliknya', q1 && q1.nama);
+    /* rencana mengikuti pihak yang bergerak, bukan selalu Putih */
+    const carlHitam = mirror(carl);
+    const c2 = Penilai.struktur(Penilai.fitur(carlHitam));
+    ok(c2 && c2.rencana !== c1.rencana, 'rencana ditulis untuk pihak yang sedang bergerak', [c1 && c1.rencana, c2 && c2.rencana]);
+    ok(/struktur|pion bebas|jalur|kuda/i.test(Penilai.rencana(Penilai.fitur(iqp), null).join(' ')), 'rencana memakai struktur lebih dulu', Penilai.rencana(Penilai.fitur(iqp), null));
+  }
+
+  /* ---------- 9c. saran: satu langkah dicari dengan model itu sendiri ---------- */
+  {
+    const sikat = '4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1';           /* Rd1xd5 memakan menteri */
+    const s = Penilai.saran(sikat, null);
+    ok(!!s && s.dari + s.ke === 'd1d5', 'saran menemukan tangkapan menteri yang menggantung', s);
+    ok(s && s.untung > 300, 'keuntungan saran terukur dalam cp', s && s.untung);
+    ok(s && Array.isArray(s.alasan) && s.alasan.length > 0, 'saran menyebut ciri yang mendorongnya', s && s.alasan);
+    ok(s && s.cakupan >= 5, 'saran memeriksa semua langkah legal', s && s.cakupan);
+    ok(s && s.alasan.every(o => o.cp >= 12), 'alasan saran selalu hal yang membaik bagi yang bergerak', s && s.alasan);
+    /* saran tidak boleh membuang bidak: Nxc6 yang dibalas bxc6 harus ditolak */
+    const jebakan = 'r1bqkb1r/1p2pppp/p1np1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 2 8';
+    const sj = Penilai.saran(jebakan, null);
+    ok(sj && sj.san !== 'Nxc6', 'saran tidak merekomendasikan bidak yang langsung dimakan', sj && sj.san);
+    /* di posisi tenang, saran tetap berupa langkah legal milik pihak yang bergerak */
+    const tenang = Penilai.saran(ITALIA, null);
+    ok(tenang && /^[A-Za-z0-9][^\s]*$/.test(tenang.san), 'posisi tenang pun tetap dapat saran', tenang);
+    const cek = new H.Chess(ITALIA);
+    ok(tenang && !!cek.move(tenang.san, { sloppy: true }), 'saran selalu langkah legal', tenang && tenang.san);
+    const t0 = Date.now();
+    Penilai.saran('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 6', null);
+    ok(Date.now() - t0 < 1500, 'satu saran selesai di bawah 1,5 detik', Date.now() - t0 + ' ms');
+  }
+
   /* ---------- 10. pelatihan bobot (satu lapis, kuadrat terkecil) ---------- */
   {
     ok(Penilai.latih([]) === null, 'tanpa data: menolak melatih');
-    ok(Penilai.latih([{ x: new Array(17).fill(0), y: 10 }]) === null, 'data terlalu sedikit: menolak melatih');
+    ok(Penilai.latih([{ x: new Array(K).fill(0), y: 10 }]) === null, 'data terlalu sedikit: menolak melatih');
 
     /* data sintetis dari bobot yang diketahui -> harus dipulihkan */
     const fens = JSON.parse(w.eval(`(()=>{
@@ -162,6 +228,11 @@ const TERIKAT = '4rk2/8/8/8/8/8/4N3/4K3 w - - 0 1'; /* kuda e2 terikat raja e1 v
     ok(/Peluang Putih \d+ persen/.test(box.querySelector('.nilaiBar').getAttribute('aria-label') || ''), 'batang punya label aksesibel');
     ok(box.querySelectorAll('.faktor').length > 0, 'faktor posisi dipecah per baris', box.querySelectorAll('.faktor').length);
     ok(/model belajar/.test(teks), 'bobot dilatih dari penilaian mesin game ini', teks.slice(0, 90));
+    ok(/rata-rata selisih \d+ cp/.test(teks), 'kecocokan dengan mesin dilaporkan apa adanya', teks.match(/rata-rata selisih \d+ cp/));
+    /* saran diisi setelah panel tampil (satu langkah pencarian, tidak menahan gambar) */
+    await new Promise(r => setTimeout(r, 400));
+    const teksSaran = box.querySelector('[data-peran="saran"]').textContent.replace(/\s+/g, ' ');
+    ok(/Saran\s+\S/.test(teksSaran) && !/mencari/.test(teksSaran), 'saran langkah terisi setelah panel tampil', teksSaran);
 
     /* tanpa data mesin: panel tetap jujur menyebut model statis */
     w.eval('positions.forEach(p=>{delete p.cp});document.getElementById("penilai").__kunci="";render(8)');

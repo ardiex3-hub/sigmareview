@@ -58,17 +58,21 @@ Yang harus terunduh sebelum halaman bisa dipakai:
 | `index.html` | 20 KB | 6 KB |
 | `assets/app.css` | 81 KB | 19 KB |
 | `vendor/chess-0.10.3.js` | 46 KB | 12 KB |
-| `src/*.js` (17 berkas) | 222 KB | 86 KB |
+| `src/*.js` (17 berkas) | 234 KB | 91 KB |
 | bidak yang tampil + maskot | 5 KB | 2 KB |
-| **Total** | **±374 KB** | **±128 KB** |
+| **Total** | **±383 KB** | **±130 KB** |
 
 Anggaran yang dijaga tes: **≤390 KB mentah** dan **≤134 KB gzip**. Batas mentah
 dinaikkan dari 330 KB saat lapisan estetika (aurora, kaca, garis rambut
 bergradasi, bingkai papan) masuk, dan sekali lagi (360 → 390 KB, 120 → 134 KB)
 saat `src/18-penilai.js` masuk: ±21 KB mentah / ±7,5 KB gzip untuk penilai
-posisi yang memberi angka sekaligus alasannya. Kenaikan itu terukur dan
+posisi yang memberi angka sekaligus alasannya, lalu tumbuh ke ±33 KB mentah
+saat penilai itu belajar menyusutkan bobot antar fase, mengenali struktur pion,
+dan menyarankan langkah. Kenaikan itu terukur dan
 disengaja; batas tidak boleh dinaikkan tanpa alasan tertulis, dan ciri baru
-sebaiknya ditambahkan di modul yang sudah ada alih-alih berkas baru. Yang
+sebaiknya ditambahkan di modul yang sudah ada alih-alih berkas baru. Sisa
+ruang di anggaran kini hanya ±7 KB mentah / ±4 KB gzip — perlu diingat sebelum
+menambah apa pun ke jalur kritis. Yang
 tersisa di anggaran mentah sebaiknya untuk berkas yang bisa ditunda, bukan
 untuk CSS lagi. Melewati batas berarti ada yang perlu dipecah, ditunda, atau
 dibuang.

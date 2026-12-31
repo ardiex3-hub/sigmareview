@@ -143,6 +143,12 @@ test('review berjalan dengan Stockfish WASM asli', async ({ page }) => {
   expect(await panel.locator('.faktor').count()).toBeGreaterThan(0);
   const lebarFaktor = await panel.locator('.faktor i').first().evaluate(el => getComputedStyle(el, '::before').width);
   expect(lebarFaktor).not.toBe('0px');
+  /* kecocokan model dengan mesin dilaporkan, dan saran langkah terisi setelah
+     satu langkah pencarian model (dijadwalkan supaya tidak menahan gambar papan) */
+  await expect(panel).toContainText(/rata-rata selisih \d+ cp/);
+  const saran = panel.locator('[data-peran="saran"]');
+  await expect(saran).not.toContainText('mencari', { timeout: 20000 });
+  await expect(saran).toContainText(/Saran\s+\S/);
 
   expect(problems).toEqual([]);
 });
