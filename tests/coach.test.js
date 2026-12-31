@@ -259,6 +259,59 @@ setTimeout(() => {
   const press = lib.facts('6k1/8/8/8/8/8/r4q2/6K1 w - - 0 30');
   ok(press.kingAttackers >= 2, 'jumlah penyerang raja terhitung', press.kingAttackers);
 
+  /* ---------- 8d. pencari taktik: coach MENEMUKAN, bukan cuma menilai ----------
+     Garpu kuda e4-f6 (raja g8 + menteri d7) harus ditemukan sebelum langkah
+     dimainkan; kalau taktik seperti itu tapi bidaknya langsung dimakan, catatan
+     harus tetap diam. */
+  const garpuA = '6k1/3q4/8/8/4N3/8/8/4K3 w - - 0 30';
+  const garpuDipakai = call({ fen: garpuA, cp: 0, best: 'e4f6' },
+    { fen: '6k1/3q4/5N2/8/8/8/8/4K3 b - - 1 30' },
+    { color: 'w', from: 'e4', to: 'f6', piece: 'n' });
+  const polos = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  ok(/Langkah ini memakai garpu\. Kuda ke f6 menyerang raja g8 dan menteri d7/.test(polos(garpuDipakai.html)),
+    'taktik yang dimainkan disebut bidak dan kedua sasarannya',
+    polos(garpuDipakai.html).match(/Langkah ini memakai[^.]*/));
+  const garpuTerlewat = call({ fen: garpuA, cp: 0, best: 'e4f6' },
+    { fen: '6k1/3q4/8/8/8/4N3/8/4K3 b - - 1 30' },
+    { color: 'w', from: 'e4', to: 'e3', piece: 'n' });
+  ok(/Sebelum langkah ini ada garpu/.test(garpuTerlewat.html), 'taktik yang terlewat tetap dilaporkan sebagai peluang',
+    garpuTerlewat.html.match(/Sebelum langkah ini[^<]*/));
+
+  /* garpu palsu: Nc7+ menyerang raja e8 dan benteng a8, tetapi c7 dijaga
+     menteri d8. Hitungan pertukaran menolaknya, jadi tidak ada catatan taktik. */
+  const palsu = call({ fen: 'r2qk3/8/8/3N4/8/8/8/4K3 w - - 0 30', cp: 0, best: 'd5c7' },
+    { fen: 'r2qk3/2N5/8/8/8/8/8/4K3 b - - 1 30' },
+    { color: 'w', from: 'd5', to: 'c7', piece: 'n' });
+  ok(!idsOf(palsu.html).includes('taktik-tersedia'), 'taktik yang membuang bidak tidak dilaporkan',
+    idsOf(palsu.html));
+
+  /* garpu gugur kalau sasarannya bisa memakan penyerang yang tidak dijaga:
+     Bxf6 (dari Bg5) memang menyerang gajah g7 dan menteri d8, tetapi gajah g7
+     sendiri yang memakan gajah f6 — dua ancaman dijawab satu langkah. */
+  const gugur = call({ fen: 'r2qr1k1/1b3pb1/p2p1npp/1pnPp1B1/4P3/1P3NNP/P1B2PP1/R2QR1K1 w - - 0 20',
+      cp: 0, best: 'g5f6' },
+    { fen: 'r2qr1k1/1b3p2/p2p1bpp/1pnPp3/4P3/1P3NNP/P1B2PP1/R2QR1K1 b - - 0 20' },
+    { color: 'w', from: 'g5', to: 'f6', piece: 'b', captured: 'n' });
+  ok(!idsOf(gugur.html).includes('taktik-tersedia'), 'garpu yang bisa dijawab satu tangkapan tidak dilaporkan',
+    idsOf(gugur.html));
+  ok(!/Langkah ini memakai garpu[.:]/.test(polos(gugur.html)), 'tidak ada klaim garpu dari pencari taktik',
+    polos(gugur.html).match(/Langkah ini memakai[^.]*/));
+
+  /* skak baris belakang di baris kosong (tanpa pion pengunci) bukan taktik */
+  const kosong = call({ fen: '4k3/2r5/8/3q4/1N6/8/8/4K3 w - - 0 30', cp: 0, best: 'b4d5' },
+    { fen: '4k3/2r5/8/3q4/1N6/8/8/4K3 b - - 1 30' },
+    { color: 'w', from: 'a1', to: 'a2', piece: 'r' });
+  ok(!/baris belakang/.test(kosong.html), 'skak di baris belakang yang tidak terkunci tidak disebut taktik',
+    kosong.html.match(/[^.]*baris belakang[^.]*/));
+
+  /* ancaman taktik lawan: kuda e4-c3 garpu menteri d5 + benteng a4 */
+  const lawanTaktik = call({ fen: '4k3/8/8/3Q4/R3n3/8/8/4K3 w - - 0 30', cp: 0, best: 'e1f1' },
+    { fen: '4k3/8/8/3Q4/R3n3/8/8/5K2 b - - 1 30' },
+    { color: 'w', from: 'e1', to: 'f1', piece: 'k' });
+  ok(/Lawan bisa memainkan garpu\. Kuda ke c3 menyerang menteri d5 dan benteng a4/.test(polos(lawanTaktik.html)),
+    'taktik lawan diumumkan sebelum terjadi',
+    polos(lawanTaktik.html).match(/Lawan bisa memainkan[^.]*/));
+
   /* tempo: bidak sama dua kali */
   const tempoCtx = lib.notes({
     m: { color: 'w', from: 'f3', to: 'g5', piece: 'n', san: 'Ng5' },

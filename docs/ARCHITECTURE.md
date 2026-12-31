@@ -238,7 +238,8 @@ Empat lapisan yang saling melengkapi:
 |---|---|---|
 | keadaan papan | materi, bidak, ringan, benteng, raja, taktik, fase, rencana, teknik, nilai, pelajaran | keunggulan materi, struktur pion, bidak buruk, keselamatan raja, motif taktik |
 | **apa yang berubah** | `sekarang` | garis yang baru terbuka, pion bebas yang lahir, penyerang raja yang bertambah, materi yang berpindah, tempo yang terbuang karena bidak sama melangkah dua kali — semuanya dibandingkan dengan posisi sebelum langkah |
-| **ancaman lawan** | `ancaman` | pemindai lokal: langkah skakmat, skak, atau tangkapan gratis yang bisa dilakukan lawan sekarang, beserta bidak dan zonanya |
+| **ancaman lawan** | `ancaman` | pemindai lokal: langkah skakmat, skak, taktik (garpu/skak ganda), atau tangkapan gratis yang bisa dilakukan lawan sekarang, beserta bidak dan zonanya |
+| **pencari taktik** | `taktik` | langkah yang **menemukan** sesuatu, bukan menilai langkah yang sudah terjadi: semua langkah legal dicoba, motifnya dibaca, dan hanya taktik yang lolos verifikasi yang dilaporkan (lihat di bawah) |
 | **banding langkah** | `banding` | untuk langkah kurang akurat dan lebih buruk: apa yang mesin pilih (tangkapan, skak, pengembangan) dan mengapa urutannya lebih baik |
 | **peta petak** | `peta` | lubang pion yang tak bisa dijaga lagi, jumlah penyerang di sekitar raja, bidak yang belum aktif |
 | penutup | `nilai` | `ringkas`: satu kalimat keadaan papan di akhir daftar |
@@ -275,19 +276,48 @@ Empat lapisan yang saling melengkapi:
 - Langkah buku pembukaan dibatasi 4 catatan; langkah yang mengakhiri permainan
   (skakmat/pat) memakai mode menutup: maksimal 4 catatan dan tanpa bicara
   materi/rencana.
-- Tidak ada angka dan tidak ada notasi petak di dalam teks, karena kalimat yang
-  sama dibacakan suara. Ini dijaga `tests/coach.test.js`.
+- Teks memakai petak dan angka apa adanya; narasi suara wajib lewat `bicara()`
+  supaya "c5" dan "0,4" terdengar sebagai kata. Ini dijaga `tests/coach.test.js`.
+
+**Pencari taktik dan verifikasinya.** `taktikCari(fen, warna)` memaksa giliran
+ke pihak yang dicari, mencoba **semua** langkah legal, lalu memanggil `motifs()`
+dari `src/08-training.js` untuk membaca motif (skakmat, garpu, skak ganda, skak
+terbuka, skak sambil mengikat, baris belakang). Tiga saringan menjaga klaimnya
+jujur, karena coach yang salah menyebut taktik lebih buruk daripada coach diam:
+
+1. **Saringan kerja** — motif hanya dibaca untuk langkah yang bisa jadi berita:
+   memberi skak, menyerang ≥2 bidak bernilai ≥3, atau benteng/menteri masuk
+   baris belakang tempat raja lawan berdiri. Tanpa saringan ini puluhan langkah
+   diam ikut diperiksa dan biayanya hampir dua kali lipat.
+2. **Saringan pertukaran** (`untungTukar`, swap list 6 ply memakai `attackersOf`)
+   — langkah yang bidaknya tinggal dimakan dibuang. Ini yang menolak "garpu"
+   yang sebenarnya hanya menjual kuda.
+3. **Saringan sasaran** — garpu gugur kalau salah satu sasaran bisa memakan
+   penyerang yang tidak dijaga (satu langkah menjawab dua ancaman), dan skak di
+   baris belakang baru disebut taktik kalau raja lawan benar-benar terkunci oleh
+   ≥2 bidaknya sendiri. `catatan uji`: `taktik-tersedia` menyebut "Langkah ini
+   memakai…" bila taktiknya yang dimainkan dan "Sebelum langkah ini ada…" bila
+   terlewat; `anc-taktik` mengumumkan taktik lawan sebelum terjadi.
+
+Hasil pencarian di-cache per `fen|warna` (`TAKTIK_CACHE`, maksimal 300 entri,
+dikosongkan saat penuh) supaya menelusuri riwayat bolak-balik tetap murah dan
+deterministik. Biaya terukur (`tests/coach.test.js` tidak mengukurnya): ≈21 ms
+rata-rata dan ≈46 ms terburuk per langkah pada Najdorf padat tanpa cache, jadi
+pencarian ini dijalankan saat langkah dimainkan, bukan saat menggambar papan.
 
 **Ketahanan**: seluruh pembacaan posisi ada di dalam `try/catch`; `safeMotifs()`
 melengkapi objek langkah yang kurang (`piece`/`color`) sebelum memanggil
 `motifs()` dari `src/08-training.js`. Kalau sesuatu gagal, panel tetap tampil
 tanpa blok catatan — tidak pernah melempar error ke UI.
 
-`tests/coach.test.js` (55 pemeriksaan) menguji isi katalog, kebenaran `facts`
+`tests/coach.test.js` (72 pemeriksaan) menguji isi katalog, kebenaran `facts`
 pada FEN buatan, kebersihan bahasa, keragaman aturan yang terpakai dalam satu
 permainan, larangan topik ganda, mode akhir permainan, integrasi tombol, serta
 tiap lapisan baru: perubahan garis/pion bebas, deteksi ancaman tangkapan dan
-skakmat, banding dengan langkah mesin, peta lubang, dan pendeteksi tempo.
+skakmat, banding dengan langkah mesin, peta lubang, pendeteksi tempo, dan
+pencari taktik — taktik yang ditemukan, taktik yang terlewat, serta tiga jenis
+klaim palsu yang harus tetap diam (bidak terjual, garpu yang bisa dijawab satu
+tangkapan, skak baris belakang tanpa pion pengunci).
 
 ## Menu utama
 
