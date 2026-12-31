@@ -34,7 +34,7 @@ Dokumen ini untuk kamu (dan untuk saya) saat menambah fitur. Tujuannya satu: **t
 | `src/07-view.js` | `graph`, `tab`, `render`, `go`, `stop`, pintasan keyboard | navigasi langkah/tampilan |
 | `src/08-training.js` | mode latihan, `tacticalIdea`, motif, `consequence` | latihan & motif taktik |
 | `src/09-import.js` | `Importer`: impor game dari akun Lichess/Chess.com (API publik, langsung dari browser), daftar game, jalan mundur bila CORS memblokir | sumber impor baru, atau integrasi API lain |
-| `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi), tabel `CXNOTE` (118 aturan), `choose` (pemilihan), `summarize` (kalimat penutup), `splitNote` (judul pendek + satu baris penjelas), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
+| `src/10-coach.js` | mesin catatan coach: `facts` (pembaca posisi, termasuk detail bidak tergantung dan bidak paling pasif), tabel `CXNOTE` (97 aturan konkret), `banding` (kenapa langkah mesin lebih baik), `choose` (pemilihan), `summarize` (kalimat penutup), `splitNote` (judul pendek + satu baris penjelas), `bicara` (transliterasi narasi suara: petak & angka jadi kata), `coachNotes` (HTML + kalimat suara) | menambah/mengubah catatan Maou |
 | `src/11-menu.js` | menu utama: buka/tutup panel di layar sempit, `aria-current` mengikuti bagian yang terlihat, tujuan tiap butir | menambah butir menu atau mengubah tujuannya |
 | `src/12-puzzle.js` | mode puzzle: `parseCsv` (membaca `puzzles.csv`), `prepare` (menormalkan baris: FEN sebelum langkah lawan → posisi giliran penyelesai), `fromApi` (bentuk `/api/puzzle/daily`), `buildPgn` (PGN ber-header `SetUp`/`FEN` untuk papan analisis), state papan, petunjuk, dan statistik lokal | menambah tema/petunjuk puzzle atau mengubah jembatan ke papan analisis |
 | `src/13-voice.js` | suara natural: `NaturalVoice` (status `none`/`idle`/`downloading`/`loading`/`ready`/`error`), `install`/`warm`/`speak`/`stop`/`forget`, pemecahan teks per kalimat, pemutaran audio, dan `boot()` yang menyuntik modul mesin hanya bila peramban punya OPFS | mengubah UX unduhan, antrean ucapan, atau fallback |
@@ -221,6 +221,16 @@ dipegang:
 Panel coach bukan cuma satu kalimat nilai. `src/10-coach.js` menambahkan
 **118 aturan komentar** dalam **15 kategori** yang dibaca dari posisi dan dari
 langkah yang baru terjadi—bukan templat acak.
+
+**Kebijakan isi catatan (berlaku untuk semua penambahan).** Catatan harus menyebut
+benda nyata di papan: bidak apa, di petak mana, diserang siapa, berapa pion
+nilainya. Kalimat yang bisa ditempel di posisi mana pun (*"perbaiki bidak
+terburuk"*, *"perhatikan ancaman lawan"*) hanya boleh muncul kalau ia menyebut
+bidak atau petak yang dimaksud. Teks tampilan boleh memakai petak dan angka;
+narasi suara wajib lewat `bicara()` supaya yang terdengar tetap kata utuh
+("c5" -> "ce lima", "0,4" -> "nol koma empat"). `tests/coach.test.js` menjaga
+aturan ini: minimal 85% catatan dalam satu permainan harus menyebut bidak,
+petak, atau angka, dan tidak boleh ada petak mentah di narasi suara.
 
 Empat lapisan yang saling melengkapi:
 

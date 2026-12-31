@@ -1,9 +1,15 @@
 /* Mesin komentar coach (Maou).
 Membaca posisi setelah langkah, lalu memilih catatan yang benar-benar berlaku —
 taktik, struktur bidak, aktivitas bidak, keselamatan raja, rencana, dan pelajaran
-dari kualitas langkah itu. Semua catatan ditulis tanpa angka dan tanpa notasi
-SAN supaya aman dibacakan sebagai suara, dan sengaja deterministik: posisi yang
-sama selalu memberi catatan yang sama.
+dari kualitas langkah itu.
+
+Prinsipnya: catatan harus menyebut benda yang nyata di papan — bidak apa, di
+petak mana, diserang siapa, berapa pion nilainya. Kalimat umum seperti "perbaiki
+bidak terburuk" tidak berguna kalau tidak menyebut bidak yang mana; karena itu
+hampir setiap catatan membawa petak, nama bidak, atau angka. Angka dan petak
+aman dibacakan karena narasi suara ditransliterasi lebih dulu (bicara(): "c5"
+menjadi "ce lima"), sementara tampilan tetap memakai bentuk ringkasnya.
+Deterministik: posisi yang sama selalu memberi catatan yang sama.
 
 API publik: coachNotes(ctx) -> {html, say} (dipanggil 03-board.js), plus
 CoachLib.catalog dan CoachLib.facts untuk tes. */
@@ -63,6 +69,33 @@ function facts(fen,me){
    const cheapest=Math.min(...att.map(s=>val(c.get(s).type)));
    if(!def.length||cheapest<val(p.type))out.push(k)}
   return out};
+ /* Pembela yang sah termasuk raja: attackersOf() sengaja tidak menghitungnya,
+    dan tanpa ini bidak yang dijaga raja dilaporkan "tanpa penjaga". */
+ const penjaga=(at,sq,color)=>{
+  const out=attackersOf(c,sq,color).slice();
+  const k=kingOf(color);
+  if(k&&k!==sq&&dist(k,sq)<=1)out.push(k);
+  return out;
+ };
+ const hangingDetailOf=a=>{
+  const out=[];
+  for(const k of sq[a]){
+   const p=c.get(k);if(!p||p.type==='k')continue;
+   const att=attackersOf(c,k,other(a));if(!att.length)continue;
+   const def=penjaga(c,k,a);
+   const cheap=att.map(x=>({sq:x,t:c.get(x).type})).sort((x,y)=>val(x.t)-val(y.t))[0];
+   const free=!def.length;
+   if(!free&&val(cheap.t)>=val(p.type))continue;
+   out.push({sq:k,t:p.type,att:cheap,def:def.length?{sq:def[0],t:c.get(def[0]).type}:null,free});
+  }
+  return out.sort((x,y)=>(y.free-x.free)||(val(y.t)-val(x.t)));
+ };
+ const kingLineSq=a=>{const k=kingOf(a);if(!k)return null;const fl=fileIdx(k);
+  const line=[...Array(8)].map((_,x)=>'abcdefgh'[fl]+(x+1));
+  if(line.some(x=>{const q=c.get(x);return q&&q.type==='p'}))return null;
+  for(const x of line){const q=c.get(x);if(q&&(q.type==='r'||q.type==='q')&&q.color!==a)return x}
+  return null};
+ const majuDari=(a,k)=>a==='w'?8-rankIdx(k):rankIdx(k)-1;
  const badBishopOf=a=>{const bs=type[a].b;if(!bs.length)return false;
   return bs.some(b=>pawns[a].filter(p=>par(p)===par(b)).length>=4)};
  const pairBishop=a=>type[a].b.length>=2;
@@ -112,6 +145,14 @@ function facts(fen,me){
   king:kingOf(me),kingOp:kingOf(op),
   castled:castledOf(me),shield:shieldOf(me),kingFileThreat:kingFileThreat(me),
   hanging:hangingOf(me),hangingOp:hangingOf(op),
+  hangingInfo:hangingDetailOf(me),hangingInfoOp:hangingDetailOf(op),
+  kingLineSq:kingLineSq(me),
+  isolatedSq:isolatedOf(me)[0]||null,isolatedOpSq:isolatedOf(op)[0]||null,
+  passedTop:passedOf(me).slice().sort((x,y)=>majuDari(me,y)-majuDari(me,x))[0]||null,
+  passedOpTop:passedOf(op).slice().sort((x,y)=>majuDari(op,y)-majuDari(op,x))[0]||null,
+  rookInfo:type[me].r.map(k=>({sq:k,file:'abcdefgh'[fileIdx(k)],open:openAll.includes(fileIdx(k)),semi:semiOf(me).includes(fileIdx(k))})),
+  doubledSq:(()=>{const n={};for(const k of pawns[me]){const fl=fileIdx(k);n[fl]=(n[fl]||[]).concat(k)}
+   const dua=Object.values(n).filter(v=>v.length>1).sort((x,y)=>y.length-x.length)[0];return dua?dua[1]:null})(),
   spaceMe:spaceOf(me),spaceOp:spaceOf(op),
   heavyMe:heavy(me),heavyOp:heavy(op),
   kingAttackers:attackersOn(me),kingAttackersOp:attackersOn(op),
@@ -141,6 +182,27 @@ function facts(fen,me){
   }catch(e){f._th={kind:null}}
   return f._th;
  }});
+ /* Bidak paling pasif dihitung malas: catatan "perbaiki bidak terburuk" hanya
+    berguna kalau menyebut bidak mana dan ke mana. */
+ Object.defineProperty(f,'worst',{configurable:true,enumerable:true,get(){
+  if(f._w!==undefined)return f._w;
+  f._w=null;
+  try{
+   const by={};
+   for(const mv of c.moves({verbose:true}))(by[mv.from]=by[mv.from]||[]).push(mv);
+   let best=null;
+   for(const t of ['n','b','r','q'])for(const k of type[me][t]){
+    const list=by[k]||[];
+    const skor=list.length-((k[1]==='1'||k[1]==='8')?0.5:0);
+    if(!best||skor<best.skor){
+     const to=list.length?list.slice().sort((x,y)=>dist(x.to,'d4')-dist(y.to,'d4'))[0].to:null;
+     best={t,sq:k,skor,to,langkah:list.length};
+    }
+   }
+   f._w=best;
+  }catch(e){f._w=null}
+  return f._w;
+ }});
  if(CACHE.size>400)CACHE.clear();
  CACHE.set(key,f);
  return f;
@@ -148,6 +210,22 @@ function facts(fen,me){
 
 /* ---------- indera: bahasa untuk hal yang terlihat di papan ---------- */
 const NAME={p:'pion',n:'kuda',b:'gajah',r:'benteng',q:'menteri',k:'raja'};
+const HURUF={a:'a',b:'be',c:'ce',d:'de',e:'e',f:'ef',g:'ge',h:'ha'};
+const ANGKA=['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan'];
+const angkaKata=n=>ANGKA[n]||String(n).split('').map(d=>ANGKA[+d]).join(' ');
+/* Teks tampilan boleh memakai petak dan angka; narasi suara tidak boleh. Semua
+   jalur suara lewat sini supaya "c5" dibaca "ce lima" dan "0,4" dibaca
+   "nol koma empat". */
+function bicara(t){
+ return String(t||'')
+  .replace(/\b([a-h])([1-8])\b/g,(m,f,r)=>HURUF[f]+' '+ANGKA[+r])
+  .replace(/\b(\d)[.,](\d)\b/g,(m,a,b)=>ANGKA[+a]+' koma '+ANGKA[+b])
+  .replace(/\b(\d+)\b/g,(m,n)=>angkaKata(+n))
+  .replace(/\s+/g,' ')
+  .trim();
+}
+const keping=t=>NAME[t]||'bidak';
+const daftar=arr=>arr.length<2?(arr[0]||''):arr.slice(0,-1).join(', ')+' dan '+arr[arr.length-1];
 const dist=(a,b)=>Math.max(Math.abs(fileIdx(a)-fileIdx(b)),Math.abs(rankIdx(a)-rankIdx(b)));
 function zonePlain(sq){const f=fileIdx(sq);return f<=2?'di sayap menteri':f>=5?'di sayap raja':'di tengah'}
 function zoneNear(sq,k){if(!k)return zonePlain(sq);return dist(sq,k)<=2?'di dekat raja Anda':zonePlain(sq)}
@@ -185,10 +263,11 @@ function summarize(f){
  if(f.diff>=2)bits.push('materi unggul');
  else if(f.diff<=-2)bits.push('materi tertinggal');
  else bits.push('materi seimbang');
- if(f.passed.length)bits.push('pion bebas perlu dijaga');
- else if(f.passedOp.length)bits.push('pion bebas lawan');
- if(f.kingAttackers>=3)bits.push('raja ditekan');
- else if(f.kingAttackersOp>=3)bits.push('raja lawan terbuka');
+ if(f.passedTop)bits.push('pion bebas '+f.passedTop+' perlu dijaga');
+ else if(f.passedOpTop)bits.push('pion bebas lawan di '+f.passedOpTop);
+ else if(f.hangingInfo.length)bits.push(keping(f.hangingInfo[0].t)+' '+f.hangingInfo[0].sq+' tergantung');
+ if(f.kingAttackers>=3)bits.push('raja '+f.king+' ditekan '+f.kingAttackers+' penyerang');
+ else if(f.kingAttackersOp>=3)bits.push('raja lawan di '+f.kingOp+' terbuka');
  else if(f.castled)bits.push('raja aman');
  else if(f.phase!=='endgame')bits.push('raja belum aman');
  return bits.slice(0,3).join(' · ');
@@ -201,10 +280,80 @@ function splitNote(t){
  if(!s)return {head:'',rest:''};
  const cap=x=>x?x.charAt(0).toUpperCase()+x.slice(1):x;
  const dot=s.indexOf('. ');
- if(dot<0)return {head:s,rest:''};
- const head=s.slice(0,dot+1),rest=s.slice(dot+2).trim();
+ let head=dot<0?s:s.slice(0,dot+1);
+ let rest=dot<0?'':s.slice(dot+2).trim();
+ /* Catatan yang lebih kaya bisa punya kalimat pertama kepanjangan; judul harus
+    tetap terbaca sekali lihat, jadi potong di spasi terakhir sebelum 70. */
+ if(head.length>70){
+  /* Potong di tanda baca, bukan di tengah frasa: lebih baik satu klausa utuh
+     daripada kalimat yang berhenti di kata yang salah. */
+  let cut=-1,len=0;
+  for(const sep of ['; ',': ',', ',' — ']){
+   const i=head.lastIndexOf(sep,68);
+   if(i>cut&&i>20){cut=i;len=sep.length}
+  }
+  if(cut>0){
+   rest=(head.slice(cut+len).trim()+' '+rest).trim();
+   head=head.slice(0,cut).replace(/[;,]$/,'')+'.';
+  }else{
+   const sp=head.lastIndexOf(' ',68);
+   if(sp>24){rest=(head.slice(sp+1).replace(/[.,;:]$/,'')+' '+rest).trim();head=head.slice(0,sp)+'.'}
+  }
+ }
  const d2=rest.indexOf('. ');
  return {head:cap(head),rest:cap(rest.slice(0,d2>0?d2+1:undefined))};
+}
+
+/* Langkah yang baru terjadi, dalam bahasa manusia. */
+function langkahKita(ctx){
+ const m=ctx&&ctx.m;
+ if(!m)return '';
+ return NAME[m.piece||'p']+(m.to?' ke '+m.to:'');
+}
+
+/* Kerugian sebuah langkah dalam satuan pion, kalau aplikasi punya angkanya. */
+function rugi(ctx){
+ const l=ctx&&ctx.m?Number(ctx.m.loss):NaN;
+ if(!Number.isFinite(l)||l<20)return '';
+ return ', sekitar '+(l/100).toFixed(1).replace('.',',')+' pion hilang';
+}
+
+/* ---------- perbandingan: langkah mesin dijelaskan dengan model sendiri ----------
+   Bukan sekadar "mesin memilih begini", tetapi berapa pion lebih baik dan ciri
+   apa yang membuatnya lebih baik. Kalau Penilai belum ada (berkas lain belum
+   dimuat), catatan ini dilewati. */
+function banding(a,best,m){
+ if(!best||!a||!a.fen||typeof Penilai==='undefined')return '';
+ const hit=mv=>{
+  try{
+   const t=new Chess(a.fen);t.move(mv);
+   const g=Penilai.fitur(t.fen());
+   if(!g)return null;
+   const w=Penilai.bobotEfektif(g,null);
+   return {g,skor:Penilai.KODE.reduce((sum,k,j)=>sum+w[j]*g.x[k],0)};
+  }catch(e){return null}
+ };
+ const B=hit({from:best.from,to:best.to,promotion:best.promotion});
+ if(!B)return '';
+ const A=(m&&m.from)?hit({from:m.from,to:m.to,promotion:m.promotion}):null;
+ const selisih=A?Math.round(B.skor-A.skor)/100:0;
+ const alasan=[];
+ if(A){
+  const wb=Penilai.bobotEfektif(B.g,null),wa=Penilai.bobotEfektif(A.g,null);
+  for(const k of Penilai.KODE){
+   if(k==='tempo')continue;
+   const j=Penilai.KODE.indexOf(k);
+   const cp=wb[j]*B.g.x[k]-wa[j]*A.g.x[k];
+   if(cp>=18)alasan.push({label:Penilai.NAMA[k],cp});
+  }
+  alasan.sort((x,y)=>y.cp-x.cp);
+ }
+ const langkah=NAME[best.piece||'p']+(best.from?' dari '+best.from:'')+' ke '+(best.to||'')
+  +(best.captured?' memakan '+NAME[best.captured]:'');
+ const angka=selisih>=0.15?selisih.toFixed(1).replace('.',','):'';
+ return 'Mesin memilih '+langkah+'.'
+  +(angka?' Unggul '+angka+' pion dari langkah Anda':' Hampir setara dengan langkah Anda')
+  +(alasan.length?' karena '+daftar(alasan.slice(0,2).map(o=>o.label)):'')+'.';
 }
 
 /* ---------- perpustakaan catatan ----------
@@ -212,94 +361,100 @@ function splitNote(t){
 const CXNOTE=[
 /* materi */
 ['mat-level','materi',3,f=>f.phase!=='opening'&&Math.abs(f.diff)<1
- ?'Materi masih seimbang. Keunggulan lahir dari bidak yang lebih sehat.':'','balanced'],
+ ?'Materi seimbang, dan keunggulan lahir dari bidak yang lebih sehat'+(f.worst?'; '+keping(f.worst.t)+' '+f.worst.sq+' masih pasif':'')+'.':'','balanced'],
 ['mat-up','materi',4,f=>f.diff>=1&&f.phase!=='opening'
- ?'Materi Anda unggul. Tukar bidak, lalu menangkan dengan pion bebas.':'','ahead'],
+ ?'Materi Anda unggul '+(f.diff>=3?'sebidak ringan lebih':'satu-dua pion')+'. Tukar bidak, bukan pion, lalu menangkan dengan pion bebas.':'','ahead'],
 ['mat-down','materi',4,f=>f.diff<=-1&&f.phase!=='opening'
- ?'Materi tertinggal. Cari kompensasi nyata, bukan harapan.':''],
+ ?'Materi tertinggal '+(f.diff<=-3?'sebidak ringan':'satu-dua pion')+'. Cari kompensasi nyata: pion bebas, raja lawan terbuka, atau bidak yang terikat.':''],
 ['mat-queens-off','materi',3,f=>f.queens===0&&f.phase!=='opening'
- ?'Kedua menteri hilang. Papan kini soal geometri dan raja aktif.':''],
+ ?'Kedua menteri hilang; raja '+f.king+' kini ikut bertarung. Papan soal geometri dan raja aktif.':''],
 ['mat-endgame-extra','materi',4,f=>f.phase==='endgame'&&f.diff>=1
- ?'Satu pion lebih bukan kemenangan otomatis. Pion bebas jauh lebih berharga.':'','ahead'],
-['mat-bishop-colors','materi',2,f=>f.phase==='endgame'&&f.type.w.b.length===1&&f.type.b.b.length===1
- ?'Gajah berlainan warna. Serangan dan pertahanan sama mudah, remis lebih mungkin.':''],
+ ?'Satu pion lebih bukan kemenangan otomatis'+(f.passedTop?'; pion bebas '+f.passedTop+' jauh lebih berharga':'; pion bebas jauh lebih berharga')+'.':'','ahead'],
 ['mat-rook-vs-minor','materi',3,f=>f.phase!=='opening'&&f.heavyMe>f.heavyOp&&f.type[f.me].r.length>f.type[f.op].r.length
- ?'Benteng lebih kuat daripada bidak ringan. Jangan buru-buru menukarnya.':''],
+ ?'Benteng '+f.type[f.me].r[0]+' lebih kuat daripada bidak ringan lawan. Jangan buru-buru menukarnya.':''],
 
 /* struktur bidak */
-['bidak-doubled','bidak',3,f=>f.doubled>0
- ?'Pion berganda sulit maju. Garis sebelahnya justru jadi milik Anda.':''],
-['bidak-isolated-me','bidak',4,f=>f.isolated.length>0
- ?'Pion terisolasi tak bisa ditolong pion lain. Jaga dengan bidak berat.':'','isolated'],
-['bidak-isolated-op','bidak',3,f=>facts(f.fen,f.other).isolated.length>0
- ?'Pion terisolasi lawan sasaran empuk. Tumpuk tekanan di sana.':'','isolated'],
-['bidak-passed-me','bidak',4,f=>f.passed.length>0
- ?'Ada pion bebas tanpa penghadang di jalurnya. Dukung dulu, baru dorong.':''],
-['bidak-passed-op','bidak',4,f=>f.passedOp.length>0
- ?'Lawan punya pion bebas. Blokir di depannya, lalu serang dari dua sisi.':''],
-['bidak-islands','bidak',2,f=>f.islands>=4
- ?'Pion Anda terpecah jadi banyak kelompok. Satukan atau tukar yang paling lemah.':''],
-['bidak-majority','bidak',3,f=>(()=>{const wing=a=>{const left='abcdefgh'.split('').slice(0,4),right='abcdefgh'.split('').slice(4);
-  const n=s=>f.pawns[f.me].filter(k=>s.includes(k[0])).length;return {l:n(left),r:n(right)}};
-  const m=wing(),o=(()=>{const left='abcdefgh'.split('').slice(0,4),right='abcdefgh'.split('').slice(4);
-  const n=s=>f.pawns[f.other].filter(k=>s.includes(k[0])).length;return {l:n(left),r:n(right)}})();
-  return m.l-o.l>=2||m.r-o.r>=2})()
- ?'Mayoritas pion di satu sayap. Itu calon pion bebas, jangan ditukar habis.':''],
-['bidak-backward','bidak',2,f=>f.pawns[f.me].some(k=>{const d=f.me==='w'?1:-1;
-  const ahead=offset(k,0,d);return ahead&&enemyPawnAttacks(f.c,ahead,f.me)&&!pawnDefends(f.c,k,f.me,d)})
- ?'Ada pion tertinggal tanpa penjaga pion. Petak di depannya jadi sasaran.':''],
+['bidak-doubled','bidak',3,f=>f.doubled>0&&f.doubledSq
+ ?'Pion berganda di jalur '+f.doubledSq[0]+'. Garis sebelahnya justru jadi milik Anda.':''],
+['bidak-isolated-me','bidak',4,f=>f.isolatedSq
+ ?'Pion '+f.isolatedSq+' terasing: tidak ada pion di jalur sebelah yang bisa menjaganya. Jaga dengan bidak berat.':'','isolated'],
+['bidak-isolated-op','bidak',3,f=>f.isolatedOpSq
+ ?'Pion lawan di '+f.isolatedOpSq+' terasing. Tumpuk tekanan di petaknya.':'','isolated'],
+['bidak-passed-me','bidak',4,f=>f.passedTop
+ ?'Pion bebas '+f.passedTop+' tinggal '+(f.me==='w'?8-rankIdx(f.passedTop):rankIdx(f.passedTop)-1)+' petak dari promosi. Dukung dulu, baru dorong.':''],
+['bidak-passed-op','bidak',4,f=>f.passedOpTop
+ ?'Pion bebas lawan di '+f.passedOpTop+'. Blokir petak di depannya, lalu serang dari dua sisi.':''],
+['bidak-backward','bidak',2,f=>{
+  const d=f.me==='w'?1:-1;
+  const sqs=f.pawns[f.me].filter(k=>{const ahead=offset(k,0,d);
+   return ahead&&enemyPawnAttacks(f.c,ahead,f.me)&&!pawnDefends(f.c,k,f.me,d)});
+  return sqs.length?'Pion '+sqs[0]+' tertinggal tanpa penjaga pion; petak di depannya jadi pos bidak lawan.':'';
+}],
 ['bidak-space','bidak',3,f=>f.spaceMe-f.spaceOp>=2&&f.phase!=='endgame'
- ?'Ruang Anda lebih banyak. Hindari pertukaran yang membuka papan.':''],
+ ?'Ruang Anda lebih banyak ('+f.spaceMe+' lawan '+f.spaceOp+' pion di depan). Hindari pertukaran yang membuka papan.':''],
 ['bidak-space-less','bidak',3,f=>f.spaceOp-f.spaceMe>=2&&f.phase!=='endgame'
- ?'Ruang Anda lebih sempit. Tukar bidak supaya papan lebih sederhana.':''],
-['bidak-chain','bidak',1,f=>f.num>=10&&f.pawns[f.me].length>=4
- ?'Serang pangkal rantai pion, bukan ujungnya. Di situ pertahanannya paling tipis.':''],
-['bidak-50','bidak',3,f=>f.half>=40
- ?'Hitungan lima puluh langkah mendekat. Satu langkah pion atau tangkapan mengulangnya.':''],
-
+ ?'Ruang Anda lebih sempit ('+f.spaceMe+' lawan '+f.spaceOp+' pion di depan). Tukar bidak supaya papan sederhana.':''],
 /* bidak ringan & benteng */
 ['ringan-undeveloped','ringan',4,f=>f.undeveloped>=2&&f.phase!=='endgame'
- ?'Masih ada bidak di garis rumah. Keluarkan sebelum menyerang.':'','undeveloped'],
-['ringan-inactive-many','ringan',2,f=>f.undeveloped>=3&&f.num>=15
- ?'Beberapa bidak masih di rumah. Itu pasukan yang tidak lengkap.':'','undeveloped'],
+ ?'Masih '+f.undeveloped+' bidak di garis rumah. Keluarkan sebelum menyerang.':'','undeveloped'],
 ['ringan-bishop-pair','ringan',3,f=>f.bishopPair&&f.num>=8
- ?'Anda punya sepasang gajah. Di papan terbuka keduanya sangat kuat.':'','bishop-pair'],
+ ?'Dua gajah Anda di '+daftar(f.type[f.me].b)+' menutup petak terang dan gelap sekaligus. Di papan terbuka keduanya sangat kuat.':'','bishop-pair'],
 ['ringan-bad-bishop','ringan',3,f=>f.badBishop&&f.num>=10
- ?'Gajah Anda terhalang pion sendiri. Ubah formasi pion atau tukar gajah itu.':'','bishop-pair'],
-['ringan-outpost','ringan',3,f=>f.outposts>0
- ?'Kuda di outpost tak bisa diusir pion. Itu posisi ideal bidak ringan.':''],
-['ringan-rim','ringan',2,f=>f.rimKnights>0
- ?'Kuda di tepi papan hampir tidak berguna. Pindahkan ke tengah.':''],
-['ringan-hanging-me','ringan',5,f=>f.hanging.length>0
- ?'Ada bidak Anda yang tidak sepadan penjaganya. Selamatkan atau balas lebih besar.':''],
-['ringan-hanging-op','ringan',4,f=>f.hangingOp.length>0
- ?'Bidak lawan tidak terjaga. Periksa apakah bisa diambil dengan aman.':''],
-['benteng-open','benteng',4,f=>f.rookOpen>0
- ?'Menara di garis terbuka punya jalur masuk. Gunakan itu.':'','open-file'],
-['benteng-semi','benteng',3,f=>f.rookSemi>0
- ?'Garis setengah terbuka: tanpa pion Anda, ada pion lawan. Jalan masuk menara.':''],
+ ?'Gajah '+f.type[f.me].b[0]+' terhalang pion sendiri. Ubah formasi pion atau tukar gajah itu.':'','bishop-pair'],
+['ringan-outpost','ringan',3,f=>{
+  if(!f.outposts)return '';
+  const k=f.type[f.me].n.filter(x=>{const r=rankIdx(x);
+   return (f.me==='w'?(r>=4&&r<=6):(r>=3&&r<=5))&&pawnDefends(f.c,x,f.me,f.me==='w'?1:-1)&&!enemyPawnAttacks(f.c,x,f.me)})[0];
+  return k?'Kuda '+k+' duduk di petak yang tak bisa diusir pion lawan. Jaga petak itu.':'';
+}],
+['ringan-rim','ringan',2,f=>{
+  if(!f.rimKnights)return '';
+  const k=f.type[f.me].n.filter(x=>x[0]==='a'||x[0]==='h')[0];
+  return 'Kuda '+k+' di tepi papan hanya punya sedikit petak. Pindahkan ke tengah.';
+}],
+['ringan-hanging-me','ringan',5,f=>{
+  const h=f.hangingInfo[0];
+  if(!h)return '';
+  return keping(h.t)+' '+h.sq+(h.free?' tidak dijaga siapa pun dan diserang '+keping(h.att.t)+' '+h.att.sq
+   :' hanya dijaga '+keping(h.def.t)+' '+h.def.sq+', sedangkan '+keping(h.att.t)+' '+h.att.sq+' lebih murah')
+   +'. Selamatkan atau balas lebih besar.';
+}],
+['ringan-hanging-op','ringan',4,f=>{
+  const h=f.hangingInfoOp[0];
+  if(!h)return '';
+  return keping(h.t)+' lawan di '+h.sq+(h.free?' tidak dijaga siapa pun':' hanya dijaga '+keping(h.def.t)+' '+h.def.sq)
+   +'. Periksa '+keping(h.att.t)+' bisa memakannya aman.';
+}],
+['benteng-open','benteng',4,f=>{
+  const r=f.rookInfo.filter(o=>o.open)[0];
+  return r?'Benteng '+r.sq+' memegang jalur '+r.file+' yang kosong dari pion kedua pihak. Itu jalur masuk.':'';
+},'open-file'],
+['benteng-semi','benteng',3,f=>{
+  const r=f.rookInfo.filter(o=>o.semi)[0];
+  return r?'Benteng '+r.sq+' di jalur '+r.file+' setengah terbuka: hanya pion lawan yang menghalangi.':'';
+}],
 ['benteng-behind-passer','benteng',3,f=>f.passed.some(k=>f.type[f.me].r.some(r=>fileIdx(r)===fileIdx(k)&&(f.me==='w'?rankIdx(r)<rankIdx(k):rankIdx(r)>rankIdx(k))))
- ?'Menara di belakang pion bebas itu penempatan klasik. Pion bisa melaju dengan aman.':''],
+ ?'Menara di belakang pion bebas '+f.passedTop+' itu penempatan klasik; pion bisa melaju dengan aman.':''],
 ['benteng-vs-king','benteng',2,f=>f.heavyMe>=2&&f.heavyOp===0&&f.phase==='endgame'
- ?'Lawan tanpa bidak berat. Potong jalur raja lawannya dengan sabar.':'' ],
+ ?'Lawan tanpa bidak berat. Benteng '+f.type[f.me].r[0]+' bisa memotong jalur raja '+f.kingOp+' dengan sabar.':'' ],
 
 /* raja */
-['raja-center','raja',5,f=>f.phase!=='endgame'&&!f.castled&&f.num>=10
- ?'Raja masih di tengah. Amankan dengan rokade sebelum membuka garis.':''],
+['raja-center','raja',5,f=>f.phase!=='endgame'&&!f.castled&&f.num>=10&&f.king
+ ?'Raja masih di '+f.king+'. Rokade sebelum membuka garis di tengah.':''],
 ['raja-castled','raja',3,f=>!!f.castled
- ?'Raja sudah rokade. Jangan menggerakkan pion di depannya tanpa alasan.':'','castle'],
-['raja-shield-broken','raja',4,f=>f.castled&&f.shield!==null&&f.shield<2
- ?'Perisai pion raja Anda bocor. Tutup sebelum lawan menumpuk penyerang.':''],
-['raja-line','raja',5,f=>f.kingFileThreat
- ?'Benteng atau menteri lawan mengarah ke raja Anda. Tutup atau tukar.':''],
+ ?'Raja sudah rokade ke '+f.king+' dengan '+f.shield+' pion perisai. Jangan menggerakkan pion di depannya tanpa alasan.':'','castle'],
+['raja-shield-broken','raja',4,f=>f.castled&&f.shield!==null&&f.shield<2&&f.king
+ ?'Perisai pion raja '+f.king+' tinggal '+f.shield+' pion. Tutup sebelum lawan menumpuk penyerang.':''],
+['raja-line','raja',5,f=>f.kingLineSq
+ ?'Benteng atau menteri lawan di '+f.kingLineSq+' mengarah ke raja '+f.king+' lewat jalur tanpa pion. Tutup atau tukar penyerangnya.':''],
 ['raja-endgame','raja',4,f=>f.phase==='endgame'&&f.king&&(f.me==='w'?rankIdx(f.king)<=3:rankIdx(f.king)>=6)
- ?'Di akhir permainan raja ikut menyerang. Bawa ke tengah.':''],
+ ?'Raja '+f.king+' masih di sudut. Di akhir permainan raja harus ke tengah; ia bidak penyerang, bukan penonton.':''],
 ['raja-rights','raja',3,f=>f.phase!=='endgame'&&!f.castled&&(f.me==='w'?/[KQ]/.test(f.fen.split(' ')[2]):/[kq]/.test(f.fen.split(' ')[2]))
- ?'Hak rokade masih ada. Jangan ditukar dengan tempo kecil.':'','castle'],
+ ?'Hak rokade masih ada dan raja masih di '+f.king+'. Jangan ditukar dengan tempo kecil.':'','castle'],
 ['raja-enemy-center','raja',4,f=>f.num>=10&&!!f.kingOp&&f.phase!=='endgame'&&!/[gc]/.test(f.kingOp[0])&&(f.other==='b'?rankIdx(f.kingOp)>=6:rankIdx(f.kingOp)<=3)
- ?'Raja lawan masih di tengah. Buka garis di tengah, bukan mengejar pion.':'','king-enemy'],
+ ?'Raja lawan masih di '+f.kingOp+'. Buka garis di tengah, bukan mengejar pion di sayap.':'','king-enemy'],
 ['raja-opposition','raja',3,f=>f.phase==='endgame'&&!!f.king&&!!f.kingOp&&fileIdx(f.king)===fileIdx(f.kingOp)&&Math.abs(rankIdx(f.king)-rankIdx(f.kingOp))===2
- ?'Kedua raja berhadapan dengan satu petak. Yang melangkah dulu kehilangan oposisi.':''],
+ ?'Raja '+f.king+' berhadapan dengan raja lawan di '+f.kingOp+' dengan satu petak di antaranya. Yang melangkah dulu kehilangan oposisi.':''],
 
 /* taktik: dari motif langkah */
 ['taktik-mate','taktik',5,(f,ctx)=>ctx.mt.mate
@@ -341,163 +496,128 @@ const CXNOTE=[
 
 /* fase & rencana */
 ['fase-opening','fase',3,f=>f.num<=10&&f.phase==='opening'
- ?'Pembukaan punya urutan sederhana. Kuasai pusat, kembangkan bidak, lalu rokade.':'','opening'],
+ ?'Masih pembukaan, langkah '+f.num+', dan '+f.undeveloped+' bidak ringan masih di baris rumah. Keluarkan, kuasai pusat, lalu rokade.':'','opening'],
 ['fase-opening-queen','fase',3,f=>f.phase==='opening'&&f.type[f.me].q.length&&rankIdx(f.type[f.me].q[0])>3
- ?'Menteri keluar sebelum bidak ringan. Lawan mengusirnya sambil berkembang.':'','opening'],
+ ?'Menteri sudah di '+f.type[f.me].q[0]+' sebelum bidak ringan selesai. Lawan mengusirnya sambil berkembang.':'','opening'],
 ['fase-endgame','fase',3,f=>f.phase==='endgame'
- ?'Akhir permainan: raja aktif dan pion bebas yang dijaga.':'' ],
-['rencana-worst','rencana',3,f=>f.phase==='middlegame'
- ?'Perbaiki bidak terburuk dulu. Rencana muncul dari situ.':''],
-['rencana-target','rencana',3,f=>f.phase!=='opening'
- ?'Pilih satu kelemahan lawan. Arahkan semua bidak ke sana.':''],
+ ?'Akhir permainan dengan raja di '+f.king+': raja aktif dan pion bebas yang dijaga.':'' ],
+['rencana-worst','rencana',3,f=>{
+  const w=f.worst;
+  if(!w||f.phase!=='middlegame')return '';
+  return keping(w.t)+' '+w.sq+' paling pasif: hanya '+w.langkah+' langkah'
+   +(w.to?', dan '+w.to+' sudah lebih baik':', dan ia belum punya petak bagus')+'.';
+}],
 ['rencana-simplify','rencana',3,f=>f.diff>=2&&f.phase!=='opening'
- ?'Saat unggul: tukar bidak, bukan pion.':''],
+ ?'Saat unggul '+f.diff+' pion: tukar bidak, jangan pion.':''],
 ['rencana-defend','rencana',3,f=>f.diff<=-2&&f.phase!=='opening'
- ?'Saat bertahan: tukar penyerang utama. Tutup garis, cari serangan balik.':''],
-['rencana-space','rencana',2,f=>f.phase==='middlegame'&&f.spaceMe>f.spaceOp
- ?'Dengan ruang lebih, jangan buru-buru menukar. Bidak yang banyak butuh tempat, dan Anda punya tempatnya.':''],
+ ?'Saat tertinggal '+Math.abs(f.diff)+' pion: tukar penyerang utama, tutup garis, cari serangan balik.':''],
 ['teknik-won','teknik',3,f=>f.phase==='endgame'&&f.diff>=2
- ?'Menang dengan materi butuh kesabaran. Majukan pion bebas, aktifkan raja.':'','ahead'],
+ ?'Menang dengan materi butuh kesabaran'+(f.passedTop?': majukan pion '+f.passedTop+', aktifkan raja '+f.king:'.: majukan pion bebas, aktifkan raja')+'.':'','ahead'],
 ['teknik-draw','teknik',3,f=>(f.insufficient||f.draw)
- ?'Materi tidak cukup untuk menang. Hasil paling realistis: remis.':'','draw-likely'],
+ ?'Materi tidak cukup untuk menang ('+f.pawns.w.length+' lawan '+f.pawns.b.length+' pion). Hasil paling realistis: remis.':'','draw-likely'],
 
 /* penilaian & kejujuran mesin */
-['nilai-even','nilai',2,f=>f.queens===2&&Math.abs(f.diff)<1&&f.phase==='middlegame'
- ?'Posisi masih seimbang. Perbaiki dulu bidak yang paling pasif.':'','balanced'],
-['nilai-caveat','nilai',1,f=>rare(f.fen,4)&&true
- ?'Angka mesin hanya penunjuk arah. Rencana Anda yang menentukan.':'','meta'],
-
 /* pelajaran dari kualitas langkah */
 ['les-brilliant','pelajaran',5,(f,ctx)=>ctx.lb===0
- ?'Pengorbanan ini bekerja karena semua bidak ikut menyerang.':''],
+ ?langkahKita(ctx)+' adalah pengorbanan yang dibayar lunas: semua bidak ikut menyerang.':''],
 ['les-best','pelajaran',4,(f,ctx)=>ctx.lb===1
- ?'Ini pilihan terbaik. Perhatikan apa lagi yang didapat langkah ini.':''],
+ ?langkahKita(ctx)+' adalah pilihan terbaik di posisi ini. Perhatikan apa lagi yang ikut didapat.':''],
 ['les-good','pelajaran',3,(f,ctx)=>ctx.lb===2
- ?'Langkah ini aman. Naik satu tingkat: cari yang sekaligus menyerang.':''],
+ ?langkahKita(ctx)+' aman, tetapi belum yang paling tajam. Naik satu tingkat: cari langkah yang sekaligus menyerang.':''],
 ['les-inaccurate','pelajaran',4,(f,ctx)=>ctx.lb===3
- ?'Ada yang lebih akurat. Biasanya soal urutan, bukan ide.':''],
+ ?langkahKita(ctx)+' kurang akurat'+rugi(ctx)+'. Biasanya urutan, bukan idenya.':''],
 ['les-mistake','pelajaran',5,(f,ctx)=>ctx.lb===4
- ?'Ini kesalahan nyata. Periksa ancaman lawan sebelum melangkah.':''],
+ ?langkahKita(ctx)+' adalah kesalahan nyata'+rugi(ctx)+'. Periksa ancaman lawan sebelum melangkah.':''],
 ['les-blunder','pelajaran',5,(f,ctx)=>ctx.lb===5
- ?'Ini blunder. Periksa semua skak dan tangkapan sebelum melangkah.':''],
-['les-blunder-habit','pelajaran',3,(f,ctx)=>ctx.lb>=4
- ?'Berhenti sebentar sebelum melangkah. Sebutkan ancaman lawan yang paling mengganggu.':''],
+ ?langkahKita(ctx)+' adalah blunder: '+(rugi(ctx)?rugi(ctx).replace(/^, sekitar /,'sekitar '):'posisi langsung memburuk')+'. Periksa semua skak dan tangkapan sebelum melangkah.':''],
+
 ['les-train','pelajaran',3,(f,ctx)=>ctx.lb>=3
- ?'Coba temukan langkah terbaiknya sendiri dulu.':''],
+ ?'Sebelum menekan maju, coba temukan sendiri langkah yang sekaligus memperbaiki '+(f.worst?keping(f.worst.t)+' '+f.worst.sq:'bidak paling pasif')+'.':''],
 ['les-best-capture','pelajaran',3,(f,ctx)=>ctx.lb>=3&&ctx.best&&ctx.best.captured
- ?'Perhatikan bahwa langkah terbaik di sini justru sebuah tangkapan. Materi sering jadi jawaban paling sederhana.':''],
+ ?'Langkah terbaik di sini justru menangkap '+NAME[ctx.best.captured]+' di '+ctx.best.to+'. Materi sering jadi jawaban paling sederhana.':''],
 ['les-best-check','pelajaran',3,(f,ctx)=>ctx.lb>=3&&ctx.best&&/\+/.test(ctx.best.san||'')
- ?'Langkah terbaiknya ternyata memberi skak. Skak memaksa jawaban, dan paksaan adalah cara termudah memperbaiki posisi.':''],
-['teknik-tempo','teknik',1,f=>rare(f.fen,4)&&f.phase!=='endgame'
- ?'Satu langkah, dua tugas: memperbaiki posisi dan menghalangi lawan.':'','meta'],
-['teknik-worst-piece','teknik',1,f=>rare(f.fen,4)&&true
- ?'Kalau tidak ada taktik, perbaiki bidak terburuk.':'','meta'],
+ ?'Langkah terbaiknya memberi skak ke raja '+f.kingOp+'. Skak memaksa jawaban, dan paksaan adalah cara termudah memperbaiki posisi.':''],
+
+
 ['teknik-queen-idle','teknik',2,f=>f.num>=6&&f.phase!=='endgame'&&f.type[f.me].q.length&&(f.me==='w'?rankIdx(f.type[f.me].q[0])===1:rankIdx(f.type[f.me].q[0])===8)
- ?'Menteri masih di baris pertama. Ia baru bekerja di garis terbuka.':''],
-['benteng-passive','benteng',2,f=>f.rookOpen===0&&f.open.length>0&&f.type[f.me].r.some(k=>f.me==='w'?rankIdx(k)===1:rankIdx(k)===8)
- ?'Benteng masih di baris pertama padahal ada garis terbuka. Memindahkannya sering lebih berguna daripada langkah pion kecil.':''],
-['ringan-endgame-matchup','ringan',2,f=>f.phase==='endgame'&&f.type[f.me].n.length>0&&f.type[f.op].b.length>0&&f.pawns[f.me].length+f.pawns[f.op].length<=10
- ?'Kuda lawan gajah di akhir permainan. Kuda unggul kalau pion di satu sayap.':''],
-['bidak-blockade','bidak',3,f=>f.passed.some(k=>{const d=f.me==='w'?1:-1;const ahead=offset(k,0,d);const q=ahead&&f.c.get(ahead);return !!q&&q.color!==f.me})
- ?'Pion bebas Anda diblokir. Usir pengganggunya atau ciptakan pion bebas kedua.':''],
-['teknik-last-move','teknik',1,f=>rare(f.fen,4)&&true
- ?'Tanyakan dulu maksud langkah terakhir lawan.':'','meta'],
-/* ---- sekarang: apa yang benar-benar berubah karena langkah ini ---- */
+ ?'Menteri masih di '+f.type[f.me].q[0]+'. Ia baru bekerja di garis terbuka.':''],
 ['now-open-file','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(!f.open.some(v=>p.open.indexOf(v)<0))return '';
- return f.rookOpen>p.rookOpen?'Garis penuh terbuka dan menara Anda sudah di sana.':'Garis penuh baru terbuka. Tempatkan menara di sana.';
+ return f.rookOpen>p.rookOpen?'Garis penuh terbuka dan menara Anda sudah di sana.':'Garis penuh baru terbuka setelah '+langkahKita(ctx)+'. Tempatkan menara di sana.';
 }],
 ['now-passed','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.passed.length<=p.passed.length)return '';
- return 'Pion bebas baru lahir. Dorong dan dukung dari belakang.';
+ return 'Pion bebas baru lahir di '+f.passedTop+'. Dorong dan dukung dari belakang.';
 }],
 ['now-passed-op','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.passedOp.length<=p.passedOp.length)return '';
- return 'Lawan dapat pion bebas. Blokir petak di depannya.';
+ return 'Lawan dapat pion bebas di '+f.passedOpTop+'. Blokir petak di depannya.';
 }],
 ['now-king-attack','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.kingAttackers<=p.kingAttackers)return '';
- return 'Bidak lawan yang mengarah ke raja Anda bertambah. Tambah penjaga dulu.';
+ return 'Penyerang raja '+f.king+' bertambah jadi '+f.kingAttackers+'. Tambah penjaga dulu.';
 }],
 ['now-king-attack-op','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.kingAttackersOp<=p.kingAttackersOp)return '';
- return 'Bidak Anda yang mengarah ke raja lawan bertambah. Satu lagi dan ancamannya nyata.';
+ return 'Penyerang raja lawan di '+f.kingOp+' kini '+f.kingAttackersOp+'. Satu lagi dan ancamannya nyata.';
 }],
 ['now-trade','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.matMe+f.matOp>=p.matMe+p.matOp)return '';
- return 'Terjadi pertukaran. Sisa bidak sedikit, kelemahan pion lebih terasa.';
+ return 'Pertukaran di '+((ctx.m&&ctx.m.to)||'tengah papan')+': sisa bidak sedikit, kelemahan pion lebih terasa.';
 }],
 ['now-material-gain','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.diff<=p.diff)return '';
- return 'Materi Anda bertambah. Tukar bidak, jangan buru-buru menyerang.';
+ return 'Materi bertambah setelah '+langkahKita(ctx)+'. Tukar bidak, jangan buru-buru menyerang.';
 }],
 ['now-material-loss','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.diff>=p.diff)return '';
- return 'Materi berkurang. Cari kompensasi yang konkret.';
+ return 'Materi berkurang setelah '+langkahKita(ctx)+'. Cari kompensasi yang konkret.';
 }],
 ['now-doubled','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.doubled<=p.doubled)return '';
- return 'Pion Anda bertumpuk. Garis sebelahnya kini mudah dikuasai.';
+ return 'Pion bertumpuk di jalur '+((ctx.m&&ctx.m.to)?ctx.m.to[0]:'pion')+'. Garis sebelahnya mudah dikuasai.';
 }],
 ['now-isolated-op','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
- const now=facts(f.fen,f.other).isolated.length;
+ const now=facts(f.fen,f.other).isolated;
  if(now<=0)return '';
- return 'Lawan baru punya pion terisolasi. Tumpuk tekanan di sana.';
+ return 'Lawan baru punya pion terasing di '+now[0]+'. Tumpuk tekanan di petaknya.';
 }],
 ['now-outpost','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.outposts<=p.outposts)return '';
- return 'Bidak Anda di petak yang tak bisa diusir pion. Jaga petak itu.';
-}],
-['now-space','sekarang',3,(f,ctx)=>{
- const p=ctx.prev;if(!p)return '';
- if(f.spaceMe<=p.spaceMe)return '';
- return 'Ruang Anda bertambah. Bidak lebih bebas berpindah sayap.';
+ return 'Bidak Anda mendarat di '+((ctx.m&&ctx.m.to)||'petak kuat')+' yang tak bisa diusir pion. Jaga petak itu.';
 }],
 ['now-rook-open','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.rookOpen<=p.rookOpen)return '';
- return 'Menara Anda di garis terbuka. Itu jalur masuk ke perkemahan lawan.';
+ return 'Menara di '+((ctx.m&&ctx.m.to)||'garis terbuka')+' memegang jalur terbuka. Itu jalan masuk ke perkemahan lawan.';
 }],
 ['now-hole','sekarang',4,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(f.holes.length<=p.holes.length)return '';
  const spot=f.holes.slice().sort((a,b)=>f.king?dist(a,f.king)-dist(b,f.king):0)[0];
- return 'Ada petak lemah '+zoneNear(spot,f.king)+'. Lawan bisa menaruh bidak di sana.';
+ return 'Petak '+spot+' lemah '+zoneNear(spot,f.king)+'. Lawan bisa menaruh bidak di sana permanen.';
 } ,'lubang'],
-['now-develop','sekarang',3,(f,ctx)=>{
- const p=ctx.prev;if(!p)return '';
- if(f.undeveloped>=p.undeveloped)return '';
- return 'Satu bidak lagi keluar dari garis rumah. Ancaman plus pengembangan itu tempo gratis.';
-}],
 ['now-castle','sekarang',5,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  if(!f.castled||p.castled===f.castled)return '';
- return f.shield>=3?'Raja diamankan dan perisai pionnya utuh.':'Raja diamankan, tapi perisai pionnya bolong.';
-}],
-['now-queen-active','sekarang',3,(f,ctx)=>{
- const p=ctx.prev;if(!p)return '';
- const home=f.me==='w'?1:8;
- const was=f.type[f.me].q.length&&rankIdx(f.type[f.me].q[0])===home;
- if(!was)return '';
- const m=ctx.m;if(!m||m.piece!=='q')return '';
- return 'Menteri keluar dari garis rumah. Pastikan ia punya jalan pulang.';
+ return f.shield>=3?'Raja diamankan ke '+f.king+' dan perisai pionnya utuh.':'Raja diamankan ke '+f.king+', tapi perisainya bolong.';
 }],
 ['now-pawn-tension','sekarang',3,(f,ctx)=>{
  const p=ctx.prev;if(!p)return '';
  const m=ctx.m;if(!m||(m.piece||'p')!=='p')return '';
  if(f.spaceMe<=p.spaceMe&&f.open.length<=p.open.length)return '';
- return 'Langkah pion ini permanen. Pion tidak bisa mundur.';
+ return 'Pion ke '+m.to+' tidak bisa mundur; langkah ini permanen.';
 }],
 
 ['now-tempo','sekarang',3,(f,ctx)=>{
@@ -508,7 +628,7 @@ const CXNOTE=[
  if(m.captured||pm.captured)return '';
  const san=m.san||'';
  if(san.indexOf('+')>=0||san.indexOf('#')>=0)return '';
- return 'Bidak yang sama melangkah dua kali. Tanpa ancaman baru, itu tempo gratis.';
+ return 'Bidak sama melangkah dua kali ke '+((m&&m.to)||'petak baru')+': tempo terbuang.';
 },'tempo'],
 
 /* ---- ancaman lawan: apa yang bisa dilakukan pihak lain sekarang ---- */
@@ -520,20 +640,21 @@ const CXNOTE=[
 ['anc-check','ancaman',4,(f)=>{
  const t=f.threat;
  if(!t||t.kind!=='check')return '';
- return 'Lawan siap memberi skak. Pastikan raja punya petak pelarian.';
+ return 'Lawan siap memberi skak'+(t.piece?' dengan '+keping(t.piece)+(t.to?' ke '+t.to:''):'')+'. Pastikan raja punya petak pelarian.';
 }],
 ['anc-capture','ancaman',5,(f)=>{
  const t=f.threat;
  if(!t||t.kind!=='capture')return '';
- return 'Lawan bisa memakan '+NAME[t.captured||'p']+' Anda tanpa penjagaan.';
+ return 'Lawan bisa memakan '+NAME[t.captured||'p']+' Anda'+(t.to?' di '+t.to:'')+' tanpa penjagaan.';
 }],
 ['anc-quiet','ancaman',2,(f)=>{
  if(f.threat&&f.threat.kind)return '';
  if(!rare(f.fen+'q',3))return '';
- return 'Tidak ada ancaman memaksa. Waktu terbaik memperbaiki bidak terburuk.';
+ return 'Tidak ada ancaman memaksa; waktu terbaik memperbaiki '+(f.worst?keping(f.worst.t)+' '+f.worst.sq:'bidak terburuk')+'.';
 }],
 
 /* ---- banding: apa yang mesin pilih, dan apa yang Anda pilih ---- */
+['why-best','banding',5,(f,ctx)=>ctx.lb>=3?(ctx.why||''):''],
 ['band-miss-capture','banding',5,(f,ctx)=>{
  if(!ctx.best||ctx.lb<3)return '';
  if(!ctx.best.captured)return '';
@@ -545,15 +666,6 @@ const CXNOTE=[
  const c=classify(ctx.best);
  if(!c.check)return '';
  return 'Mesin memberi skak lebih dulu. Skak memaksa lawan menjawab.';
-}],
-['band-theme','banding',4,(f,ctx)=>{
- if(!ctx.best||ctx.lb<3)return '';
- const mine=classify(ctx.m),theirs=classify(ctx.best);
- if(!mine.piece||!theirs.piece)return '';
- if(theirs.capture)return '';                 /* sudah dibahas catatan tangkapan */
- const a=themeWord(mine),b=themeWord(theirs);
- if(a===b)return '';
- return 'Anda memilih '+a+', mesin '+b+'. Yang mendesak dikerjakan lebih dulu.';
 }],
 ['band-saves','banding',5,(f,ctx)=>{
  if(!ctx.best||ctx.lb<3)return '';
@@ -572,24 +684,17 @@ const CXNOTE=[
 /* ---- peta: keadaan papan yang tidak terlihat dari satu langkah ---- */
 ['peta-king-zone','peta',5,(f)=>{
  if(f.kingAttackers<3)return '';
- return 'Raja Anda dikelilingi penyerang. Tambah penjaga atau tukar penyerangnya.';
+ return 'Raja '+f.king+' dikepung '+f.kingAttackers+' penyerang. Tambah penjaga atau tukar penyerangnya.';
 }],
 ['peta-their-king','peta',4,(f)=>{
  if(f.kingAttackersOp<3)return '';
- return 'Raja lawan dikelilingi bidak Anda. Cari pengorbanan pembuka jalur.';
+ return 'Raja lawan di '+f.kingOp+' dikepung '+f.kingAttackersOp+' bidak Anda. Cari pengorbanan pembuka jalur.';
 }],
 ['peta-hole','peta',3,(f)=>{
  if(!f.holes.length)return '';
  if(!rare(f.fen+'h',2))return '';
- return 'Ada petak yang tak bisa dijaga pion Anda. Itu rumah tetap bidak lawan.';
+ return 'Petak '+f.holes[0]+' tak bisa dijaga pion Anda. Itu rumah tetap bidak lawan.';
 } ,'lubang'],
-['peta-worst','peta',2,(f)=>{
- if(!rare(f.fen+'w',3))return '';
- if(f.rimKnights)return 'Kuda di tepi papan hampir tidak berguna. Pindahkan ke tengah.';
- if(f.heavyMe&&f.rookOpen===0&&f.rookSemi===0)return 'Menara Anda belum punya garis. Bukalah satu.';
- return '';
-},'worst-piece'],
-
 ];
 
 /* ---------- memilih catatan ---------- */
@@ -645,7 +750,9 @@ function item(n){
   +`<span class="maouNoteHead">${par.head}</span>`
   +(par.rest?`<span class="maouNoteRest">${par.rest}</span>`:'')+'</li>';
 }
-function plain(t){return /[0-9]/.test(t)||/[a-h][1-8]/.test(t)?'':t}
+/* Narasi suara: petak dan angka diterjemahkan, jadi tidak ada "c5" atau "0,4"
+   yang dibacakan sebagai simbol mentah. */
+function plain(t){return bicara(t)}
 
 /* ---------- API ---------- */
 function cxCoachNotes(ctx){
@@ -657,7 +764,9 @@ function cxCoachNotes(ctx){
  try{prev=facts(ctx.a.fen,ctx.m&&ctx.m.color?ctx.m.color:'w')}catch(e){prev=null}
  let mt={};
  try{mt=safeMotifs(ctx.a,ctx.m)}catch(e){mt={}}
- try{data=collect({...ctx,mt,best,prev})}catch(e){return {html:'',say:[]}}
+ let why='';
+ try{why=banding(ctx.a,best,ctx.m)}catch(e){why=''}
+ try{data=collect({...ctx,mt,best,prev,why})}catch(e){return {html:'',say:[]}}
  let pool=data.out;
  if(mt.mate)pool=pool.filter(n=>/^(taktik|pelajaran|nilai)$/.test(n.cat));
  else if(mt.stalemate)pool=pool.filter(n=>/^(taktik|nilai|pelajaran)$/.test(n.cat));
@@ -705,7 +814,7 @@ function wireCoach(){
   if(more){more.hidden=false;b.remove()}
  });
 }
-return {notes:cxCoachNotes,wireCoach,
+return {notes:cxCoachNotes,wireCoach,bicara,
  catalog:CXNOTE.map(([id,cat,w])=>({id,cat,weight:w})),
  facts:fen=>{try{return facts(fen,'w')}catch(e){return null}}};
 })();

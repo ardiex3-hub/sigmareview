@@ -1,6 +1,7 @@
 'use strict';
-/* Mesin catatan coach (Maou): perpustakaan aturan, kebenaran kondisi, keamanan
-   bahasa (tanpa angka/SAN), keragaman, dan integrasi di panel coach. */
+/* Mesin catatan coach (Maou): perpustakaan aturan, kebenaran kondisi,
+   KEKONKRETAN (catatan harus menyebut bidak/petak/angka, bukan kalimat umum),
+   transliterasi narasi suara, keragaman, dan integrasi di panel coach. */
 
 const H = require('./lib/harness');
 const { ok, done } = H.reporter();
@@ -78,7 +79,8 @@ setTimeout(() => {
 
   /* ---------- 4. keluaran: bahasa aman, tidak kosong, deterministik ---------- */
   const seenIds = new Map();
-  let maxNotes = 0, minNotes = 99, badText = [], badDigits = [], unsafe = [];
+  let maxNotes = 0, minNotes = 99, badText = [];
+  let konkret = 0, totalCatatan = 0, contohUmum = [];
   for (let i = 0; i < game.moves.length; i++) {
     const r = lib.notes(ctxFor(i));
     const items = [...r.html.matchAll(/<li class="maouNote" data-note="([^"]+)" data-cat="([^"]+)"><span class="maouNoteCat">([^<]+)<\/span>([\s\S]*?)<\/li>/g)];
@@ -87,8 +89,12 @@ setTimeout(() => {
     minNotes = Math.min(minNotes, items.length || 0);
     for (const [, id, catId, chip, text] of items) {
       seenIds.set(id, (seenIds.get(id) || 0) + 1);
-      if (/[0-9]/.test(text)) badDigits.push(id + ': ' + text.slice(0, 40));
-      if (/[a-h][1-8]/.test(text)) unsafe.push(id + ': ' + text.slice(0, 40));
+      totalCatatan++;
+      const polos = text.replace(/<[^>]+>/g, '');
+      const adaPetak = /\b[a-h][1-8]\b/.test(polos);
+      const adaBidak = /\b(pion|kuda|gajah|benteng|menteri|raja)\b/.test(polos);
+      const adaAngka = /\d/.test(polos);
+      if (adaPetak || adaBidak || adaAngka) konkret++; else contohUmum.push(id);
       if (!chip.trim()) badText.push('chip kosong ' + id);
     }
     const again = lib.notes(ctxFor(i));
@@ -98,8 +104,10 @@ setTimeout(() => {
   ok(maxNotes <= 12, 'jumlah catatan tetap terbaca (<= 12)', maxNotes);
   ok(minNotes >= 3, 'tidak ada langkah yang kehabisan catatan', minNotes);
   ok(badText.length === 0, 'teks catatan selalu ada dan deterministik', badText.slice(0, 3));
-  ok(badDigits.length === 0, 'tidak ada angka di dalam catatan (aman dibacakan)', badDigits.slice(0, 3));
-  ok(unsafe.length === 0, 'tidak ada notasi petak/SAN di dalam catatan', unsafe.slice(0, 3));
+  /* Kebijakan baru: catatan harus konkret — bidak, petak, atau angka. Kalimat
+     umum yang bisa ditempel di posisi mana pun justru yang tidak berguna. */
+  ok(konkret / totalCatatan >= 0.85, 'mayoritas catatan menyebut bidak/petak/angka (' + konkret + '/' + totalCatatan + ')',
+    [...new Set(contohUmum)].slice(0, 6));
 
   /* ---------- 5. keragaman ---------- */
   ok(seenIds.size >= 40, 'banyak aturan benar-benar terpakai dalam satu permainan (>= 40)', seenIds.size);
@@ -116,6 +124,11 @@ setTimeout(() => {
   const metaIds = ['nilai-caveat', 'teknik-tempo', 'teknik-last-move', 'teknik-worst-piece']
     .filter(id => midHtml.includes('data-note="' + id + '"'));
   ok(metaIds.length <= 1, 'nasihat umum dibatasi satu per langkah', metaIds);
+
+  /* ---------- 6b. transliterasi suara: petak & angka jadi kata ---------- */
+  ok(/ce lima/.test(lib.bicara('kuda c5')), 'petak dibaca sebagai huruf dan angka', lib.bicara('kuda c5'));
+  ok(/nol koma empat/.test(lib.bicara('0,4 pion')), 'angka desimal dibaca sebagai kata', lib.bicara('0,4 pion'));
+  ok(!/\d/.test(lib.bicara('benteng e8 dan 12 langkah')), 'tidak ada digit tersisa di narasi suara', lib.bicara('benteng e8 dan 12 langkah'));
 
   /* ---------- 7. suara tetap pendek & aman ---------- */
   let maxSay = 0, sayBad = [];
@@ -151,6 +164,21 @@ setTimeout(() => {
   /* ---------- 8c. lapisan baru: perubahan, ancaman, banding, peta ---------- */
   const idsOf = html => [...html.matchAll(/data-note="([^"]+)"/g)].map(m => m[1]);
   const call = (a, b, m, extra) => lib.notes({ m, a, b, lb: 1, theory: false, ...(extra || {}) });
+
+  /* ---------- 6c. catatan pembanding menjelaskan langkah mesin ---------- */
+  {
+    const cmpWhy = call(
+      { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', cp: 0, best: 'f1b5' },
+      { fen: 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3' },
+      { color: 'w', from: 'f1', to: 'e2', piece: 'b', san: 'Be2' },
+      { lb: 4 });
+    const ids = idsOf(cmpWhy.html);
+    ok(ids.includes('why-best'), 'langkah kurang akurat dijelaskan sebabnya', ids);
+    ok(/gajah dari f1 ke b5/.test(cmpWhy.html), 'langkah mesin disebut bidak dan petaknya', cmpWhy.html.match(/Mesin memilih[^<]*/));
+    ok(/kebaikan|kebebasan|bidak terikat|penempatan|keamanan/.test(cmpWhy.html) || /karena/.test(cmpWhy.html), 'alasan ciri ikut disebut');
+    ok(lib.bicara(cmpWhy.html.replace(/<[^>]+>/g, ' ')).indexOf('f1') < 0, 'narasi suara tidak memuat petak mentah');
+  }
+
 
   /* ringkasan selalu menutup panel, terpisah dari daftar catatan */
   const ringkasLast = [], ringkasLong = [];
