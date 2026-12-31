@@ -19,9 +19,12 @@ async function bukaPapan(page) {
 
 test('bidak masuk berurutan dengan jeda per lajur', async ({ page }) => {
   await bukaPapan(page);
-  const hasil = await page.evaluate(() => {
+  const hasil = await page.evaluate(async () => {
     const b = document.getElementById('pzBoard');
     const ok = PapanGerak.masuk(b);
+    /* gaya dan animasi baru terpasang setelah satu bingkai; tanpa jeda ini
+       jumlah animasi yang terbaca bisa kurang dari jumlah bidak. */
+    await new Promise(r => setTimeout(r, 80));
     const imgs = [...b.querySelectorAll('.sq img')];
     const hidup = imgs.filter(el => el.getAnimations().length > 0).length;
     const nama = imgs.length ? getComputedStyle(imgs[0]).animationName : '';
@@ -30,7 +33,8 @@ test('bidak masuk berurutan dengan jeda per lajur', async ({ page }) => {
     return { ok, hidup, total: imgs.length, nama, jeda };
   });
   expect(hasil.ok).toBe(true);
-  expect(hasil.total).toBeGreaterThan(10);
+  /* puzzle dipilih acak, jadi jumlah bidaknya bervariasi (bukan selalu >10) */
+  expect(hasil.total).toBeGreaterThanOrEqual(4);
   expect(hasil.hidup).toBe(hasil.total);              /* semua bidak ikut beranimasi */
   expect(hasil.nama).toBe('bidakMasuk');
   expect(hasil.jeda.length).toBeGreaterThan(1);        /* gelombang kiri ke kanan */
